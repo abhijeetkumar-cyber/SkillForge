@@ -1,0 +1,705 @@
+{
+  "schema_version": 3,
+  "generated_by": "doc-superpowers",
+  "generated_at": "2026-12-07T10:14:32Z",
+  "build_commit": null,
+  "docs": {
+    "docs/architecture/system-overview.md": {
+      "content_hash": "sha256:ba4df22713cbf76f4a0333ed2e3e5760fc4ec5032a15b8e719e57d660c384a71",
+      "code_refs": [
+        "client/package.json",
+        "client/vite.config.js",
+        "client/index.html",
+        "client/src/main.jsx",
+        "client/src/routes"
+      ],
+      "code_oids": {
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1",
+        "client/vite.config.js": "10ef62ef20c1f9881b89b20b68ebebdbec631369",
+        "client/index.html": "9a5427d7f45e3206334c935c58bfd00e6cce89c1",
+        "client/src/main.jsx": "88c2b021ba0acf103a2925c0a2c7ea47c5d6cc29",
+        "client/src/routes": "cdc7d7071afbc7528661e467801ce7f8f34f77ad"
+      },
+      "code_commit": null,
+      "doc_type": "architecture",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T15:06:54Z",
+      "implementation": []
+    },
+    "docs/architecture/app-shell.md": {
+      "content_hash": "sha256:e97af20c80f072fa3f8400d3d2181b134ee9bddab54b16423d4edc12e728a5ca",
+      "code_refs": [
+        "client/src/main.jsx",
+        "client/src/routes",
+        "client/src/layouts",
+        "client/src/components/layout",
+        "client/src/pages"
+      ],
+      "code_oids": {
+        "client/src/main.jsx": "88c2b021ba0acf103a2925c0a2c7ea47c5d6cc29",
+        "client/src/routes": "e15a4a09e1cc3e251b631042c8c9f2b403ddd735",
+        "client/src/layouts": "adef64cb68c8152465e3f2451c6e17805e327101",
+        "client/src/components/layout": "1e01f1096ad54e70af4ead950e5461add420bf7b",
+        "client/src/pages": "287fa05b809bb455c1fa8ee914b75708fa194f3c"
+      },
+      "code_commit": null,
+      "doc_type": "architecture",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T18:05:26Z",
+      "implementation": []
+    },
+    "docs/architecture/design-system.md": {
+      "content_hash": "sha256:99ea9d4f733c590353314bdb806e46ee12555ea7230fa0618119430dfe4a6a80",
+      "code_refs": [
+        "client/src/index.css",
+        "client/vite.config.js"
+      ],
+      "code_oids": {
+        "client/src/index.css": "0942467f58440445f60d0a1a8a864cecc6eacbd7",
+        "client/vite.config.js": "10ef62ef20c1f9881b89b20b68ebebdbec631369"
+      },
+      "code_commit": null,
+      "doc_type": "architecture",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T13:21:55Z",
+      "implementation": []
+    },
+    "docs/workflows/page-navigation.md": {
+      "content_hash": "sha256:a4cd01da0a5213b0304505016a412274ba5032493ffa63b29e4c92d8739cd0bd",
+      "code_refs": [
+        "client/index.html",
+        "client/src/main.jsx",
+        "client/src/routes",
+        "client/src/layouts",
+        "client/src/components/layout",
+        "client/src/pages"
+      ],
+      "code_oids": {
+        "client/index.html": "9a5427d7f45e3206334c935c58bfd00e6cce89c1",
+        "client/src/main.jsx": "a896bffa6ed361082b898326291a54eee5a91d02",
+        "client/src/routes": "9198f87bbbc957ec57966eaa45338c2815bffee3",
+        "client/src/layouts": "adef64cb68c8152465e3f2451c6e17805e327101",
+        "client/src/components/layout": "b505c502a3f4d33faace9546127e343a03ab8bf3",
+        "client/src/pages": "e0521b55220d2c4afd9df6984d5a393e8b6f5b11"
+      },
+      "code_commit": null,
+      "doc_type": "workflows",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": []
+    },
+    "docs/workflows/development-and-build.md": {
+      "content_hash": "sha256:6fd9929a37d1dab5c56c10d3628ad879715f4fb7cf6a20eec50cd2dc2c91fa52",
+      "code_refs": [
+        "client/package.json",
+        "client/vite.config.js",
+        "client/.gitignore"
+      ],
+      "code_oids": {
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1",
+        "client/vite.config.js": "10ef62ef20c1f9881b89b20b68ebebdbec631369",
+        "client/.gitignore": "f8985256139bc43c7541cfea47fc17279bc77a0c"
+      },
+      "code_commit": null,
+      "doc_type": "workflows",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": []
+    },
+    "docs/workflows/agentic/README.md": {
+      "content_hash": "sha256:632d6bc58e989b73c6d2c3f591c7409ce7660b210c62b9f11da5806a7ff14b41",
+      "code_refs": [
+        ".claude/skills/document-specialist-skill/SKILL.md",
+        ".claude/skills/doc-superpowers/skills/doc-superpowers/SKILL.md"
+      ],
+      "code_oids": {
+        ".claude/skills/document-specialist-skill/SKILL.md": "missing",
+        ".claude/skills/doc-superpowers/skills/doc-superpowers/SKILL.md": "missing"
+      },
+      "code_commit": null,
+      "doc_type": "agentic",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": []
+    },
+    "docs/workflows/agentic/doc-superpowers.md": {
+      "content_hash": "sha256:f82a2d08dd7582eb33eb48de6dc7cc8c352c0abb2a91906fac35bb935cf774af",
+      "code_refs": [
+        ".claude/skills/doc-superpowers/skills/doc-superpowers/SKILL.md"
+      ],
+      "code_oids": {
+        ".claude/skills/doc-superpowers/skills/doc-superpowers/SKILL.md": "missing"
+      },
+      "code_commit": null,
+      "doc_type": "agentic",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": []
+    },
+    "docs/workflows/agentic/documentation-specialist.md": {
+      "content_hash": "sha256:edf7a9f07181cdb3b8cd2edcb6c4b6b8e6a294a5b033dbfc81254bc5cc02edef",
+      "code_refs": [
+        ".claude/skills/document-specialist-skill/SKILL.md",
+        ".claude/skills/document-specialist-skill/commands"
+      ],
+      "code_oids": {
+        ".claude/skills/document-specialist-skill/SKILL.md": "missing",
+        ".claude/skills/document-specialist-skill/commands": "missing"
+      },
+      "code_commit": null,
+      "doc_type": "agentic",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": []
+    },
+    "docs/guides/getting-started.md": {
+      "content_hash": "sha256:9faafa1e4fcb28e3918ef526fd26543605054ceeb131841dd32b5ead36cdbef1",
+      "code_refs": [
+        "client/package.json",
+        "client/vite.config.js",
+        "client/jsconfig.json"
+      ],
+      "code_oids": {
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1",
+        "client/vite.config.js": "10ef62ef20c1f9881b89b20b68ebebdbec631369",
+        "client/jsconfig.json": "5fc49f026260724070f06fbadfa19112f319eafd"
+      },
+      "code_commit": null,
+      "doc_type": "guide",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T15:06:54Z",
+      "implementation": []
+    },
+    "docs/codebase-guide.md": {
+      "content_hash": "sha256:90a4a0f63c9e85e3ce422d1409d33eb508e7be18dacc4f47dc8aa8bc2f204dc2",
+      "code_refs": [
+        "client/src",
+        "client/package.json",
+        "client/vite.config.js",
+        "client/jsconfig.json",
+        "client/index.html",
+        ".gitignore"
+      ],
+      "code_oids": {
+        "client/src": "9fc16606dc7244f77a170227daece2b144d6194d",
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1",
+        "client/vite.config.js": "10ef62ef20c1f9881b89b20b68ebebdbec631369",
+        "client/jsconfig.json": "5fc49f026260724070f06fbadfa19112f319eafd",
+        "client/index.html": "9a5427d7f45e3206334c935c58bfd00e6cce89c1",
+        ".gitignore": "27b79d8e2041f426eccdb3e26ccadbc292bc106c"
+      },
+      "code_commit": null,
+      "doc_type": "codebase-guide",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-07T10:14:25Z",
+      "implementation": []
+    },
+    "docs/conventions.md": {
+      "content_hash": "sha256:c3a3e8dbaeaf97b441afd898bc816d29ccec2a974751e9ab61d0a763508c6b59",
+      "code_refs": [
+        "client/src",
+        "client/jsconfig.json",
+        "client/package.json",
+        ".gitignore"
+      ],
+      "code_oids": {
+        "client/src": "4b6e8bd1789f1b2579c7dfd5b5d260b3a91bee5b",
+        "client/jsconfig.json": "5fc49f026260724070f06fbadfa19112f319eafd",
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1",
+        ".gitignore": "27b79d8e2041f426eccdb3e26ccadbc292bc106c"
+      },
+      "code_commit": null,
+      "doc_type": "conventions",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T15:06:54Z",
+      "implementation": []
+    },
+    "docs/adr/README.md": {
+      "content_hash": "sha256:7c8c1e70d2fe6f3a261cc6249fd84484fb338535e910938eab490d36174eca07",
+      "code_refs": [],
+      "code_oids": {},
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T18:05:26Z",
+      "implementation": []
+    },
+    "docs/adr/template.md": {
+      "content_hash": "sha256:5844c0b96badcc02930352c29e4c42772b9fe8f2143c669c5f3e8794546a3ed6",
+      "code_refs": [],
+      "code_oids": {},
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T12:25:13Z",
+      "implementation": []
+    },
+    "docs/adr/ADR-001-frontend-first-with-api-shaped-mock-services.md": {
+      "content_hash": "sha256:5cafd171ac78cbda26eab86ee3ad27abeb35ee69c2e4c8d059d599bea2b02ad6",
+      "code_refs": [
+        "client/src"
+      ],
+      "code_oids": {
+        "client/src": "ff2f1090114d1384a65a6fba7d7afaa286f29be4"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": [
+        "file: client/src/services/authService.js — partial — login(), getInvite() and acceptInvite() return Promises after 800 ms and throw ApiError (Step 3); course services in Step 4"
+      ]
+    },
+    "docs/adr/ADR-002-tailwind-4-theme-tokens-and-utilities.md": {
+      "content_hash": "sha256:cd32f768b327abddf61da848a2dffc6800943d6a5d4f88b6aa63182fc2b54a92",
+      "code_refs": [
+        "client/src/index.css",
+        "client/vite.config.js"
+      ],
+      "code_oids": {
+        "client/src/index.css": "75ef3bfc2543c699371c92fd581c21cb35ee7bac",
+        "client/vite.config.js": "10ef62ef20c1f9881b89b20b68ebebdbec631369"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T12:25:13Z",
+      "implementation": [
+        "file: client/src/index.css — complete — brand tokens and four utilities in Step 1"
+      ]
+    },
+    "docs/adr/ADR-003-react-router-data-router-with-layout-routes.md": {
+      "content_hash": "sha256:5151efd5d1d349c53a98a121e9dbda8cd75941fcca1b5ac002671c59629da4aa",
+      "code_refs": [
+        "client/src/routes",
+        "client/src/main.jsx",
+        "client/src/layouts"
+      ],
+      "code_oids": {
+        "client/src/routes": "9198f87bbbc957ec57966eaa45338c2815bffee3",
+        "client/src/main.jsx": "a896bffa6ed361082b898326291a54eee5a91d02",
+        "client/src/layouts": "adef64cb68c8152465e3f2451c6e17805e327101"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": [
+        "file: client/src/routes/router.jsx — partial — public layout, home, 404 and error routes (Step 1); pathless AuthLayout route with lazy login and invite pages (Step 3); dashboard routes in Step 7"
+      ]
+    },
+    "docs/adr/ADR-004-tanstack-query-for-server-state.md": {
+      "content_hash": "sha256:7b394bb5cc27954673675b28bf6f7479cb632690fcfdaaed56ef779af17ff880",
+      "code_refs": [
+        "client/package.json"
+      ],
+      "code_oids": {
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T15:06:54Z",
+      "implementation": [
+        "dependency: @tanstack/react-query 5.108 — partial — first used on the learning resources page (ADR-008): list query, add and remove mutations"
+      ]
+    },
+    "docs/adr/ADR-005-react-hook-form-and-zod-for-forms.md": {
+      "content_hash": "sha256:44753fb94974f5a6f23c55dc1de61c0ed46e31e80aaec119c62f570938917a00",
+      "code_refs": [
+        "client/package.json"
+      ],
+      "code_oids": {
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": [
+        "dependency: react-hook-form 7.93, zod 4.6, @hookform/resolvers 7.0 — partial — client/src/schemas/authSchemas.js, LoginForm and AcceptInviteForm in Step 3; later forms in Steps 9 to 12"
+      ]
+    },
+    "docs/adr/ADR-006-phase-1-supporting-libraries.md": {
+      "content_hash": "sha256:788fa35b847891a8ea86e493d61432a8adb8146df667d879cc7359d7ba1a1b28",
+      "code_refs": [
+        "client/package.json"
+      ],
+      "code_oids": {
+        "client/package.json": "3d818f12feaa42a6e9c36688e18663750118999c"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T13:38:05Z",
+      "implementation": [
+        "dependency: clsx 2.1, tailwind-merge 3.7 — complete — client/src/lib/cn.js, used by every UI kit component since Step 2",
+        "dependency: @dnd-kit/core 6.3, @dnd-kit/sortable 10.0, @dnd-kit/utilities 3.2 — not-started — first use in Step 10",
+        "dependency: recharts 3.11 — not-started — first use in Step 11",
+        "dependency: date-fns 4.4 — not-started — first use in Step 4",
+        "dependency: react-hot-toast 2.6 — complete — Toaster in client/src/main.jsx, toast.success() in the auth forms since Step 3"
+      ]
+    },
+    "docs/specs/README.md": {
+      "content_hash": "sha256:8c478ab9bb863471af3b1a3ff19b94fd14fff504fb128384cd404ea170ec591c",
+      "code_refs": [],
+      "code_oids": {},
+      "code_commit": null,
+      "doc_type": "spec",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T12:33:32Z",
+      "implementation": []
+    },
+    "docs/specs/template.md": {
+      "content_hash": "sha256:a3fe5173df27176b6e8968c95fce83eea3cf4f3ac0019286b666ced34e7ba9b5",
+      "code_refs": [],
+      "code_oids": {},
+      "code_commit": null,
+      "doc_type": "spec",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T12:25:13Z",
+      "implementation": []
+    },
+    "docs/plans/2026-12-06-phase-1-frontend-plan.md": {
+      "content_hash": "sha256:d4b2d1432679bc625742bfa183a430b68752694ac0650b7c7764c7bba2327ef8",
+      "code_refs": [
+        "client/package.json"
+      ],
+      "code_oids": {
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1"
+      },
+      "code_commit": null,
+      "doc_type": "plan",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-07T10:14:25Z",
+      "implementation": []
+    },
+    "docs/project-history.md": {
+      "content_hash": "sha256:c09f4b1e8ace6d4523874637fb36977b8f3af7aa49b4baaf0639649d20a2b8e1",
+      "code_refs": [
+        "client/package.json",
+        "client/src"
+      ],
+      "code_oids": {
+        "client/package.json": "ef63e59aa427d89dc61a2a49d3e01e6dd1d36fe1",
+        "client/src": "9fc16606dc7244f77a170227daece2b144d6194d"
+      },
+      "code_commit": null,
+      "doc_type": "plan",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-07T10:14:32Z",
+      "implementation": []
+    },
+    "docs/architecture/ui-kit.md": {
+      "content_hash": "sha256:ec56f4b8739733cb086cc1b7699ea47e253a0bcf78f7707a28fade89566bbb44",
+      "code_refs": [
+        "client/src/components/ui",
+        "client/src/lib",
+        "client/src/hooks",
+        "client/src/index.css",
+        "client/src/pages/UiKitPage.jsx"
+      ],
+      "code_oids": {
+        "client/src/components/ui": "f39faf191dd08750fa85add737c2c2d44d4e267d",
+        "client/src/lib": "f28c0536aa5b78ae89696311e44dda6ce01d608f",
+        "client/src/hooks": "660e9dbab1c37e1f1bd74b91d3df94b1fd97bac0",
+        "client/src/index.css": "0942467f58440445f60d0a1a8a864cecc6eacbd7",
+        "client/src/pages/UiKitPage.jsx": "2b59418ebde4c66f82c74c3d9396fd6c97399652"
+      },
+      "code_commit": null,
+      "doc_type": "architecture",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T14:07:28Z",
+      "implementation": []
+    },
+    "docs/workflows/authentication.md": {
+      "content_hash": "sha256:f0f9c3eefcc8d34c91b2c619f85118cbcad991a58278cfca2daa29f9d5df5d33",
+      "code_refs": [
+        "client/src/components/auth",
+        "client/src/pages/LoginPage.jsx",
+        "client/src/pages/AcceptInvitePage.jsx",
+        "client/src/services",
+        "client/src/schemas",
+        "client/src/data",
+        "client/src/constants",
+        "client/src/lib/wait.js"
+      ],
+      "code_oids": {
+        "client/src/components/auth": "a0dd1b04c6445281fae5ea63749b186af256970e",
+        "client/src/pages/LoginPage.jsx": "f2b1929c6221b0cd44d63ccc418e1d329846164b",
+        "client/src/pages/AcceptInvitePage.jsx": "e18ed72e12f846acee18310684bdd24fde9da65d",
+        "client/src/services": "d8f8305742f96394123562f02c4a2fc71c237b58",
+        "client/src/schemas": "793e15b38d1550142acfed6cedf38b6ae2331d42",
+        "client/src/data": "61f951442af00d8eaf971a04dfac797d823ea7c1",
+        "client/src/constants": "243dddd704bc7682f6f1d44d9411cdb87dc05912",
+        "client/src/lib/wait.js": "00eb7e35aa744ae34c9bdfe96016fd6d4d7e6825"
+      },
+      "code_commit": null,
+      "doc_type": "workflows",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T15:06:54Z",
+      "implementation": []
+    },
+    "docs/adr/ADR-007-company-training-platform-scope.md": {
+      "content_hash": "sha256:9881543d9229b4947ea642ec0a3d3886b6a767b47423ce55a24f72ee28b3d199",
+      "code_refs": [
+        "client/src/constants/roles.js",
+        "client/src/services/authService.js",
+        "client/src/data"
+      ],
+      "code_oids": {
+        "client/src/constants/roles.js": "4683f4181d35c8c2eddb35959a1ce2d7efc6080d",
+        "client/src/services/authService.js": "ca28ed95e52113cf50564fd36ea6ca63abd91c0f",
+        "client/src/data": "61f951442af00d8eaf971a04dfac797d823ea7c1"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T15:06:54Z",
+      "implementation": [
+        "file: client/src/services/authService.js — partial — login(), getInvite() and acceptInvite() in Step 3; admin invite management in Step 12",
+        "file: client/src/constants/roles.js — complete — ROLES and ROLE_LABELS for employee, manager, trainer and admin"
+      ]
+    },
+    "docs/workflows/learning-resources.md": {
+      "content_hash": "sha256:ef23af181381eaa58afc5d6aa7ea468f6513bff3ed3cd97271f6f50a2d183463",
+      "code_refs": [
+        "client/src/pages/ResourcesPage.jsx",
+        "client/src/components/resources",
+        "client/src/services/resourceService.js",
+        "client/src/services/fileStorageService.js",
+        "client/src/services/departmentService.js",
+        "client/src/services/mockSession.js",
+        "client/src/data/resources.js",
+        "client/src/constants/resources.js",
+        "client/src/schemas/resourceSchemas.js",
+        "client/src/lib/linkProviders.js",
+        "client/src/lib/queryClient.js",
+        "client/src/lib/sessionToken.js",
+        "client/src/context",
+        "client/src/hooks/useAuth.js",
+        "client/src/components/auth"
+      ],
+      "code_oids": {
+        "client/src/pages/ResourcesPage.jsx": "bc046a8381b8830673b9a76c5f41e4211c1d27a2",
+        "client/src/components/resources": "f806a805774feb1b8a61b4e17ad0410dad31189b",
+        "client/src/services/resourceService.js": "45e3f5e303536d05c08ee29e9cd2881d31a43a58",
+        "client/src/services/fileStorageService.js": "fd3946a8b10b37d14fa501a261a6e17d0b7eafc0",
+        "client/src/services/departmentService.js": "674ccd5673b7603570b4d43e759dfb28a9bf6c6d",
+        "client/src/services/mockSession.js": "ecdbddf246857108b5737dec9d498960934a888c",
+        "client/src/data/resources.js": "3759d186d4b84963b013f5de86b4465fc2296386",
+        "client/src/constants/resources.js": "36e050a7ab85ca5561a3f11c126e89c0aedfdb41",
+        "client/src/schemas/resourceSchemas.js": "28e997b648eda990f069cb49ba45b3a7a769e031",
+        "client/src/lib/linkProviders.js": "cd95f1949e1c17673cd56a65bb5b3634d26d0b2e",
+        "client/src/lib/queryClient.js": "a52eb135d5d6d3c14a1cb9b50af38392057644cf",
+        "client/src/lib/sessionToken.js": "51fae05f26759bbc307564e7afb61d5ec00051b0",
+        "client/src/context": "a16f6d97e128c7322be9620149c5a81829fde375",
+        "client/src/hooks/useAuth.js": "b60cccc851cffaffae47bd2e86ae34374811c8f1",
+        "client/src/components/auth": "a0dd1b04c6445281fae5ea63749b186af256970e"
+      },
+      "code_commit": null,
+      "doc_type": "workflows",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T15:06:54Z",
+      "implementation": []
+    },
+    "docs/adr/ADR-008-learning-resources-links-first-storage-later.md": {
+      "content_hash": "sha256:6d76a4f41042cdb429047d3d38bff8b35f12376bf389abb84095cc59a230b9ae",
+      "code_refs": [
+        "client/src/services/resourceService.js",
+        "client/src/services/fileStorageService.js",
+        "client/src/components/auth/AuthProvider.jsx",
+        "client/src/components/auth/RequireAuth.jsx"
+      ],
+      "code_oids": {
+        "client/src/services/resourceService.js": "45e3f5e303536d05c08ee29e9cd2881d31a43a58",
+        "client/src/services/fileStorageService.js": "fd3946a8b10b37d14fa501a261a6e17d0b7eafc0",
+        "client/src/components/auth/AuthProvider.jsx": "a3848d43af11d7714586cdd28c4d0012219622cb",
+        "client/src/components/auth/RequireAuth.jsx": "3033e1554fd504ec5bb9c891ba88811acc3eee30"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T15:06:54Z",
+      "implementation": [
+        "file: client/src/services/resourceService.js — partial — list, add a link and remove; file upload, edit, replace, archive in a later step",
+        "file: client/src/services/fileStorageService.js — partial — getStorageStatus() reports \"not connected\"; Supabase Storage in Phase 2",
+        "file: client/src/components/auth/AuthProvider.jsx — complete — the login session, taken from Step 7",
+        "file: client/src/components/auth/RequireAuth.jsx — complete — the route guard for pages that need a login"
+      ]
+    },
+    "docs/workflows/profile-and-training-progress.md": {
+      "content_hash": "sha256:c5910af47418df183d2929aac216edb2929e15a114e70ab54b26e82d47c1f6cb",
+      "code_refs": [
+        "client/src/pages/ProfilePage.jsx",
+        "client/src/pages/PeoplePage.jsx",
+        "client/src/components/profile",
+        "client/src/services/profileService.js",
+        "client/src/data/courses.js",
+        "client/src/data/enrollments.js",
+        "client/src/data/certificates.js",
+        "client/src/data/users.js",
+        "client/src/constants/training.js",
+        "client/src/lib/dates.js",
+        "client/src/components/layout/Navbar.jsx",
+        "client/src/components/auth/DemoAccounts.jsx"
+      ],
+      "code_oids": {
+        "client/src/pages/ProfilePage.jsx": "26c0aa77778b5f6be1f635cbf2117a96fc9e5ff1",
+        "client/src/pages/PeoplePage.jsx": "d3ce3c42d0abd399737fcef70170721fb8f92c48",
+        "client/src/components/profile": "65901672dbf6ee2806d9d271d6e5252376ee0238",
+        "client/src/services/profileService.js": "a1432c57b55964343941f26631e8c36fbc472844",
+        "client/src/data/courses.js": "f1543eaebd882c44cf218b71a6e9c8be28d2e95a",
+        "client/src/data/enrollments.js": "afdb31cf6b12015ab838b4dbbffff487edc9f0d5",
+        "client/src/data/certificates.js": "fbbe54174910f0d9ca1be2e57b0dc2bf7607b8a5",
+        "client/src/data/users.js": "7d4c0636f1d36da94cd4b5f965fe096cdec8125b",
+        "client/src/constants/training.js": "d2daa6254481bee196e7cc393e108c9f07413190",
+        "client/src/lib/dates.js": "d04bc83208fad3a0a4d557e6d878d8449f8125a0",
+        "client/src/components/layout/Navbar.jsx": "4cfca72a0fa6fbe3259cc697fe22b9dd8e737b2c",
+        "client/src/components/auth/DemoAccounts.jsx": "21a883fbd7e6b270e54ecaec22ce2864285913d6"
+      },
+      "code_commit": null,
+      "doc_type": "workflows",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-07T10:14:25Z",
+      "implementation": []
+    },
+    "docs/adr/ADR-009-profiles-and-training-progress-data-first.md": {
+      "content_hash": "sha256:5c49922886ec0a16d9fb9bcea3c9b5ba0e61fa8a9bc8bc6ee92fe5ab7bc4a68f",
+      "code_refs": [
+        "client/src/services/profileService.js",
+        "client/src/data/courses.js",
+        "client/src/data/enrollments.js",
+        "client/src/data/certificates.js"
+      ],
+      "code_oids": {
+        "client/src/services/profileService.js": "111cb9b6c354850cb5d6daef2a1481da187e309c",
+        "client/src/data/courses.js": "e1785d4b841a235f8139f2d59ecd25dbd0073731",
+        "client/src/data/enrollments.js": "70034bae50e758c025716dd3bb2fb0fa763ec61a",
+        "client/src/data/certificates.js": "a7c874d60a428b2a50da4982d0ebdf493d575054"
+      },
+      "code_commit": null,
+      "doc_type": "adr",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T18:05:26Z",
+      "implementation": [
+        "file: client/src/services/profileService.js — complete — profile and people endpoints, access rules, progress numbers",
+        "file: client/src/data/enrollments.js — partial — course-level progress; lesson progress and quiz attempts in Step 4",
+        "file: client/src/data/courses.js — partial — 12 courses; modules, lessons and target job roles in Step 4"
+      ]
+    },
+    "docs/guides/app-walkthrough.md": {
+      "content_hash": "sha256:e5995e36da4c4c3e3d0c8a34e44e877a2b39daba7f690e8f9102b9c3e7bbd978",
+      "code_refs": [
+        "client/src/routes/router.jsx",
+        "client/src/pages",
+        "client/src/layouts",
+        "client/src/main.jsx",
+        "client/src/components/auth/RequireAuth.jsx",
+        "client/src/components/layout/Navbar.jsx",
+        "client/src/services"
+      ],
+      "code_oids": {
+        "client/src/routes/router.jsx": "8a58e882d564036d3451f07a559e6b82c3b51e41",
+        "client/src/pages": "fae1e356aa8280cd21f22a0e65a7dabb16c277ce",
+        "client/src/layouts": "0da754bba61b6e225fe5c0ba5db610e90eedf287",
+        "client/src/main.jsx": "c6b0ae2996fc72707797621ed8e127069ab92f28",
+        "client/src/components/auth/RequireAuth.jsx": "eb50a7feeb41b4b4a48fd93be4fd3dcb739f0c68",
+        "client/src/components/layout/Navbar.jsx": "4cfca72a0fa6fbe3259cc697fe22b9dd8e737b2c",
+        "client/src/services": "a2f8afb094b2e1e123211343bbe2b00f03760e5d"
+      },
+      "code_commit": null,
+      "doc_type": "guide",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-06T18:30:19Z",
+      "implementation": []
+    },
+    "docs/guides/project-summary.md": {
+      "content_hash": "sha256:ec20814b03c4f91ffaf80eafb3ab26677be7005f491211d74f1bd2a83612db98",
+      "code_refs": [
+        "client/src",
+        "docs/architecture",
+        "docs/workflows",
+        "docs/adr",
+        "docs/plans"
+      ],
+      "code_oids": {
+        "client/src": "9fc16606dc7244f77a170227daece2b144d6194d",
+        "docs/architecture": "f5a0cb0ef1c786fce09c3309f28894b28a5a91ca",
+        "docs/workflows": "a2b095680664057485fba55cbd1c6abaa8e1d14e",
+        "docs/adr": "5454d62fd6d87d1279671b29a04a2967f464f5d6",
+        "docs/plans": "237b4acb02bd620bdd867691fc7ed11bfe01ec75"
+      },
+      "code_commit": null,
+      "doc_type": "guide",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-07T10:14:25Z",
+      "implementation": []
+    },
+    "docs/guides/presentation-script.md": {
+      "content_hash": "sha256:d56892ef308ac8865f0773d4c1bc738882f1a772c69f80e0d75566ec0d48f877",
+      "code_refs": [
+        "client/src",
+        "docs/plans"
+      ],
+      "code_oids": {
+        "client/src": "9fc16606dc7244f77a170227daece2b144d6194d",
+        "docs/plans": "ad6ddac04a7bd27c4b92f0edc0c633281eb67bb2"
+      },
+      "code_commit": null,
+      "doc_type": "guide",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": "2026-12-07T04:44:23Z",
+      "implementation": []
+    },
+    "docs/guides/code-explained.md": {
+      "content_hash": "sha256:89b3bd9cbdecb1e59994e79d02c74fe7b34cbd5168ff849c662252d504cbdc19",
+      "code_refs": [
+        "client/src/",
+        "client/vite.config.js"
+      ],
+      "code_oids": {
+        "client/src/": "9fc16606dc7244f77a170227daece2b144d6194d",
+        "client/vite.config.js": "10ef62ef20c1f9881b89b20b68ebebdbec631369"
+      },
+      "code_commit": null,
+      "doc_type": "guide",
+      "replaces": null,
+      "superseded_by": null,
+      "last_verified": null
+    }
+  }
+}

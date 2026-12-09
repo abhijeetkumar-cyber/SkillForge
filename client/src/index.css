@@ -1,0 +1,345 @@
+/* Load Tailwind CSS 4. This one line brings in its reset styles,
+   its theme (colours, sizes, fonts) and every utility class we use. */
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Design tokens
+   Every --color-brand-* variable becomes a utility automatically:
+   bg-brand-600, text-brand-700, border-brand-200, ring-brand-500 ...
+   ------------------------------------------------------------------ */
+/* @theme adds our own values to Tailwind's theme. */
+@theme {
+  /* The brand colour scale, from very light (50) to very dark (900).
+     This is an indigo blue. Change these ten values to re-colour the whole app. */
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  /* 500 to 700 are the main shades for buttons, links and focus outlines. */
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+
+  /* The font list for the font-sans class. The browser uses "Inter" if it is
+     available, otherwise the next font in the list that the device has. */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* The rounded cartoon font for headings, signboards and buttons (the font-display class).
+     Fredoka is self-hosted from the @fontsource-variable/fredoka package (imported in main.jsx). */
+  --font-display: "Fredoka Variable", "Inter", ui-rounded, system-ui, sans-serif;
+
+  /* The "slate" greys of the whole app, changed to warm paper and ink tones of the cartoon world.
+     Every page that uses slate-* (text, borders, light backgrounds) takes the new look at once.
+     50 to 300 are paper and parchment; 400 to 950 go from soft lilac grey to the dark ink of the outlines.
+     slate-500 on paper has about 5:1 contrast, so it still works for small text. */
+  --color-slate-50: #fdf8ee;
+  --color-slate-100: #f6eddb;
+  --color-slate-200: #eadcc0;
+  --color-slate-300: #d6c3a0;
+  --color-slate-400: #978ba6;
+  --color-slate-500: #6c6188;
+  --color-slate-600: #574d7b;
+  --color-slate-700: #443b6a;
+  --color-slate-800: #332a58;
+  --color-slate-900: #261e48;
+  --color-slate-950: #1a1435;
+
+  /* The world palette. ink: outlines and headings. paper: panels. grass, sand, wood, sun and
+     berry: the colours of the 3D world, reused in the page panels so both look like one place. */
+  --color-ink: #261e48;
+  --color-paper: #fffaf0;
+  --color-grass-100: #e5f6d6;
+  --color-grass-300: #b4e38a;
+  --color-grass-500: #6cc24a;
+  --color-grass-700: #3f8f34;
+  --color-sand-100: #fbf0d6;
+  --color-sand-300: #f2d89c;
+  --color-sand-500: #e2b866;
+  --color-wood-300: #e0a56b;
+  --color-wood-500: #c07a3f;
+  --color-wood-700: #8a4f24;
+  --color-sun-200: #ffe2a8;
+  --color-sun-300: #ffd07a;
+  --color-sun-400: #ffb84d;
+  --color-sun-500: #ff9f2e;
+  --color-berry-500: #ef4f6c;
+  --color-berry-600: #d63555;
+  --color-sky-world: #bfe6ff;
+
+  /* Motion tokens (from the emil-design-eng skill). The built-in CSS easings are too weak,
+     so the app uses these stronger curves. Each --ease-* value also makes a class:
+     ease-out-strong, ease-in-out-strong, ease-drawer. */
+  /* Starts fast and settles slowly: for things that enter, and for press and hover feedback. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Speeds up, then slows down: for things that move from one place to another on screen. */
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  /* The iOS sheet curve, for drawers and sheets. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The shared entrance: fade in while rising a short distance.
+   --enter-y sets the distance (12px by default). The enter utility below uses it. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-y, 12px));
+  }
+}
+
+/* The slow float of decoration (see the float-bob utility). */
+@keyframes float-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* A fade with no movement, for decoration and for users who ask for less motion. */
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Base styles
+   ------------------------------------------------------------------ */
+/* @layer base holds default styles for plain HTML elements.
+   Any utility class on an element wins over these. */
+@layer base {
+  html {
+    /* Stop phones from making the text bigger on their own when turned sideways. */
+    -webkit-text-size-adjust: 100%;
+    /* Scroll smoothly when a link jumps to a place on the same page. */
+    scroll-behavior: smooth;
+  }
+
+  body {
+    /* @apply copies Tailwind classes into normal CSS:
+       white background, our font, dark grey text, and smoother looking letters. */
+    @apply bg-sky-world font-sans text-slate-800 antialiased;
+  }
+
+  /* Every heading uses the rounded cartoon font, in dark ink, so all pages share one voice. */
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight text-ink;
+  }
+
+  /* The colour of text the user selects with the mouse: light brand background, dark brand text. */
+  ::selection {
+    @apply bg-brand-200 text-brand-900;
+  }
+
+  /* For users who turned on "reduce motion" in their system settings ... */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      /* ... jump straight to the target instead of scrolling smoothly. */
+      scroll-behavior: auto;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Custom utilities (Tailwind 4: @utility, not @layer components)
+
+   Tailwind writes a custom utility with many properties (like btn)
+   BEFORE single-purpose utilities (like px-8) in the CSS file. So a
+   plain class passed through className always wins over these.
+   ------------------------------------------------------------------ */
+
+/* Centred page container with responsive side padding. */
+/* Full width up to a maximum of 80rem (1280px), centred with auto margins.
+   The side padding grows on bigger screens: 16px, then 24px, then 32px. */
+@utility container-page {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+/* Visible keyboard focus in the brand colour, for custom controls. */
+/* focus-visible only applies when focus came from the keyboard, not a mouse click.
+   It draws a 2px outline with a 2px gap around the element. */
+@utility focus-ring {
+  @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-600;
+}
+
+/* Shared button shape. Combine with a colour variant: "btn btn-primary". */
+/* The cartoon button: the rounded display font, a dark ink outline and a solid ink "base" shadow
+   under it, like a toy block. While pressed it moves down 2px onto its base, so the press feels
+   physical (emil-design-eng: instant feedback). Only colour, shadow and translate animate (never
+   "all"), in 150ms with the strong ease-out curve. Disabled buttons fade and ignore clicks. */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-ink px-4 py-2 font-display text-[0.9375rem] font-semibold whitespace-nowrap shadow-[0_3px_0_0_var(--color-ink)] transition-[color,background-color,border-color,box-shadow,translate] duration-150 ease-out-strong select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:translate-y-[2px] active:shadow-[0_1px_0_0_var(--color-ink)] disabled:pointer-events-none disabled:opacity-50;
+}
+
+/* The main action: warm sun orange with ink text (about 9:1 contrast). Lighter on hover. */
+@utility btn-primary {
+  @apply bg-sun-400 text-ink hover:bg-sun-300;
+}
+
+/* A second action: soft sky blue with ink text. */
+@utility btn-secondary {
+  @apply bg-sky-200 text-ink hover:bg-sky-100;
+}
+
+/* A quiet action: paper with an ink outline. */
+@utility btn-outline {
+  @apply bg-paper text-ink hover:bg-sand-100;
+}
+
+/* No outline and no base until hover. For quiet actions and icon buttons. */
+@utility btn-ghost {
+  @apply border-transparent text-slate-700 shadow-none hover:bg-ink/5 hover:text-ink active:translate-y-0 active:bg-ink/10 active:shadow-none;
+}
+
+/* The celebration button (kept for the course complete panel): sunny orange, a bigger base. */
+@utility btn-game {
+  @apply bg-sun-400 text-ink shadow-[0_5px_0_0_var(--color-ink)] hover:bg-sun-300 active:translate-y-[3px] active:shadow-[0_2px_0_0_var(--color-ink)];
+}
+
+/* Actions that delete something: red with white text (about 5:1 contrast). */
+@utility btn-danger {
+  @apply bg-red-600 text-white hover:bg-red-700;
+}
+
+/* Shared look of Input, Textarea and Select.
+   text-base below 640px stops iOS Safari from zooming in on focus.
+   aria-invalid:* styles the control from the same attribute that
+   tells screen readers the value is wrong. */
+/* In order: full width with a grey border, rounded corners, padding and a tiny shadow;
+   light grey placeholder text; on focus a brand border and a soft brand glow
+   in place of the browser outline; a grey look and "not allowed" cursor when disabled;
+   a red border and red glow when the value is invalid; smaller text from 640px up. */
+@utility field {
+  @apply block w-full rounded-xl border-2 border-ink/70 bg-white px-3 py-2.5 text-base text-slate-900 shadow-[inset_0_2px_0_0_var(--color-slate-100)] transition-colors duration-150 placeholder:text-slate-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-300/40 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 aria-invalid:border-red-600 aria-invalid:focus:ring-red-300/40 sm:text-sm;
+}
+
+/* The cartoon card: paper, a dark ink outline and a solid ink shadow 4px under it.
+   Used by the Card component and by every page that has the card class. */
+@utility card {
+  @apply rounded-[1.25rem] border-2 border-ink bg-paper shadow-[0_4px_0_0_var(--color-ink)];
+}
+
+/* A big world panel: like card, with thicker lines and a deeper base, for the main page sections.
+   It floats over the 3D world, so it is fully opaque (no glass effect). */
+@utility toon-panel {
+  @apply rounded-[1.75rem] border-[3px] border-ink bg-paper shadow-[0_6px_0_0_var(--color-ink),0_22px_40px_-24px_rgb(38_30_72/0.55)];
+}
+
+/* A wooden signboard: dark warm wood with a lighter top edge and paper-coloured text (about 6:1), for page titles. */
+@utility toon-sign {
+  @apply rounded-[1.5rem] border-[3px] border-ink bg-wood-700 text-paper shadow-[inset_0_3px_0_0_var(--color-wood-500),0_6px_0_0_var(--color-ink)];
+}
+
+/* A small sticker label: a rounded pill with an ink outline, for tags on the 3D path. */
+@utility toon-tag {
+  @apply rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 font-display text-xs font-semibold text-ink shadow-[0_2px_0_0_var(--color-ink)];
+}
+
+/* The old "clay" surface of the career quest, now the same as the world panel. */
+@utility clay {
+  @apply rounded-[1.75rem] border-[3px] border-ink bg-paper shadow-[0_6px_0_0_var(--color-ink)];
+}
+
+/* ------------------------------------------------------------------
+   Motion utilities (rules from the emil-design-eng and choreograph skills)
+   ------------------------------------------------------------------ */
+
+/* A one-time entrance: fade in and rise 12px in 600ms.
+   Set --delay on the element to make a stagger, for example style={{ '--delay': '80ms' }}.
+   "both" keeps the start state during the delay, so the element does not flash first.
+   Use it only on pages people see rarely (the landing page), never on lists they open every day. */
+@utility enter {
+  animation: enter 600ms var(--ease-out-strong) var(--delay, 0ms) both;
+
+  /* Less motion asked for: keep the fade, drop the movement. */
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: enter-fade;
+  }
+}
+
+/* The same entrance with only a fade, for decoration (pills, backgrounds, 3D scenes). */
+@utility enter-fade {
+  animation: enter-fade 800ms ease var(--delay, 0ms) both;
+}
+
+/* A card that is a link: it rises 2px and its shadow grows on hover.
+   Tailwind 4 applies hover styles only on devices with a real mouse, so phones do not
+   get a stuck hover after a tap. Keyboard focus inside the card also grows the shadow. */
+@utility card-lift {
+  @apply transition-[translate,box-shadow] duration-200 ease-out-strong focus-within:shadow-[0_6px_0_0_var(--color-ink)] hover:-translate-y-0.5 hover:shadow-[0_6px_0_0_var(--color-ink)] motion-reduce:hover:translate-y-0;
+}
+
+/* The native dialog opens with a fade and a scale from 96% (never from 0) in 200ms.
+   @starting-style gives the values the dialog starts from on the frame it opens.
+   Modals keep a centre origin, because they are not attached to a button. */
+@utility dialog-enter {
+  transition:
+    opacity 200ms var(--ease-out-strong),
+    scale 200ms var(--ease-out-strong);
+
+  /* The start values, used only on the frame the dialog opens. */
+  &[open] {
+    @starting-style {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  /* The dark page cover behind the dialog fades in at the same time. */
+  &::backdrop {
+    transition: opacity 200ms ease;
+  }
+
+  /* The start value of the page cover. */
+  &[open]::backdrop {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  /* Less motion asked for: fade only, no scale. */
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 200ms ease;
+  }
+}
+
+/* The coloured fill of a progress bar. It is always full width and slides left by
+   --progress-offset. Moving with transform does not cause layout work, unlike a width
+   change. On first show it starts fully to the left, so the bar fills up once. */
+@utility progress-fill {
+  transform: translateX(var(--progress-offset, -100%));
+  transition: transform 600ms var(--ease-out-strong);
+
+  /* The start value, used only on the frame the bar first shows. */
+  @starting-style {
+    transform: translateX(-100%);
+  }
+
+  /* Less motion asked for: show the value at once. */
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* A slow float for decoration in the world (signboard pins, the sun badge): up 6px and back in 5s.
+   Set --delay to offset several floats. Less motion asked for: it stays still. */
+@utility float-bob {
+  animation: float-bob 5s ease-in-out var(--delay, 0ms) infinite;
+
+  /* Less motion asked for: no float. */
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* The page area of the world: the 3D world shows on the sides and through the gaps,
+   and the page panels float over it. A soft sky fade at the bottom keeps the footer easy to read. */
+@utility world-page {
+  @apply relative isolate pb-16;
+}

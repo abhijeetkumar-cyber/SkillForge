@@ -1,0 +1,15 @@
+# OS and editor files
+.DS_Store
+.idea/
+
+# Dependencies and build output (each app also has its own .gitignore)
+node_modules/
+dist/
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+
+# Per-user Claude Code settings
+.claude/settings.local.json

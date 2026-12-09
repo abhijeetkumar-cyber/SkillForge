@@ -1,0 +1,19 @@
+/**
+ * The world drawn with plain CSS and SVG: a sky, two clouds and rolling hills.
+ * It shows while the 3D world loads, and stays when the device cannot run WebGL,
+ * so every page still sits in the same cartoon world.
+ */
+export default function WorldFallback() {
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-[linear-gradient(#6fc3ff,#e3f5ff_70%)]">
+      {/* Two soft clouds made of round shapes. */}
+      <div className="absolute top-[12%] left-[8%] h-10 w-40 rounded-full bg-white/90 shadow-[30px_-14px_0_6px_rgb(255_255_255/0.9)]" />
+      <div className="absolute top-[22%] right-[10%] h-12 w-52 rounded-full bg-white/80 shadow-[-36px_-16px_0_8px_rgb(255_255_255/0.8)]" />
+      {/* The hills: two wavy green shapes along the bottom of the screen. */}
+      <svg className="absolute inset-x-0 bottom-0 h-[34vh] w-full" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path d="M0 190 C 240 110 420 120 660 180 S 1140 250 1440 150 V320 H0 Z" fill="#8fd86a" />
+        <path d="M0 250 C 300 190 520 230 760 250 S 1200 210 1440 240 V320 H0 Z" fill="#6cc24a" />
+      </svg>
+    </div>
+  );
+}

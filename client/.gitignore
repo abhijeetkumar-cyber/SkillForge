@@ -1,0 +1,17 @@
+# Dependencies (recreate with: npm ci)
+node_modules
+
+# Build output (recreate with: npm run build)
+dist
+
+# Logs and editor/OS files
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Local environment variables (never commit secrets)
+.env
+.env.*
+!.env.example

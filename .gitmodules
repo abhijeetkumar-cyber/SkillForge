@@ -1,0 +1,6 @@
+[submodule ".claude/skills/doc-superpowers"]
+	path = .claude/skills/doc-superpowers
+	url = https://github.com/woodrowpearson/doc-superpowers.git
+[submodule ".claude/skills/document-specialist-skill"]
+	path = .claude/skills/document-specialist-skill
+	url = https://github.com/SpillwaveSolutions/document-specialist-skill.git
