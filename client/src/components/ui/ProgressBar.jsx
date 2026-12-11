@@ -6,19 +6,25 @@ import { cn } from '@/lib/cn';
 // The height of the bar for each size.
 const SIZES = {
   // 6px tall.
-  sm: 'h-2.5',
-  // 10px tall. This is the default.
-  md: 'h-3.5',
-  // 16px tall.
-  lg: 'h-5',
+  sm: 'h-1.5',
+  // 8px tall. This is the default.
+  md: 'h-2',
+  // 12px tall.
+  lg: 'h-3',
 };
 
 // The fill colour of the bar.
 const VARIANTS = {
-  // Sunny orange, the colour of progress in the cartoon world. This is the default.
-  brand: 'bg-sun-400',
-  // Green, for finished or passed.
-  success: 'bg-grass-500',
+  // Emerald, the colour of work in progress (the current place). This is the default.
+  brand: 'bg-[linear-gradient(90deg,#286b50,#3f8a68)]',
+  // Champagne gold, for finished or passed (completed places are gold on the learning path).
+  success: 'bg-[linear-gradient(90deg,#b8924d,#d4b475)]',
+};
+
+// The track and the text on each surface. light: panels. dark: the deep green of the forest.
+const TONES = {
+  light: { track: 'bg-forest-100', label: 'text-slate-700', value: 'text-slate-500' },
+  dark: { track: 'bg-white/15', label: 'text-ivory-50/85', value: 'text-ivory-50/70' },
 };
 
 /**
@@ -30,10 +36,13 @@ const VARIANTS = {
  *   label:     optional text above the bar.
  *   showValue: true shows the percent above the bar.
  *   size:      "sm", "md" or "lg".
- *   variant:   "brand" or "success".
+ *   variant:   "brand" (emerald, in progress) or "success" (gold, completed).
+ *   tone:      "light" on a panel (default) or "dark" on the deep green forest.
  *   className: extra classes for the wrapper.
  */
-export default function ProgressBar({ value, max = 100, label, showValue = false, size = 'md', variant = 'brand', className }) {
+export default function ProgressBar({ value, max = 100, label, showValue = false, size = 'md', variant = 'brand', tone = 'light', className }) {
+  // The colours of the surface.
+  const look = TONES[tone] ?? TONES.light;
   // A unique id for the label text.
   const labelId = useId();
   // Guard against a max of 0 or less, which would break the division below.
@@ -52,7 +61,7 @@ export default function ProgressBar({ value, max = 100, label, showValue = false
         <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
           {/* The label. Its id is used by aria-labelledby on the bar. */}
           {label && (
-            <span id={labelId} className="font-medium text-slate-700">
+            <span id={labelId} className={cn('font-medium', look.label)}>
               {label}
             </span>
           )}
@@ -60,13 +69,13 @@ export default function ProgressBar({ value, max = 100, label, showValue = false
           {/* tabular-nums gives every digit the same width, so the text does not jiggle as it changes. */}
           {/* aria-hidden hides it, because the bar below already tells screen readers the value. */}
           {showValue && (
-            <span className="ml-auto text-slate-500 tabular-nums" aria-hidden="true">
+            <span className={cn('ml-auto tabular-nums', look.value)} aria-hidden="true">
               {percent}%
             </span>
           )}
         </div>
       )}
-      {/* The grey track. */}
+      {/* The track: soft sage on a panel, a faint light on the forest. */}
       {/* role="progressbar" tells screen readers this is a progress bar. */}
       {/* aria-labelledby names it with the label text. Without a label, aria-label names it "Progress". */}
       {/* aria-valuemin, aria-valuemax and aria-valuenow give the range and the current value. */}
@@ -80,14 +89,14 @@ export default function ProgressBar({ value, max = 100, label, showValue = false
         aria-valuemax={safeMax}
         aria-valuenow={clamped}
         aria-valuetext={`${percent}%`}
-        className={cn('w-full overflow-hidden rounded-full border-2 border-ink bg-paper', SIZES[size])}
+        className={cn('w-full overflow-hidden rounded-full', look.track, SIZES[size])}
       >
         {/* The coloured fill. It is always full width; progress-fill (index.css) slides it left */}
         {/* by --progress-offset, so 40% shows as a bar moved 60% to the left. Moving with */}
         {/* transform does no layout work, and the bar fills up from 0 when it first shows. */}
         {/* The offset is set inline, because the percent changes at runtime. */}
         <div
-          className={cn('progress-fill h-full rounded-full border-r-2 border-ink', VARIANTS[variant])}
+          className={cn('progress-fill h-full rounded-full', VARIANTS[variant])}
           style={{ '--progress-offset': `${percent - 100}%` }}
         />
       </div>

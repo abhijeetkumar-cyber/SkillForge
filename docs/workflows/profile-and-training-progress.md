@@ -11,34 +11,42 @@ Each person has a profile page that shows all of their training progress:
 - each course with its lesson progress, due date, last activity and quiz score
 - each certificate with its issue date, expiry date and status
 
-A person opens their own profile at `/profile`. A manager opens the profiles of the people who report to them, and an admin opens every profile, from the page `/people`.
+> **Since 4.41.** Staff open other people's profiles in the [Management Workspace](management-workspace.md#7-trainee-profile-and-resources) (`/workspace/trainees/:userId`, six tabs). The people lists below moved to `/workspace/trainees` (all staff) and `/workspace/users` (admin); the old addresses redirect.
+
+A person opens their own profile at `/profile`. From the people list of their role (since Part 2 of the role work: `/admin/people`, `/team` or `/trainees`):
+
+- a manager opens the profiles of the people who report to them;
+- a trainer opens the profiles of their trainees;
+- an admin opens every profile.
+
+The role rules are in [Roles, Teams and Course Assignments](roles-and-assignments.md).
 
 The page needs course and enrollment data, which the plan had for Step 4. This work added the first part of that data: 12 courses, 43 enrollments and the certificates of the completed courses ([ADR-009](../adr/ADR-009-profiles-and-training-progress-data-first.md)).
 
 ## Trigger
 
-- A logged-in person selects their avatar and name in the navbar, or **My profile** in the mobile menu.
-- A manager selects **My team**, and an admin selects **People**, then selects a person's card.
+- A logged-in person selects **My profile** in the sidebar, or their avatar in the phone header.
+- A manager selects **My team**, a trainer selects **My trainees**, and an admin selects **People**. Then they select a person's name or card.
 
 ## Who Sees What
 
-| Viewer | `/profile` | `/people` | `/people/:userId` |
+| Viewer | `/profile` | People list | `/people/:userId` |
 |--------|------------|-----------|-------------------|
-| Employee | Own profile | "You cannot see this page" (`403`) | Own profile only. Other people: "Profile not found" (`404`) |
-| Trainer | Own profile | "You cannot see this page" (`403`) | Same as an employee |
-| Manager | Own profile | The people whose `managerId` is the manager | Own profile and the profiles of the people who report to the manager |
-| Admin | Own profile | Every active person | Every profile |
+| Trainee | Own profile | None. `/people` and the list pages show "You cannot see this page" (403 panel) | Own profile only. Other people: "Profile not found" (`404`) |
+| Trainer | Own profile | `/trainees`: the trainees whose `trainerId` is the trainer | Own profile and the profiles of their trainees |
+| Manager | Own profile | `/team`: the trainees whose `managerId` is the manager | Own profile and the profiles of the people who report to the manager |
+| Admin | Own profile | `/admin/people`: every other user, of every role, with filters | Every profile |
 
 The API sends the same `404` for a person who does not exist and for a person that the viewer may not see. The answer does not tell the viewer who works in the company.
 
-The navbar shows **People** to an admin and **My team** to a manager. This is for the interface only. The service refuses the other roles.
+The sidebar shows **People** to an admin, **My team** to a manager and **My trainees** to a trainer. `/people` goes to that list. This is for the interface only. The service refuses the other roles.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `client/src/pages/ProfilePage.jsx` | `/profile` and `/people/:userId`. Loading, not found, error and tab states |
-| `client/src/pages/PeoplePage.jsx` | `/people`: the team (manager) or everyone (admin), with a card for each person |
+| `client/src/pages/AdminPeoplePage.jsx`, `TeamPage.jsx`, `TraineesPage.jsx` | The people lists of the admin, the manager and the trainer (see [Portal Pages](roles-and-assignments.md#portal-pages)) |
 | `client/src/components/profile/ProfileHeader.jsx` | Name, role, job title, department, email, manager link and join date |
 | `client/src/components/profile/TrainingSummary.jsx` | The overdue warning, two progress bars, learning time and four numbers |
 | `client/src/components/profile/StatTile.jsx` | One number with its label, inside a `<dl>` |
@@ -47,9 +55,9 @@ The navbar shows **People** to an admin and **My team** to a manager. This is fo
 | `client/src/components/profile/PersonCard.jsx` | One person on the People page. The whole card opens the profile |
 | `client/src/services/profileService.js` | Mock `GET /api/users/:userId/profile` and `GET /api/users`, the access rules and the progress numbers |
 | `client/src/data/courses.js` | Mock courses table (12 courses) |
-| `client/src/data/enrollments.js` | Mock enrollments table (45 rows). Dates are counted from today |
+| `client/src/data/enrollments.js` | Mock enrollments table (43 seed rows, saved in `localStorage`). Dates are counted from the first run. `dueDate` and `assignedById` on each row |
 | `client/src/data/certificates.js` | Mock certificates table, made from the completed enrollments |
-| `client/src/data/users.js` | Four colleagues added, so the manager has a team |
+| `client/src/data/users.js` | Ten users, saved in `localStorage`. Two teams; each trainee has a manager and most have a trainer (`trainerId`) |
 | `client/src/constants/training.js` | Enrollment sources, statuses, certificate statuses and the "soon" limits |
 | `client/src/lib/dates.js` | `formatDate()`, `formatRelative()` and `daysFromNow()`, built on date-fns |
 | `client/src/lib/queryClient.js` | Query keys `people` and `profile(userId)` |
@@ -66,12 +74,17 @@ The navbar shows **People** to an admin and **My team** to a manager. This is fo
 4. The service makes the progress numbers from the enrollments and certificates. It returns the person, the summary, the enrollments, the certificates and `permissions`.
 5. The page shows the header, the summary and three tabs: **To do**, **Completed** and **Certificates**. Each tab shows its count.
 
-### Open the People page
+### Open a people list
 
-1. The route `/people` opens `PeoplePage` inside `RequireAuth`.
-2. The page calls `listPeople()`. An employee or a trainer gets `403`, and the page shows "You cannot see this page" with a link to their own profile.
-3. A manager gets the people who report to them. An admin gets every active person. Each person has a summary.
-4. Each card shows the name, job, department, role, an "On track" or "N overdue" badge and two progress bars. The whole card opens the profile.
+1. The route `/people` goes to the list of the role: `/admin/people`, `/team` or `/trainees`. `RequireRole` shows a trainee the 403 panel.
+2. The page calls `listPeople(filters)`. The service answers `403` to a trainee. The admin page sends the role, department and search filters; the manager and trainer pages ask for trainees only.
+3. The list depends on the role:
+   - a manager gets the people who report to them;
+   - a trainer gets their trainees;
+   - an admin gets every other user, of every role.
+
+   Each person has a summary, `status`, `manager`, `trainer` and `permissions` (`canAssignTrainer`, `canAssignCourse`).
+4. On the admin page, each card shows the name, job, department, role, an "On track" or "N overdue" badge and two progress bars. The whole card opens the profile. On the manager and trainer pages, the name opens the profile, and the card has the trainer and **Assign course** actions.
 
 ## Progress Rules
 
@@ -127,8 +140,8 @@ An overdue mandatory course adds a warning at the top of the profile. On the Peo
       "id": "enr_003",
       "course": { "id": "crs_security_awareness", "title": "Security Awareness: Phishing and Passwords", "categoryId": "security", "lessonCount": 5, "durationMinutes": 40, "trainer": { "id": "usr_trainer_01", "name": "Asha Verma" } },
       "source": "mandatory",
-      "assignedBy": { "id": "usr_admin_01", "name": "Priya Nair" },
-      "assignedAt": "…", "dueAt": "…",
+      "assignedBy": { "id": "usr_admin_01", "name": "Priya Nair", "role": "admin" },
+      "assignedAt": "…", "dueDate": "…",
       "status": "in-progress", "isOverdue": true, "isDueSoon": false,
       "completedLessonCount": 2, "progressPercent": 40,
       "startedAt": "…", "completedAt": null, "lastActivityAt": "…", "quizScore": null
@@ -147,18 +160,22 @@ The page shows the manager's name as a link only when `permissions.canViewManage
 
 | Person | Login | What the profile shows |
 |--------|-------|------------------------|
-| Rahul Mehta, Software Engineer | `employee@skillforge.dev` | One overdue mandatory course, a course assigned by the manager, 3 of 7 complete |
+| Rahul Mehta, Software Engineer | `employee@skillforge.dev` | One overdue mandatory course, a course assigned by the manager, two courses from his trainer Asha, 3 of 7 complete |
 | Vikram Shah, Engineering Manager | `manager@skillforge.dev` | A certificate that expires soon. Team: Asha, Karan, Meera and Rahul |
-| Asha Verma, trainer | `trainer@skillforge.dev` | All mandatory training complete |
+| Asha Verma, trainer | `trainer@skillforge.dev` | All mandatory training complete. Trainees: Rahul and Meera |
 | Priya Nair, admin | `admin@skillforge.dev` | An expired certificate and a course due in 3 days |
 | Meera Iyer, Frontend Developer | `meera.iyer@skillforge.dev` | On track, with a long course in progress |
 | Karan Malhotra, QA Engineer | `karan.malhotra@skillforge.dev` | Two overdue mandatory courses and nothing complete |
-| Sneha Pillai, Account Executive | `sneha.pillai@skillforge.dev` | Sales. No manager in the data |
-| Deepak Joshi, Financial Analyst | `deepak.joshi@skillforge.dev` | Finance. All mandatory training complete |
+| Sneha Pillai, Account Executive | `sneha.pillai@skillforge.dev` | Sales. Manager Anita, trainer Rohan |
+| Deepak Joshi, Financial Analyst | `deepak.joshi@skillforge.dev` | Finance. Manager Anita, trainer Rohan. All mandatory training complete |
+| Anita Desai, Business Operations Manager | `anita.desai@skillforge.dev` | No training records. Team: Deepak, Rohan and Sneha |
+| Rohan Gupta, Sales and Finance Trainer | `rohan.gupta@skillforge.dev` | No training records. Trainees: Deepak and Sneha |
 
 The password of every account is `Password123`. The login page still shows one demo button for each role.
 
-The mock dates are counted from the day the app runs (`daysFromNow()`). The demo always has overdue, due-soon, expiring and expired items.
+The mock dates are counted from the first day the app runs in a browser (`daysFromNow()`). The tables are then saved in `localStorage`, so the dates stay the same until the saved tables are removed. On the first run the demo has overdue, due-soon, expiring and expired items.
+
+There are no self-enrolled courses. Every course is mandatory, or assigned by the person's manager or trainer (`source` `manager` or `trainer`).
 
 ## Error Handling
 
@@ -168,7 +185,7 @@ The mock dates are counted from the day the app runs (`daysFromNow()`). The demo
 | `404 USER_NOT_FOUND` | "Profile not found" and a link back to the People page or to the person's own profile |
 | `401 UNAUTHENTICATED` | An error alert with a **Log in again** link |
 | Other errors | An error alert with **Try again** |
-| `403 FORBIDDEN` on `/people` | "You cannot see this page" and a link to the person's own profile |
+| A trainee opens `/people` or a list page | The 403 panel "You cannot see this page" and a link to their home page |
 | A manager with no team | "Nobody reports to you yet" |
 | An empty tab | An empty state for that tab, for example "No completed training yet" |
 
@@ -185,14 +202,14 @@ To check by hand:
 1. Log in as `employee@skillforge.dev` and select the avatar in the navbar.
 2. Make sure that the warning "1 mandatory course is overdue" shows and that the overdue course is first in **To do**.
 3. Log in as `manager@skillforge.dev`, select **My team**, then select **Karan Malhotra**.
-4. Log in as `admin@skillforge.dev`, select **People**, and make sure that 8 people show.
+4. Log in as `admin@skillforge.dev`, select **People**, and make sure that 9 people show (every user except the admin).
 
 ## Backend Connection (Phase 2)
 
 - The Express API runs `canViewProfile()` and `peopleVisibleTo()` for each request, with the user from the session cookie.
 - Prisma tables `Course`, `Enrollment` and `Certificate` replace the three data files. `Enrollment` has a unique key on `userId` and `courseId`.
 - The API makes the summary with a database query (counts grouped by status), not in JavaScript, when the company is large.
-- `GET /api/users` gets search, department filters and pages when the company has more than a few hundred people (Step 12).
+- `GET /api/users` gets search, department filters and pages when the company has more than a few hundred people.
 
 ## Key Decisions
 

@@ -5,20 +5,22 @@ import { Navigate, useLocation } from 'react-router';
 import LoginForm from '@/components/auth/LoginForm';
 // useAuth gives the session: status, user, signIn and signOut.
 import { useAuth } from '@/hooks/useAuth';
+// The home page of each role.
+import { homePathOf } from '@/constants/portal';
 
 /** /login: the login page. It shows inside AuthLayout. */
 export default function LoginPage() {
-  // status is 'authenticated' when someone is logged in.
-  const { status } = useAuth();
+  // status is 'authenticated' when someone is logged in; user is that person.
+  const { status, user } = useAuth();
   // The current location. RequireAuth puts the page you wanted in location.state.from.
   const location = useLocation();
 
   // Someone who is already logged in has nothing to do here.
-  // Send them back to the page they wanted, or to /resources if there is none.
+  // Send them back to the page they wanted, or to the home page of their role.
   // "?." stops an error when state is null; "??" gives the fallback value.
   // "replace" replaces /login in the browser history, so "Back" does not return here.
   if (status === 'authenticated') {
-    return <Navigate to={location.state?.from ?? '/dashboard'} replace />;
+    return <Navigate to={location.state?.from ?? homePathOf(user)} replace />;
   }
 
   // The <>...</> fragment groups elements without adding an extra HTML element.
@@ -26,10 +28,10 @@ export default function LoginPage() {
     <>
       {/* React 19 moves a <title> element into the page <head>: this is the browser tab text. */}
       <title>Log in | SkillForge</title>
-      {/* A small sticker tag over the heading: the name of this place in the world. */}
-      <p className="toon-tag inline-block bg-sun-200">World gate</p>
-      {/* The page heading (rounded display font and ink colour from index.css) and a short line under it. */}
-      <h1 className="mt-3 text-2xl font-bold sm:text-3xl">Welcome back</h1>
+      {/* A small gold label over the heading. */}
+      <p className="grove-eyebrow">Sign in</p>
+      {/* The page heading (the serif and the deep green from index.css) and a short line under it. */}
+      <h1 className="mt-2 text-3xl sm:text-4xl">Welcome back</h1>
       <p className="mt-2 text-sm text-slate-600">Log in to continue your training.</p>
 
       {/* The login form, with space above it. */}
@@ -38,8 +40,8 @@ export default function LoginPage() {
       </div>
 
       {/* There is no sign-up page: new users get an invite. &amp; shows the "&" character. */}
-      {/* A dashed ink line above it splits it from the demo accounts. */}
-      <p className="mt-8 border-t-2 border-dashed border-ink/20 pt-5 text-center text-sm text-slate-600">
+      {/* A thin line above it splits it from the demo accounts. */}
+      <p className="mt-8 border-t border-line pt-5 text-center text-sm text-slate-600">
         No account yet? Your HR or L&amp;D admin sends you an invite by email.
       </p>
     </>

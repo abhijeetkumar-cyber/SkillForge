@@ -18,7 +18,7 @@ The page needs a login. This work added the login session that the plan had for 
 
 | Role | Sees | Can remove |
 |------|------|------------|
-| Employee | Resources for everyone, and resources for their own department | Only the links they added |
+| Trainee (`employee`) | Resources for everyone, and resources for their own department | Only the links they added |
 | Manager | The same, plus the departments of the people who report to them | Only the links they added |
 | Trainer | The same as an employee, plus every resource they added | Only the links they added |
 | Admin | Every resource | Every resource |

@@ -3,13 +3,15 @@
 
 ## Overview
 
-The app shell starts React, sends each URL to the correct page, and wraps each page in a shared layout. Public pages get a navbar and a footer. The login and accept-invite pages get a two-column authentication layout. It is in `client/src/main.jsx`, `client/src/routes/`, `client/src/layouts/`, `client/src/components/layout/` and `client/src/pages/`. Every later Phase 1 step adds routes and pages to this shell.
+The app shell starts React, sends each URL to the correct page, and wraps each page in a shared layout. The public pages (home, 404, UI kit) get a navbar and a footer. The logged-in pages get a sidebar with the links of the role (`AppLayout`, since 2026-12-09). The login and accept-invite pages get a two-column authentication layout. It is in `client/src/main.jsx`, `client/src/routes/`, `client/src/layouts/`, `client/src/components/layout/` and `client/src/pages/`. Every later Phase 1 step adds routes and pages to this shell.
 
 ## Responsibilities
 
 - Mount the React application into `<div id="root">` in `client/index.html` (`main.jsx`).
 - Define all routes in one route table (`routes/router.jsx`).
 - Render the public layout: skip link, sticky navbar, page content, footer and scroll restoration (`layouts/PublicLayout.jsx`).
+- Render the logged-in layout: skip link, role sidebar (a drawer below 1024 pixels), page content and scroll restoration (`layouts/AppLayout.jsx`, `components/layout/AppSidebar.jsx`).
+- Let only some roles open a portal page, and show a 403 panel to the other roles (`components/auth/RequireRole.jsx`).
 - Render the authentication layout: logo, page content, footer and a brand panel on large screens (`layouts/AuthLayout.jsx`).
 - Load the login and accept-invite pages only when the user opens them (lazy routes), and show a loading spinner while their code downloads (`components/layout/PageLoader.jsx`).
 - Show toast messages, such as "Welcome back", from one `<Toaster />` in `main.jsx`.
@@ -35,20 +37,23 @@ The app shell starts React, sends each URL to the correct page, and wraps each p
 
 | Path | Element | Notes |
 |------|---------|-------|
-| `/` (layout route) | `PublicLayout` | Parent of the routes below. `errorElement: <ErrorPage />` |
+| `/` (layout route) | `PublicLayout` | Parent of the public routes below. `errorElement: <ErrorPage />` |
 | `/` (index) | `HomePage` | `index: true` |
-| (layout route, no path) | `RequireAuth` | Parent of the pages that need a login. Shows a spinner while a stored session is checked, sends an anonymous person to `/login` with `state.from` |
-| `/resources` | `ResourcesPage` | Lazy route inside `RequireAuth`. See [Learning Resources](../workflows/learning-resources.md) |
-| `/profile` | `ProfilePage` | Lazy route inside `RequireAuth`. The logged-in person's profile and training progress. See [Profiles and Training Progress](../workflows/profile-and-training-progress.md) |
-| `/people` | `PeoplePage` | Lazy route inside `RequireAuth`. A manager's team or, for an admin, everyone. Other roles see "You cannot see this page" |
-| `/people/:userId` | `ProfilePage` | Lazy route inside `RequireAuth`. Another person's profile, for their manager or an admin |
 | `/ui-kit` | `UiKitPage` | Development only. The route exists when `import.meta.env.DEV` is true, so the production build leaves the page out. Shows every [UI kit](ui-kit.md) component |
-| `*` | `NotFoundPage` | Catches every unmatched URL, including `/courses` until Step 5 adds it, and the old `/register` path |
+| `*` | `NotFoundPage` | Catches every unmatched URL |
+| (layout route, no path) | `RequireAuth` | Parent of every page that needs a login. Shows a spinner while a stored session is checked, sends an anonymous person to `/login` with `state.from`. `errorElement: <ErrorPage />` |
+| (layout route, no path) | `AppLayout` | Inside `RequireAuth`. The role sidebar and the page |
+| (layout route, no path) | `RequireRole` | Inside `AppLayout`. One group per role list: admin, manager, trainer, and staff (manager, trainer, admin). Other roles see the 403 panel |
+| `/workspace/...` | `pages/workspace/*` in `StaffLayout` | Lazy. Staff only (some pages one role only). See [Management Workspace](../workflows/management-workspace.md#3-routes) |
+| `/trainer...`, `/trainees`, `/team`, `/people`, `/admin...` | Redirect loaders (`OLD_STAFF_ADDRESSES`) | Go to the same page in `/workspace`; the query string stays |
+| `/dashboard`, `/courses`, `/courses/:courseId`, `/path`, `/resources`, `/profile` | The training pages | Lazy. Every role |
+| `/play`, `/courses/:courseId/play` | `RedirectOnly` | A loader redirects to the course pages |
+| `/people/:userId` | `ProfilePage` | Lazy. Every role; the service answers `404` for a person that the viewer may not see |
 | (layout route, no path) | `AuthLayout` | Parent of `/login` and `/invite/:token`. A route with no `path` adds a layout and adds nothing to the URL. `errorElement: <ErrorPage />` |
-| `/login` | `LoginPage` | Lazy route. Reads `location.state.email` to fill the email field after an invite is accepted. A logged-in person goes on to `location.state.from` or `/resources` |
+| `/login` | `LoginPage` | Lazy route. Reads `location.state.email` to fill the email field after an invite is accepted. A logged-in person goes on to `location.state.from` or the home page of the role (`homePathOf(user)`) |
 | `/invite/:token` | `AcceptInvitePage` | Lazy route. `:token` is a URL parameter, read with `useParams()`. There is no public register page ([ADR-007](../adr/ADR-007-company-training-platform-scope.md)) |
 
-Both layout routes set `hydrateFallbackElement: <PageLoader />`. The router shows it when the first URL that a user opens is a lazy route, while the page code downloads.
+The `PublicLayout`, `RequireAuth` and `AuthLayout` routes set `hydrateFallbackElement: <PageLoader />`. The router shows it when the first URL that a user opens is a lazy route, while the page code downloads.
 
 ### Lazy routes (code splitting)
 
@@ -68,21 +73,26 @@ Before the change, one 519 KB file caused the Vite warning for files larger than
 | Component | File | Props | Behaviour |
 |-----------|------|-------|-----------|
 | `PublicLayout` | `layouts/PublicLayout.jsx` | none | Renders the skip link, `Navbar`, `<main id="main-content">` with `<Outlet />`, `Footer` and `<ScrollRestoration />` |
+| `AppLayout` | `layouts/AppLayout.jsx` | none | Renders the skip link, `AppSidebar`, `<main id="main-content">` with a short page entrance (opacity and 10 pixels up, none with reduced motion), the `<Outlet />` and `<ScrollRestoration />` |
+| `AppSidebar` | `components/layout/AppSidebar.jsx` | `inertTargetId` | From `lg`: a sticky sidebar of 256 pixels. Below `lg`: a header with a menu button and a drawer (`role="dialog"`, `aria-modal`). While the drawer is open, the main content is `inert`. Escape closes it and the focus goes back to the menu button. A new page closes it. Links: **Portal** (by role) and **My training** |
+| `RequireRole` | `components/auth/RequireRole.jsx` | `roles` | Renders `<Outlet />` for a listed role. Other roles see the 403 panel "You cannot see this page" with a link to their home page |
 | `AuthLayout` | `layouts/AuthLayout.jsx` | none | One column below 1024 pixels, two columns from `lg`. Left: `Logo`, `<main id="main-content">` with the `<Outlet />` in a `max-w-md` column, and a copyright line. Right: `<aside aria-label="Why teams train with SkillForge">` with three highlights and a quote, hidden below `lg` |
 | `PageLoader` | `components/layout/PageLoader.jsx` | none | A centred large `Spinner` with the label "Loading page". The hydrate fallback of both layout routes |
 | `LoginPage` | `pages/LoginPage.jsx` | none | Sets `<title>Log in \| SkillForge</title>`, then renders the heading, `LoginForm` and a note that accounts come from an admin invite |
 | `AcceptInvitePage` | `pages/AcceptInvitePage.jsx` | none | Sets `<title>Accept your invite \| SkillForge</title>`. Loads the invite with `getInvite()` in a `useEffect`, then shows a spinner, an error with a link to `/login`, or `InviteDetails` and `AcceptInviteForm` (see [Authentication](../workflows/authentication.md)) |
 | `Navbar` | `components/layout/Navbar.jsx` | none | State `isMenuOpen`. The toggle button sets `aria-expanded` and `aria-controls="mobile-menu"`. Escape closes the menu. Links close the menu on click. `NavLink` marks the active page |
-| `Logo` | `components/layout/Logo.jsx` | `className`, `onClick` | Link to `/` with `aria-label="SkillForge home"`. Icon: lucide `Anvil` |
+| `Logo` | `components/layout/Logo.jsx` | `className`, `onClick`, `to` | Link to `to` (default `/`; the sidebar uses the home page of the role) with `aria-label="SkillForge home"`. Icon: lucide `Anvil` |
 | `Footer` | `components/layout/Footer.jsx` | none | A short description and one link group ("Platform": training library, log in) in a `<nav aria-label>`, and the current year |
 | `HomePage` | `pages/HomePage.jsx` | none | Hero, statistics, six training topics, four features and a call to action for subject experts. The statistics are static text |
-| `NotFoundPage` | `pages/NotFoundPage.jsx` | none | Shows the requested path from `useLocation()` |
+| `NotFoundPage` | `pages/NotFoundPage.jsx` | none | Shows the requested path from `useLocation()`, and links to the home page, the work page of the role and the courses |
 | `UiKitPage` | `pages/UiKitPage.jsx` | none | Development showcase of the UI kit. State for the loading button demo, the progress value, the modal and the selected tab |
 | `ErrorPage` | `pages/ErrorPage.jsx` | none | Reads `useRouteError()`. Handles route error responses, `Error` objects and unknown values. Logs the error to the console in development only. Renders its own `<main>`, because the router renders it in place of the layout |
 
 ### Navigation links
 
-Logged out, the navbar has one link, **Training library** (`/courses`), and a **Log in** button. Logged in, it adds **Learning resources** (`/resources`), **My team** (`/people`) for a manager or **People** (`/people`) for an admin, and the user's avatar, name and role with a **Log out** button. The avatar and name are a link to `/profile`; the mobile menu labels it **My profile**. There is no sign-up button, because accounts are invite-only. The training library shows the 404 page until Step 5.
+The navbar shows only on the public pages (home, 404, UI kit). Logged out, it has a **Log in** button. Logged in, it has the training links (Dashboard, Courses, Career quest, Resources), **Workspace** (`/workspace`) for staff, and the avatar with **Log out**.
+
+On the learner pages (`AppLayout`), the sidebar has the links. Staff get one **Portal** link, **Back to workspace** (`/workspace`). Every role has the **My training** group. After the login, a trainee goes to `/dashboard` and staff go to `/workspace` (`ROLE_HOME` in `constants/portal.js`). The workspace has its own layout and sidebar (`StaffLayout`, [Management Workspace](../workflows/management-workspace.md)).
 
 ### Page titles
 
@@ -103,6 +113,7 @@ flowchart LR
   AP --> RP["RouterProvider<br/>react-router/dom"]
   RP --> Router["routes/router.jsx<br/>createBrowserRouter"]
   Router --> PL["PublicLayout"]
+  Router --> RA["RequireAuth"]
   Router --> AL["AuthLayout"]
   Router -. "route throws" .-> EP["ErrorPage"]
   Router -. "lazy page loading" .-> PLD["PageLoader"]
@@ -113,11 +124,15 @@ flowchart LR
   Nav --> Logo["Logo"]
   Foot --> Logo
   Outlet -->|"index"| Home["HomePage"]
-  Outlet --> RA["RequireAuth"]
-  RA -->|"/resources (lazy)"| Res["ResourcesPage"]
-  RA -->|"/profile, /people/:userId (lazy)"| Prof["ProfilePage"]
-  RA -->|"/people (lazy)"| People["PeoplePage"]
   Outlet -->|"*"| NF["NotFoundPage"]
+  RA --> APL["AppLayout"]
+  APL --> Side["AppSidebar"]
+  Side --> Logo
+  RA --> SL["StaffLayout<br/>(no 3D, no animation)"]
+  SL --> RR["RequireRole<br/>admin, manager, trainer"]
+  RR -->|"/workspace/... (lazy)"| WS["Workspace pages"]
+  APL -->|"/dashboard, /courses, /path, /resources (lazy)"| Train["Training pages"]
+  APL -->|"/profile, /people/:userId (lazy)"| Prof["ProfilePage"]
   AL --> AOut["Outlet"]
   AL --> Logo
   AOut -->|"/login (lazy)"| Login["LoginPage"]

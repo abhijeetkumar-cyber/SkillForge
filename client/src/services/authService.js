@@ -1,9 +1,9 @@
 // The mock "departments" table, to add the department name to an invite.
 import { departments } from '@/data/departments';
-// The mock "invites" table: one row for each invite an admin sent.
-import { invites } from '@/data/invites';
+// The mock "invites" table: one row for each invite an admin sent. saveInvites() stores it.
+import { invites, saveInvites } from '@/data/invites';
 // The mock "users" table: login looks people up here, and accepting an invite adds a row.
-import { users } from '@/data/users';
+import { nextEmployeeId, saveUsers, users } from '@/data/users';
 // wait(ms) returns a Promise that resolves after ms milliseconds (fake network time).
 import { wait } from '@/lib/wait';
 // The error class that every service throws, shaped like an API error answer.
@@ -203,13 +203,17 @@ export async function acceptInvite({ token, password }) {
     departmentId: invite.departmentId,
     jobTitle: invite.jobTitle,
     managerId: invite.managerId,
+    // The trainer the admin chose in the invite, or null (the manager picks one later).
+    trainerId: invite.trainerId ?? null,
     // No profile picture yet.
     avatarUrl: null,
     // The current time as an ISO 8601 string, like "2026-12-06T10:00:00.000Z".
     createdAt: new Date().toISOString(),
+    // The next free HR staff number, like "SF-1011".
+    employeeId: nextEmployeeId(),
   };
   // Add the row to the mock table (Phase 2: prisma.user.create()).
-  // It lives in memory only, so it is gone after a page reload.
+  // saveUsers() below keeps it in localStorage, so it stays after a page reload.
   users.push(user);
 
   // Mark the invite as used, so the same link cannot make a second account.
@@ -217,6 +221,9 @@ export async function acceptInvite({ token, password }) {
   invite.status = 'accepted';
   // Save when it was accepted: the same moment the user was created.
   invite.acceptedAt = user.createdAt;
+  // Store both tables, so the new account still exists after a refresh.
+  saveUsers();
+  saveInvites();
 
   // Log the new person in at once: send the public user and a session token.
   return { user: toPublicUser(user), token: createMockToken(user) };

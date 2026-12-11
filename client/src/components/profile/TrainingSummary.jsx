@@ -47,7 +47,7 @@ export default function TrainingSummary({ summary, isOwnProfile }) {
 
       {/* Two columns on large screens: progress on the left, number tiles on the right. */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* The progress board: a big paper panel of the world (toon-panel, index.css). */}
+        {/* The progress board: a big ivory panel (toon-panel, index.css). */}
         {/* content-center centers the content vertically. */}
         <div className="toon-panel grid content-center gap-5 p-5 sm:p-6">
           {/* All training. value is a percent, so the default max of 100 fits. */}
@@ -66,14 +66,14 @@ export default function TrainingSummary({ summary, isOwnProfile }) {
             variant={mandatoryDone ? 'success' : 'brand'}
           />
           {/* Total learning time, with a small clock icon in the line of text. */}
-          {/* toon-tag draws it as a small sticker; w-fit keeps it as wide as its text. */}
-          <p className="toon-tag w-fit bg-sand-100 text-sm font-medium">
-            <Clock className="mr-1.5 inline size-4 align-[-3px] text-wood-700" aria-hidden="true" />
+          {/* toon-tag draws it as a small label; w-fit keeps it as wide as its text. */}
+          <p className="toon-tag w-fit text-sm font-medium">
+            <Clock className="mr-1.5 inline size-4 align-[-3px] text-gold-700" aria-hidden="true" />
             {formatMinutes(summary.learningMinutes)} of learning so far
           </p>
         </div>
 
-        {/* The number stickers in a 2 by 2 grid. A <dl>, because each StatTile has a dt and a dd. */}
+        {/* The number tiles in a 2 by 2 grid. A <dl>, because each StatTile has a dt and a dd. */}
         <dl className="grid grid-cols-2 gap-4">
           {/* Completed courses. */}
           <StatTile icon={CheckCircle2} tone="success" label="Completed" value={summary.completed} />

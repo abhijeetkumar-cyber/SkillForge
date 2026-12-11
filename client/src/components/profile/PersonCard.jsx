@@ -20,11 +20,8 @@ export default function PersonCard({ person }) {
   // overflow-hidden keeps the name board inside the rounded corners.
   return (
     <Card as="article" padding="none" interactive className="relative flex h-full flex-col overflow-hidden">
-      {/* The name board: sand coloured with an ink line under it. Ink and dark text on it keep a high contrast. */}
-      <div className="relative flex items-center gap-3 border-b-2 border-ink bg-sand-300 px-4 pt-5 pb-4">
-        {/* Two nail heads in the top corners, like the signboards of the world. Decoration only. */}
-        <span className="absolute top-2 left-2 size-1.5 rounded-full bg-wood-700" aria-hidden="true" />
-        <span className="absolute top-2 right-2 size-1.5 rounded-full bg-wood-700" aria-hidden="true" />
+      {/* The name band: soft ivory with a thin line under it. Dark text on it keeps a high contrast. */}
+      <div className="relative flex items-center gap-3 border-b border-line bg-ivory-50 px-4 pt-5 pb-4">
         {/* decorative: screen readers skip the picture, because the name follows. */}
         <Avatar src={person.avatarUrl} name={person.name} size="lg" decorative />
         {/* min-w-0 lets long text be cut with "…" (truncate) instead of overflowing. */}
@@ -34,7 +31,7 @@ export default function PersonCard({ person }) {
             {/* "to" is the profile address of this person, like /people/usr_employee_01. */}
             <Link
               to={`/people/${person.id}`}
-              className="rounded after:absolute after:inset-0 hover:text-wood-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="rounded after:absolute after:inset-0 hover:text-forest-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
             >
               {person.name}
             </Link>
@@ -46,7 +43,7 @@ export default function PersonCard({ person }) {
         </div>
       </div>
 
-      {/* The lower part of the card, on paper. flex-1 lets it fill the rest of the card height. */}
+      {/* The lower part of the card, on white. flex-1 lets it fill the rest of the card height. */}
       <div className="flex flex-1 flex-col gap-4 p-4">
         {/* Badges: the role, and either the number of overdue courses or "On track". */}
         <div className="flex flex-wrap gap-1.5">

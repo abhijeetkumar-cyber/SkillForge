@@ -1,5 +1,11 @@
-// ACTIVITY_TYPES gives the four activity kinds: lesson, video, quiz and assignment.
+// ACTIVITY_TYPES gives the activity kinds: lesson, video, quiz, assignment and practical task.
 import { ACTIVITY_TYPES } from '@/constants/learning';
+// The localStorage "database": units and activities made in the course builder stay after a refresh.
+import { loadTable, saveTable } from '@/lib/mockDb';
+// The final quiz and final assignment of each demo course, and the rows they make.
+import { FINAL_ASSESSMENTS, finalRowsOf } from '@/data/finalAssessments';
+// The courses table: lessonCount follows the number of activities.
+import { courses, saveCourses } from '@/data/courses';
 
 /**
  * Mock "course chapters" and "course activities" tables: the learning content of each course.
@@ -32,9 +38,23 @@ import { ACTIVITY_TYPES } from '@/constants/learning';
  *                               and answerIndex (the position of the correct option, 0 to 3).
  * assignment  prompt:           the written task (2 or 3 sentences).
  *             checklist:        exactly 3 things a good answer covers.
+ *
+ * The course builder (courseBuilderService) adds rows with more fields:
+ * every row   materials:        files, links and notes under the activity (see MATERIAL_KINDS).
+ * chapter     description:      a short text about the unit (a "module" in the builder).
+ * video       videoFileId, videoUrl: an uploaded video, or a link to one (the seed videos have neither).
+ * quiz        questions[].kind: multiple-choice, true-false or short-answer (the seed questions are multiple choice);
+ *             passPercent:      the pass mark (default QUIZ_PASS_PERCENT).
+ * assignment, practical: instructions, marks, passPercent, dueInDays, formats (what to hand in).
+ * The seed rows are the demo content; the "Seed" lists below are the first run of the app.
+ *
+ * Final assessment: every course ends with one chapter that has isFinal: true ("Final assessment").
+ * It holds one final quiz, then one final assignment (src/data/finalAssessments.js has their text).
+ * Lessons and videos may also have intro ("What you will learn") and videoUrl (a YouTube, Vimeo or
+ * other video link). Quizzes and assignments may have maxAttempts (null = no limit) and retakeAllowed.
  */
 // "export" lets the service import the array. Each object is one row.
-export const courseChapters = [
+const SEED_CHAPTERS = [
   // Prevention of Sexual Harassment at Work.
   { id: 'chp_posh_1', courseId: 'crs_posh', order: 1, title: 'Understanding Sexual Harassment' },
   { id: 'chp_posh_2', courseId: 'crs_posh', order: 2, title: 'The Internal Committee and Complaints' },
@@ -83,7 +103,7 @@ export const courseChapters = [
   { id: 'chp_excel_3', courseId: 'crs_excel_reporting', order: 3, title: 'Pivot Tables and Charts' },
 ];
 
-export const courseActivities = [
+const SEED_ACTIVITIES = [
   // Prevention of Sexual Harassment at Work (6 activities): the POSH Act 2013,
   // the Internal Committee, the complaint process and what each employee must do.
   { id: 'act_posh_01', courseId: 'crs_posh', chapterId: 'chp_posh_1', order: 1, type: ACTIVITY_TYPES.VIDEO, title: 'What the POSH Act Covers', minutes: 6, durationSeconds: 16,
@@ -647,3 +667,52 @@ export const courseActivities = [
       'Picks a fitting chart and checks the totals against the source data',
     ] },
 ];
+
+// The names of the tables in localStorage. The "v2" tables hold the builder fields.
+const CHAPTERS_TABLE = 'courseChapters.v2';
+const ACTIVITIES_TABLE = 'courseActivities.v2';
+
+// "export" lets the services import the arrays: the saved tables, or the seed rows the first time.
+// Every seed activity gets an empty materials list, so every row has the same fields.
+export const courseChapters = loadTable(CHAPTERS_TABLE, SEED_CHAPTERS.map((row) => ({ ...row, description: '' })));
+export const courseActivities = loadTable(ACTIVITIES_TABLE, SEED_ACTIVITIES.map((row) => ({ ...row, materials: [] })));
+
+/** Save both tables after the course builder changed them. */
+export function saveCourseContent() {
+  saveTable(CHAPTERS_TABLE, courseChapters);
+  saveTable(ACTIVITIES_TABLE, courseActivities);
+}
+
+/**
+ * Migration (runs on every load, changes data only once): give each demo course its final
+ * assessment chapter, final quiz and final assignment. The new rows go after the last activity,
+ * so the ids and the order of the earlier activities stay the same and saved progress still fits.
+ * The course's lessonCount then follows its activity count.
+ */
+function addFinalAssessments() {
+  // Did this run change anything? Save only then.
+  let changed = false;
+  for (const entry of FINAL_ASSESSMENTS) {
+    // A course the builder deleted, or one that already has its final chapter: skip it.
+    const course = courses.find((candidate) => candidate.id === entry.courseId);
+    if (!course || courseChapters.some((chapter) => chapter.courseId === entry.courseId && chapter.isFinal)) continue;
+    // The last chapter order and the last activity order of the course.
+    const lastChapter = Math.max(0, ...courseChapters.filter((chapter) => chapter.courseId === entry.courseId).map((chapter) => chapter.order));
+    const own = courseActivities.filter((activity) => activity.courseId === entry.courseId);
+    const lastOrder = Math.max(0, ...own.map((activity) => activity.order));
+    // The chapter and the two activities, unless an activity id is already there.
+    const rows = finalRowsOf(entry, lastOrder);
+    courseChapters.push({ ...rows.chapter, order: lastChapter + 1 });
+    for (const activity of rows.activities) if (!courseActivities.some((row) => row.id === activity.id)) courseActivities.push(activity);
+    // lessonCount = every activity of the course (progress = done / lessonCount).
+    course.lessonCount = courseActivities.filter((activity) => activity.courseId === entry.courseId).length;
+    changed = true;
+  }
+  if (changed) {
+    saveCourseContent();
+    saveCourses();
+  }
+}
+
+// Run the migration once when this module first loads.
+addFinalAssessments();

@@ -118,7 +118,7 @@ export default function Modal({
       onPointerDown={handlePointerDown}
       onClick={handleClick}
       className={cn(
-        'dialog-enter m-auto w-[calc(100%-2rem)] rounded-[1.75rem] border-[3px] border-ink bg-paper p-0 text-slate-800 shadow-[0_6px_0_0_var(--color-ink)] backdrop:bg-slate-950/45',
+        'dialog-enter m-auto w-[calc(100%-2rem)] rounded-3xl border border-line bg-paper p-0 text-slate-800 shadow-[0_40px_80px_-30px_rgb(16_44_37/0.6)] backdrop:bg-forest-950/55',
         SIZES[size],
         className,
       )}
@@ -128,7 +128,7 @@ export default function Modal({
         // A column no taller than the screen minus 2rem (dvh follows the real height you can see on phones).
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
           {/* The header row: title on the left, close button on the right, with a line under it. */}
-          <header className="flex items-start justify-between gap-4 border-b-2 border-ink/10 px-5 py-4 sm:px-6">
+          <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
             <div>
               {/* The heading. Its id is used by aria-labelledby on the dialog. */}
               <h2 id={titleId} className="text-xl font-semibold">
@@ -161,7 +161,7 @@ export default function Modal({
           {/* The optional footer with the buttons. On phones the buttons stack in reverse order, */}
           {/* so the main button is on top. From "sm" up they sit in a row on the right. */}
           {footer && (
-            <footer className="flex flex-col-reverse gap-2 border-t-2 border-ink/10 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+            <footer className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
               {footer}
             </footer>
           )}

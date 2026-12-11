@@ -1,5 +1,8 @@
 // The role names, so each invite uses ROLES.EMPLOYEE and not a typed string.
 import { ROLES } from '@/constants/roles';
+// The localStorage "database": new invites and used invites stay after a refresh,
+// so an invite link copied by the admin still works when it opens in a new tab.
+import { loadTable, saveTable } from '@/lib/mockDb';
 
 /**
  * Mock "invites" table. SkillForge has no public sign-up: an admin invites
@@ -9,6 +12,8 @@ import { ROLES } from '@/constants/roles';
  * so you can type the demo links by hand.
  *
  * status: "pending" until the person sets a password, then "accepted".
+ *         "Expired" is not stored: inviteService works it out from expiresAt.
+ *         An admin can revoke (delete) an invite that was not used.
  *
  * The other fields (explained once here, the same in every row):
  * id:           a unique key. The "inv_" start shows that it is an invite id.
@@ -25,8 +30,8 @@ import { ROLES } from '@/constants/roles';
 // Exported so the demo button and this table use the same value.
 export const DEMO_INVITE_TOKEN = 'welcome-neha';
 
-// "export" lets authService import the array. Each object is one row.
-export const invites = [
+// The seed rows: the table as it is the first time the app runs in a browser.
+const SEED_INVITES = [
   {
     // A valid invite: open /invite/welcome-neha to see the accept form.
     // It expires in 2030, so the demo keeps working for years.
@@ -38,7 +43,8 @@ export const invites = [
     role: ROLES.EMPLOYEE,
     departmentId: 'dep_sales',
     jobTitle: 'Account Executive',
-    managerId: null,
+    // Every trainee has a manager: Anita leads Sales.
+    managerId: 'usr_manager_02',
     invitedById: 'usr_admin_01',
     status: 'pending',
     expiresAt: '2030-12-31T23:59:59.000Z',
@@ -55,7 +61,7 @@ export const invites = [
     role: ROLES.EMPLOYEE,
     departmentId: 'dep_finance',
     jobTitle: 'Financial Analyst',
-    managerId: null,
+    managerId: 'usr_manager_02',
     invitedById: 'usr_admin_01',
     status: 'pending',
     expiresAt: '2026-06-30T23:59:59.000Z',
@@ -63,3 +69,14 @@ export const invites = [
     createdAt: '2026-06-23T10:00:00.000Z',
   },
 ];
+
+// The name of the table in localStorage ("v2" changes when the seed rows change).
+const INVITES_TABLE = 'invites.v2';
+
+// "export" lets the services import the array: the saved table, or the seed rows the first time.
+export const invites = loadTable(INVITES_TABLE, SEED_INVITES);
+
+/** Save the table after a service changed it. */
+export function saveInvites() {
+  saveTable(INVITES_TABLE, invites);
+}

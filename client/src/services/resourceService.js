@@ -72,6 +72,11 @@ function allResources() {
   return [...curatedResources, ...changes.added].filter((resource) => !removed.has(resource.id));
 }
 
+/** How many library resources are only for this department (organisationService checks it before a delete). */
+export function countResourcesForDepartment(departmentId) {
+  return allResources().filter((resource) => resource.departmentIds?.includes(departmentId)).length;
+}
+
 // ---------------------------------------------------------------------------
 // Access rules. In Phase 2 these two functions move to the Express API,
 // which applies them to every request. React only uses the result to show

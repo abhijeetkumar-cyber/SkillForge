@@ -141,12 +141,12 @@ export default function Tabs({ tabs, value, defaultValue, onChange, label, class
               disabled={tab.disabled}
               onClick={() => selectTab(tab.id)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-2 rounded-full border-2 px-3.5 py-1.5 font-display text-sm font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150',
-                'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600',
+                'inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 font-sans text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color] duration-150',
+                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 isSelected
-                  ? 'border-ink bg-sun-300 text-ink shadow-[0_3px_0_0_var(--color-ink)]'
-                  : 'border-transparent bg-paper/70 text-slate-700 hover:border-ink/40 hover:text-ink',
+                  ? 'border-forest-900 bg-forest-900 text-ivory-50'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-forest-700/40 hover:text-forest-900',
               )}
             >
               {/* The optional icon, hidden from screen readers. */}
@@ -160,7 +160,7 @@ export default function Tabs({ tabs, value, defaultValue, onChange, label, class
                 <span
                   className={cn(
                     'rounded-full px-2 py-0.5 text-xs tabular-nums',
-                    isSelected ? 'bg-paper text-ink' : 'bg-slate-100 text-slate-600',
+                    isSelected ? 'bg-gold-500/25 text-gold-200' : 'bg-slate-100 text-slate-600',
                   )}
                 >
                   {tab.count}

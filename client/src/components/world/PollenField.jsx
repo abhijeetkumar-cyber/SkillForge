@@ -49,7 +49,7 @@ export default function PollenField({ center, animate }) {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <pointsMaterial size={0.22} color="#fff4c2" map={getSparkTexture()} transparent depthWrite={false} blending={AdditiveBlending} />
+      <pointsMaterial size={0.22} color="#f3dc9a" map={getSparkTexture()} transparent depthWrite={false} blending={AdditiveBlending} />
     </points>
   );
 }

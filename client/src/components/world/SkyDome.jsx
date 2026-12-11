@@ -21,7 +21,7 @@ const fragmentShader = `
   }
 `;
 
-/** A huge sphere round the world, painted from a pale horizon to a bright blue top. */
+/** A huge sphere round the world, painted from a light champagne horizon to a forest green top. */
 export default function SkyDome() {
   return (
     // depthWrite off and fog off: the sky is always behind everything and never fades.

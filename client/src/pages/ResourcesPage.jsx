@@ -5,10 +5,12 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 // useQuery loads server data and keeps it in the TanStack Query cache.
 import { useQuery } from '@tanstack/react-query';
-// Icons from lucide-react: a library (books) icon, a plus sign, and a "no search results" icon.
-import { Library, Plus, SearchX } from 'lucide-react';
+// Icons from lucide-react: a book mark, a library (books) icon, a plus sign, and a "no search results" icon.
+import { BookMarked, Plus } from 'lucide-react';
 // The form that adds a new learning resource (shown in a modal).
 import AddResourceForm from '@/components/resources/AddResourceForm';
+// The trainee's personal resources: PDFs, videos and links from the trainer and manager.
+import PersonalResources from '@/components/resources/PersonalResources';
 // The modal that asks "Remove this resource?" and removes it.
 import RemoveResourceModal from '@/components/resources/RemoveResourceModal';
 // ResourceCard shows one resource (title, type, topic, link).
@@ -17,13 +19,13 @@ import ResourceCard from '@/components/resources/ResourceCard';
 import ResourceFilters from '@/components/resources/ResourceFilters';
 // UI kit parts: alert box, button, empty state, modal dialog, spinner, and the button class helper.
 import { Alert, Button, EmptyState, Modal, Spinner, buttonClasses } from '@/components/ui';
-// The wooden signboard that holds the page title, like a sign in front of the library tower.
-import WorldSignboard from '@/components/world/WorldSignboard';
+// The page title over the forest.
+import GroveHeader from '@/components/grove/GroveHeader';
 // ROLES holds the role names, so we never type them as strings.
 import { ROLES } from '@/constants/roles';
 // useAuth gives the logged-in user.
 import { useAuth } from '@/hooks/useAuth';
-// useWorldStation flies the 3D world camera to this page's island (the tower of books).
+// useWorldStation glides the 3D forest camera to this page's place on the path.
 import useWorldStation from '@/hooks/useWorldStation';
 // queryKeys holds the cache keys used by useQuery.
 import { queryKeys } from '@/lib/queryClient';
@@ -61,7 +63,7 @@ function filterResources(resources, { search, topicId, resourceType }) {
 export default function ResourcesPage() {
   // The logged-in user. This page is inside RequireAuth, so user is never null here.
   const { user } = useAuth();
-  // Fly the world camera to the library island behind this page.
+  // Glide the forest camera to the library's place.
   useWorldStation('resources');
   // The current filter values. setFilters changes them and renders the page again.
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -88,29 +90,44 @@ export default function ResourcesPage() {
       ? 'Every course, video and document in the company library.'
       : 'Courses, videos and documents for your department and for everyone.';
 
-  // world-page (index.css) lets the 3D world show around the page; container-page centers the
-  // content and adds side padding. The page paints no background of its own, so the sky stays.
+  // world-page (index.css) lets the 3D forest show around the page; container-page centers the
+  // content and adds side padding. The page paints no background of its own, so the forest stays.
   return (
-    <div className="world-page container-page pt-8">
+    <div className="world-page container-page pt-6 lg:pt-10">
       {/* React 19 moves this <title> into the page <head> (the browser tab text). */}
       <title>Learning resources | SkillForge</title>
 
-      {/* The page header as a wooden signboard: the title (h1), the text under it, and the */}
+      {/* The page header over the forest: the title (h1), the text under it, and the */}
       {/* "Add document" button on the right (under the text on phones). */}
-      <WorldSignboard
-        eyebrow="The library tower"
+      <GroveHeader
+        eyebrow="Library"
         title="Learning resources"
         description={subtitle}
-        icon={Library}
         actions={
           // leftIcon={Plus} shows a plus icon in the button. A click opens the add modal.
-          <Button leftIcon={Plus} onClick={() => setIsAddOpen(true)}>
+          <Button variant="game" leftIcon={Plus} onClick={() => setIsAddOpen(true)}>
             Add document
           </Button>
         }
       />
 
-      {/* The filter controls, on a paper panel like the librarian's desk. The page keeps the */}
+      {/* Trainees only: the resources their trainer and manager added for them, before the library. */}
+      {/* aria-labelledby names the section with its heading for screen readers. */}
+      {user.role === ROLES.EMPLOYEE && (
+        <section aria-labelledby="personal-resources-title" className="toon-panel mt-8 p-5 sm:p-7">
+          {/* The heading with a gold book mark icon. */}
+          <p className="grove-eyebrow">Just for you</p>
+          <h2 id="personal-resources-title" className="mt-1 flex items-center gap-2 text-2xl">
+            <BookMarked className="size-5 text-gold-700" aria-hidden="true" /> From your trainer and manager
+          </h2>
+          {/* The text under the heading. */}
+          <p className="mt-1 text-sm text-slate-700">Documents, videos and links added for you only. Your trainer and manager see when you open them.</p>
+          {/* The list: preview or download a PDF, open a video or a link in a new tab. */}
+          <PersonalResources userId={user.id} className="mt-4" />
+        </section>
+      )}
+
+      {/* The filter controls, on an ivory panel. The page keeps the */}
       {/* filter values (state), and ResourceFilters shows them and calls onChange with new values. */}
       {/* onClear sets every filter back to empty. isFiltered turns the "Clear" button on or off. */}
       <ResourceFilters
@@ -121,10 +138,9 @@ export default function ResourcesPage() {
         isFiltered={isFiltered}
       />
 
-      {/* The results area: a big sand coloured panel, like the bookshelf of the library. */}
+      {/* The results area: one ivory panel with the resource cards. */}
       {/* It shows one of three states: loading, error or success. */}
-      {/* bg-sand-100 is a plain utility, so it wins over the paper colour of toon-panel. */}
-      <div className="toon-panel mt-6 bg-sand-100 p-4 sm:p-6">
+      <div className="toon-panel mt-6 p-4 sm:p-6">
         {/* State 1: loading. isPending is true until the first answer comes. */}
         {resourcesQuery.isPending && (
           <div className="grid place-items-center py-16">
@@ -156,7 +172,7 @@ export default function ResourcesPage() {
           <>
             {/* role="status" makes screen readers announce the new count after each filter change. */}
             {/* total is the number of resources this user may see, before filtering. */}
-            {/* toon-tag (index.css) draws it as a small paper sticker on the shelf. w-fit keeps it short. */}
+            {/* toon-tag (index.css) draws it as a small white label. w-fit keeps it short. */}
             <p role="status" className="toon-tag w-fit text-sm">
               Showing {visibleItems.length} of {resourcesQuery.data.total} resources
             </p>
@@ -166,7 +182,6 @@ export default function ResourcesPage() {
             {resourcesQuery.data.total === 0 && (
               <EmptyState
                 className="mt-4"
-                icon={Library}
                 title="No resources yet"
                 description="Share the first course, video or document with your colleagues."
                 action={
@@ -182,7 +197,6 @@ export default function ResourcesPage() {
             {resourcesQuery.data.total > 0 && visibleItems.length === 0 && (
               <EmptyState
                 className="mt-4"
-                icon={SearchX}
                 title="No resources match your filters"
                 description="Try other words, or another topic or type."
                 action={

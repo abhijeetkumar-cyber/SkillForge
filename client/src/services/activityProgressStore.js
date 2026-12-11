@@ -3,9 +3,14 @@ import { ACTIVITY_TYPES, ACTIVITY_XP } from '@/constants/learning';
 // The activities of every course, and the mock tables the progress is linked to.
 import { courseActivities } from '@/data/courseActivities';
 import { courses } from '@/data/courses';
-import { enrollments } from '@/data/enrollments';
+import { enrollments, saveEnrollments } from '@/data/enrollments';
+// The certificates table: a finished course gets its certificate here.
+import { buildCertificate, certificates, saveCertificates } from '@/data/certificates';
 // The localStorage tables.
 import { loadTable, saveTable } from '@/lib/mockDb';
+// The review states, and the handed-in work a completion can point to.
+import { REVIEW_STATUS } from '@/constants/courses';
+import { saveSubmissions, submissions } from '@/data/submissions';
 
 /*
  * The mock "activity_completions" and "activity_starts" tables, kept in localStorage so
@@ -21,7 +26,8 @@ const COMPLETIONS = 'activityCompletions';
 const STARTS = 'activityStarts';
 const SEEDS = 'activitySeeds';
 
-// The rows: { userId, courseId, activityId, completedAt, score, xp }.
+// The rows: { userId, courseId, activityId, completedAt, score, xp, submissionId }.
+// submissionId points to handed-in work the trainer reviews (null for other activities).
 const completions = loadTable(COMPLETIONS, []);
 // When each person opened each activity: { userId, activityId, startedAt }. The service uses it
 // to check reading and watching time on the "server" side.
@@ -104,9 +110,21 @@ export function startOf(userId, activityId) {
   return starts.find((row) => row.userId === userId && row.activityId === activityId)?.startedAt ?? null;
 }
 
+/** The review state of the submission behind a completion row, or null (no review needed). */
+export function reviewStatusOf(row) {
+  // Rows without a submission (lessons, videos, marked-at-once quizzes) need no review.
+  if (!row.submissionId) return null;
+  return submissions.find((submission) => submission.id === row.submissionId)?.status ?? null;
+}
+
 /**
  * Make the enrollment row agree with the completed activities: the lesson count, the dates and
  * the quiz score. The profile page reads enrollments, so it shows activity progress too.
+ *
+ * A handed-in assignment, practical task or short-answer quiz counts as done for the order
+ * (the trainee can go on), but the course is completed only when every reviewed item passed.
+ * While some are waiting, the enrollment has awaitingReview: true.
+ * A completed course stays completed (it is locked), even when the trainer adds activities later.
  */
 function syncEnrollment(userId, courseId) {
   // The enrollment and the course. Stop if either is missing.
@@ -115,19 +133,79 @@ function syncEnrollment(userId, courseId) {
   if (!enrollment || !course) return;
   // The completed rows of this pair (without seeding again).
   const rows = completions.filter((row) => row.userId === userId && row.courseId === courseId);
-  if (rows.length === 0) return;
+  // The count (the profile shows it as progress). A completed course keeps its full count.
+  enrollment.completedLessonCount = enrollment.completedAt ? course.lessonCount : Math.min(rows.length, course.lessonCount);
+  if (rows.length === 0) {
+    // Nothing done (for example the only completion was returned by the trainer).
+    enrollment.awaitingReview = false;
+    saveEnrollments();
+    return;
+  }
   // The newest completion date.
   const latest = rows.reduce((max, row) => (row.completedAt > max ? row.completedAt : max), rows[0].completedAt);
-  // The count and dates.
-  enrollment.completedLessonCount = Math.min(rows.length, course.lessonCount);
   enrollment.lastActivityAt = latest;
   enrollment.startedAt ??= rows[0].completedAt;
-  // Every activity done: the course is completed, with the average quiz score.
-  if (rows.length >= course.lessonCount) {
-    enrollment.completedAt ??= latest;
-    const scores = rows.map((row) => row.score).filter((score) => score !== null);
+  // Every activity handed in or done?
+  const allDone = rows.length >= course.lessonCount;
+  // Reviewed items that have not passed yet (pending, or returned and not handed in again).
+  const openReviews = rows.filter((row) => row.submissionId && reviewStatusOf(row) !== REVIEW_STATUS.PASSED).length;
+  enrollment.awaitingReview = !enrollment.completedAt && allDone && openReviews > 0;
+  // Every activity done and every review passed: the course is completed, with the average score.
+  if (allDone && openReviews === 0 && !enrollment.completedAt) {
+    enrollment.completedAt = latest;
+    const scores = rows.map((row) => row.score).filter((score) => score !== null && score !== undefined);
     if (scores.length > 0) enrollment.quizScore = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
+    // Issue the certificate once (Phase 2: the API adds it in the same transaction).
+    if (!certificates.some((certificate) => certificate.enrollmentId === enrollment.id)) {
+      certificates.push(buildCertificate(enrollment));
+      saveCertificates();
+    }
   }
+  // Save the changed enrollment row.
+  saveEnrollments();
+}
+
+/** Recheck every enrollment of a course, after the trainer changed its activities or a review. */
+export function syncCourseEnrollments(courseId) {
+  for (const enrollment of enrollments.filter((row) => row.courseId === courseId)) {
+    // Seed old progress first, so the rows exist before the count is checked.
+    seedFromEnrollment(enrollment.userId, courseId);
+    syncEnrollment(enrollment.userId, courseId);
+  }
+}
+
+/** Recheck one person's enrollment in a course (after a review). */
+export function syncPair(userId, courseId) {
+  syncEnrollment(userId, courseId);
+}
+
+/**
+ * Remove one completion: the trainer returned the work, so the activity is the trainee's
+ * current objective again. The start time stays, so the trainee can hand in at once.
+ */
+export function removeCompletion(userId, activityId) {
+  const index = completions.findIndex((row) => row.userId === userId && row.activityId === activityId);
+  if (index === -1) return;
+  const [row] = completions.splice(index, 1);
+  saveTable(COMPLETIONS, completions);
+  syncEnrollment(userId, row.courseId);
+}
+
+/** Update the score of a completion row (the trainer marked a short-answer quiz). */
+export function setCompletionScore(userId, activityId, score) {
+  const row = completions.find((candidate) => candidate.userId === userId && candidate.activityId === activityId);
+  if (!row) return;
+  row.score = score;
+  saveTable(COMPLETIONS, completions);
+}
+
+/** How many learners completed this live activity (it cannot be deleted then). */
+export function completionCountOf(activityId) {
+  const activity = courseActivities.find((candidate) => candidate.id === activityId);
+  if (!activity) return 0;
+  // Seed every enrollment of the course first: old progress becomes rows only on first use.
+  for (const enrollment of enrollments.filter((row) => row.courseId === activity.courseId)) seedFromEnrollment(enrollment.userId, activity.courseId);
+  return completions.filter((row) => row.activityId === activityId).length;
 }
 
 /** Demo only: remove a person's activity progress in a course and go back to the seeded state. */
@@ -146,8 +224,28 @@ export function resetPair(userId, courseId) {
   const enrollment = findEnrollment(userId, courseId);
   if (enrollment && key in seeds) {
     enrollment.completedLessonCount = seeds[key];
-    if (seeds[key] < (courses.find((course) => course.id === courseId)?.lessonCount ?? 0)) enrollment.completedAt = null;
+    if (seeds[key] < (courses.find((course) => course.id === courseId)?.lessonCount ?? 0)) {
+      // Not complete any more: clear the dates and score, and take back the certificate.
+      enrollment.completedAt = null;
+      enrollment.quizScore = null;
+      enrollment.awaitingReview = false;
+      if (seeds[key] === 0) {
+        enrollment.startedAt = null;
+        enrollment.lastActivityAt = null;
+      }
+      const certificateIndex = certificates.findIndex((certificate) => certificate.enrollmentId === enrollment.id);
+      if (certificateIndex !== -1) {
+        certificates.splice(certificateIndex, 1);
+        saveCertificates();
+      }
+    }
+    saveEnrollments();
   }
+  // Remove the work handed in for this course too, so no review waits for a reset course.
+  for (let index = submissions.length - 1; index >= 0; index -= 1) {
+    if (submissions[index].userId === userId && submissions[index].courseId === courseId) submissions.splice(index, 1);
+  }
+  saveSubmissions();
   delete seeds[key];
   saveTable(STARTS, starts);
   saveTable(SEEDS, seeds);

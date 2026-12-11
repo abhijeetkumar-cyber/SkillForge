@@ -20,6 +20,8 @@ import { loginSchema } from '@/schemas/authSchemas';
 import { ApiError } from '@/services/apiError';
 // The service function that would call POST /api/auth/login.
 import { login } from '@/services/authService';
+// The home page of each role, for the first page after login.
+import { homePathOf } from '@/constants/portal';
 
 // The message to show when the error did not come from the API (for example, no network).
 const UNKNOWN_ERROR = 'Something went wrong. Check your connection and try again.';
@@ -65,9 +67,10 @@ export default function LoginForm() {
       signIn(user, token);
       // Greet the person by first name: split the full name at spaces and take the first part.
       toast.success(`Welcome back, ${user.name.split(' ')[0]}!`);
-      // Back to the page that asked for the login, or to the resources.
+      // Back to the page that asked for the login, or to the home page of the role
+      // (trainee: /dashboard; admin, manager and trainer: /workspace).
       // replace: the login page is removed from history, so Back does not return to it.
-      navigate(location.state?.from ?? '/dashboard', { replace: true });
+      navigate(location.state?.from ?? homePathOf(user), { replace: true });
     } catch (error) {
       // Show the error at the top of the form. "root.server" is a form-wide error.
       // For safety the API gives one message for a wrong email or a wrong password.

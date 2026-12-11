@@ -4,11 +4,14 @@ import { ACTIVITY_TYPES } from '@/constants/learning';
 import { RESOURCE_TOPICS, RESOURCE_TOPIC_LABELS } from '@/constants/resources';
 // The enrollment and certificate statuses.
 import { CERTIFICATE_STATUS, ENROLLMENT_STATUS } from '@/constants/training';
+// The course statuses (draft, published, archived) and level names.
+import { COURSE_LEVEL_LABELS, COURSE_STATUS } from '@/constants/courses';
 // The mock tables.
 import { courseActivities, courseChapters } from '@/data/courseActivities';
 import { courses } from '@/data/courses';
 import { enrollments } from '@/data/enrollments';
 import { users } from '@/data/users';
+import { certificates } from '@/data/certificates';
 // wait() imitates network time.
 import { wait } from '@/lib/wait';
 // The error every service throws.
@@ -19,6 +22,8 @@ import { allCompletionsOf } from '@/services/activityProgressStore';
 import { requireRequestUser } from '@/services/mockSession';
 // The same enrollment shape and training numbers as the profile page.
 import { toPublicEnrollment, trainingOf } from '@/services/profileService';
+// The ladder order, the ladder itself and its lock (shared with courseLearningService).
+import { buildLadder, requireLadderReached, sortForLadder } from '@/services/courseLadder';
 
 /*
  * Mock of the course catalogue and dashboard API (Phase 2: Express + Prisma):
@@ -30,11 +35,9 @@ import { toPublicEnrollment, trainingOf } from '@/services/profileService';
  *   completed  the enrollment has a completion date (saved by the service, never by an animation)
  *   current    the first open course of the learner (the snake waits here)
  *   upcoming   enrolled, not started or later in the queue
- *   locked     not enrolled: only an admin or a manager can assign it (no self sign-up yet)
+ *   locked     not assigned: browse only. Only the learner's manager or trainer can assign it
+ *              (enrollmentService.assignCourse). Nobody enrolls themselves.
  */
-
-// The place of each status in the journey order.
-const JOURNEY_ORDER = { completed: 0, current: 1, upcoming: 2, locked: 3 };
 
 /** The trainer of a course as a small public object, or null. */
 function trainerOf(course) {
@@ -69,6 +72,12 @@ function toCatalogCourse(course, enrollment) {
     activityCounts: activityCountsOf(course.id),
     trainer: trainerOf(course),
     certificateValidMonths: course.certificateValidMonths ?? null,
+    description: course.description ?? '',
+    level: course.level ?? null,
+    levelLabel: COURSE_LEVEL_LABELS[course.level] ?? null,
+    objectives: course.objectives ?? [],
+    prerequisites: course.prerequisites ?? '',
+    thumbnailFileId: course.thumbnailFileId ?? null,
     // The learner's enrollment, in the same shape as the profile page, or null.
     enrollment,
     // Filled in by withPathStatus().
@@ -77,28 +86,23 @@ function toCatalogCourse(course, enrollment) {
 }
 
 /**
- * Give each course its place on the pathway and sort them in journey order:
- * completed (oldest first), then the current course, then the rest of the queue, then locked.
+ * Give each course its place on the pathway and sort them in ladder order (courseLadder.js):
+ * completed (oldest first), then the open courses by due date and assigned date, then the
+ * courses nobody assigned (locked: browse only) by topic.
  */
 function withPathStatus(items) {
-  // The open courses in queue order: overdue first, then started ones, then by due date.
-  const open = items
-    .filter((item) => item.enrollment && item.enrollment.status !== ENROLLMENT_STATUS.COMPLETED)
-    .sort(
-      (a, b) =>
-        Number(b.enrollment.isOverdue) - Number(a.enrollment.isOverdue) ||
-        b.enrollment.progressPercent - a.enrollment.progressPercent ||
-        (a.enrollment.dueAt ?? '9999').localeCompare(b.enrollment.dueAt ?? '9999'),
-    );
-  // The first open course is the current one.
-  const currentId = open[0]?.id ?? null;
-  // The place of each open course in the queue.
-  const queueIndex = new Map(open.map((item, index) => [item.id, index]));
-  // The place of each topic, to group the locked courses.
+  // The enrolled courses in ladder order (courseLadder.js): completed first, then due date, then assigned date.
+  const ladder = sortForLadder(items.filter((item) => item.enrollment).map((item) => item.enrollment));
+  // The place of each enrolled course on the ladder, by course id.
+  const ladderIndex = new Map(ladder.map((enrollment, index) => [enrollment.course.id, index]));
+  // The first open course: the current one (the snake waits there).
+  const currentId = ladder.find((enrollment) => enrollment.status !== ENROLLMENT_STATUS.COMPLETED)?.course.id ?? null;
+  // The topic order of the catalogue, for the courses nobody assigned.
   const topicIndex = new Map(RESOURCE_TOPICS.map((topic, index) => [topic.id, index]));
 
   return items
     .map((item) => {
+      // Not assigned: locked (browse only).
       let pathStatus = 'locked';
       if (item.enrollment?.status === ENROLLMENT_STATUS.COMPLETED) pathStatus = 'completed';
       else if (item.id === currentId) pathStatus = 'current';
@@ -106,14 +110,11 @@ function withPathStatus(items) {
       return { ...item, pathStatus };
     })
     .sort((a, b) => {
-      // First by the journey order of the status.
-      const byStatus = JOURNEY_ORDER[a.pathStatus] - JOURNEY_ORDER[b.pathStatus];
-      if (byStatus !== 0) return byStatus;
-      // Completed: the oldest completion first, so the snake's trail reads in time order.
-      if (a.pathStatus === 'completed') return a.enrollment.completedAt.localeCompare(b.enrollment.completedAt);
-      // Upcoming: the queue order.
-      if (a.pathStatus === 'upcoming') return queueIndex.get(a.id) - queueIndex.get(b.id);
-      // Locked: grouped by topic, then by title.
+      // Assigned courses first, in ladder order.
+      const aIndex = ladderIndex.get(a.id) ?? Infinity;
+      const bIndex = ladderIndex.get(b.id) ?? Infinity;
+      if (aIndex !== bIndex) return aIndex - bIndex;
+      // Then the rest by topic, then by title.
       return (topicIndex.get(a.categoryId) ?? 99) - (topicIndex.get(b.categoryId) ?? 99) || a.title.localeCompare(b.title);
     });
 }
@@ -135,7 +136,10 @@ export async function getCourseCatalog() {
   // One "now" for the whole request.
   const now = new Date();
   const mine = enrollmentsByCourse(user.id, now);
-  const items = withPathStatus(courses.map((course) => toCatalogCourse(course, mine.get(course.id) ?? null)));
+  // Published courses, and any course the learner already has (an archived one stays in their list).
+  // Drafts are only in the trainer's course builder.
+  const listed = courses.filter((course) => course.status === COURSE_STATUS.PUBLISHED || mine.has(course.id));
+  const items = withPathStatus(listed.map((course) => toCatalogCourse(course, mine.get(course.id) ?? null)));
   return {
     items,
     summary: {
@@ -149,17 +153,28 @@ export async function getCourseCatalog() {
 
 /**
  * Mock GET /api/courses/:courseId: one course with its trainer, chapter outline and the
- * learner's enrollment. Everyone who is logged in can read the outline; only enrolled
- * people can open the activities (see courseLearningService).
- * 200: { course, chapters: [{ id, title, order, activities: [{ id, type, title, minutes }] }], enrollment, permissions }
+ * learner's enrollment. Everyone who is logged in can read the outline (browse only);
+ * only people the course was assigned to can open the activities, and only until the
+ * course is completed (see courseLearningService).
+ * 200: { course, chapters: [{ id, title, order, activities: [{ id, type, title, minutes }] }],
+ *        enrollment, certificate, permissions }
  * 404: COURSE_NOT_FOUND
  */
 export async function getCourseDetails(courseId) {
   const user = requireRequestUser();
   await wait(350);
   const course = courses.find((candidate) => candidate.id === courseId);
-  if (!course) throw new ApiError({ status: 404, code: 'COURSE_NOT_FOUND', message: 'This course does not exist.' });
-  const enrollment = enrollmentsByCourse(user.id, new Date()).get(course.id) ?? null;
+  const enrollment = course ? (enrollmentsByCourse(user.id, new Date()).get(course.id) ?? null) : null;
+  // A draft, or an archived course the learner does not have, answers like a missing course.
+  if (!course || (course.status !== COURSE_STATUS.PUBLISHED && !enrollment)) {
+    throw new ApiError({ status: 404, code: 'COURSE_NOT_FOUND', message: 'This course does not exist.' });
+  }
+  // A trainee opens the courses of the ladder in order: a course above the current rung answers 403 COURSE_LOCKED.
+  requireLadderReached(user, course.id);
+  // A completed course is locked: the learner sees the result, not the activities.
+  const isCompleted = enrollment?.status === ENROLLMENT_STATUS.COMPLETED;
+  // The certificate of a completed course, or null.
+  const certificateRow = isCompleted ? certificates.find((row) => row.userId === user.id && row.courseId === course.id) : null;
   return {
     course: toCatalogCourse(course, enrollment),
     // The outline: titles and kinds only (no lesson text, no quiz answers).
@@ -167,15 +182,23 @@ export async function getCourseDetails(courseId) {
       id: chapter.id,
       title: chapter.title,
       order: chapter.order,
+      // The "Final assessment" chapter (the final quiz, then the final assignment).
+      isFinal: Boolean(chapter.isFinal),
       activities: courseActivities
         .filter((activity) => activity.chapterId === chapter.id)
         .sort((a, b) => a.order - b.order)
         .map((activity) => ({ id: activity.id, type: activity.type, title: activity.title, minutes: activity.minutes })),
     })),
     enrollment,
+    // The certificate as { id, issuedAt, expiresAt }, or null.
+    certificate: certificateRow ? { id: certificateRow.id, issuedAt: certificateRow.issuedAt, expiresAt: certificateRow.expiresAt } : null,
     permissions: {
-      // Only enrolled people open activities and get credit.
+      // The course was assigned to the learner, so it has their progress.
       canLearn: Boolean(enrollment),
+      // Activities open only while the course is assigned and not completed.
+      canOpenActivities: Boolean(enrollment) && !isCompleted,
+      // true for a completed course: the page shows the locked "Completed" state.
+      isCompleted,
     },
   };
 }
@@ -185,11 +208,11 @@ function noticesOf(items, certificateItems, now) {
   const notices = [];
   // Overdue courses.
   for (const item of items.filter((entry) => entry.isOverdue)) {
-    notices.push({ id: `overdue-${item.id}`, tone: 'danger', title: 'Overdue', text: `${item.course.title} was due ${item.dueAt.slice(0, 10)}.`, courseId: item.course.id, date: item.dueAt });
+    notices.push({ id: `overdue-${item.id}`, tone: 'danger', title: 'Overdue', text: `${item.course.title} was due ${item.dueDate.slice(0, 10)}.`, courseId: item.course.id, date: item.dueDate });
   }
   // Courses due soon.
   for (const item of items.filter((entry) => entry.isDueSoon)) {
-    notices.push({ id: `due-${item.id}`, tone: 'warning', title: 'Due soon', text: `${item.course.title} is due ${item.dueAt.slice(0, 10)}.`, courseId: item.course.id, date: item.dueAt });
+    notices.push({ id: `due-${item.id}`, tone: 'warning', title: 'Due soon', text: `${item.course.title} is due ${item.dueDate.slice(0, 10)}.`, courseId: item.course.id, date: item.dueDate });
   }
   // Certificates that expire soon or have expired.
   for (const certificate of certificateItems.filter((entry) => entry.status !== CERTIFICATE_STATUS.ACTIVE)) {
@@ -254,10 +277,10 @@ export async function getMyDashboard() {
   );
   // The open courses with a due date, nearest first.
   const comingUp = items
-    .filter((item) => item.status !== ENROLLMENT_STATUS.COMPLETED && item.dueAt)
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
+    .filter((item) => item.status !== ENROLLMENT_STATUS.COMPLETED && item.dueDate)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 5)
-    .map((item) => ({ id: item.id, course: { id: item.course.id, title: item.course.title }, dueAt: item.dueAt, isOverdue: item.isOverdue, isDueSoon: item.isDueSoon, progressPercent: item.progressPercent }));
+    .map((item) => ({ id: item.id, course: { id: item.course.id, title: item.course.title }, dueDate: item.dueDate, isOverdue: item.isOverdue, isDueSoon: item.isDueSoon, progressPercent: item.progressPercent }));
   return {
     user: { id: user.id, name: user.name, jobTitle: user.jobTitle, avatarUrl: user.avatarUrl, role: user.role },
     summary,
@@ -268,4 +291,19 @@ export async function getMyDashboard() {
     recentActivity: recentActivityOf(user.id, 6),
     comingUp,
   };
+}
+
+/**
+ * Mock GET /api/users/me/course-ladder: the logged-in person's assigned courses as ladder rungs,
+ * bottom first (see courseLadder.js for the order).
+ * 200: { rungs: [{ id, enrollmentId, title, status: completed | current | upcoming, isOverdue, dueDate,
+ *                  assignedAt, assignedBy, completedAt, score, progressPercent, lockedReason }],
+ *        position, total, current: { id, title } | null }
+ * position is the index of the current rung (the number of completed rungs). The snake shows it;
+ * it only moves when this saved number changes.
+ */
+export async function getMyCourseLadder() {
+  const user = requireRequestUser();
+  await wait(350);
+  return buildLadder(user, new Date());
 }

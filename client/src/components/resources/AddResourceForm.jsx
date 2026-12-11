@@ -128,7 +128,7 @@ export default function AddResourceForm({ onCancel, onAdded }) {
     <div className="grid gap-6">
       {/* A fieldset groups related controls. The legend is the question for the group. */}
       <fieldset>
-        <legend className="font-display text-sm font-semibold text-ink">What do you want to add?</legend>
+        <legend className="text-sm font-medium text-slate-900">What do you want to add?</legend>
         {/* Two radio cards side by side from the "sm" screen size. */}
         <div className="mt-2 grid gap-3 sm:grid-cols-2">
           {/* The "link" choice. Both cards share name="kind", so only one can be selected. */}
@@ -217,7 +217,7 @@ export default function AddResourceForm({ onCancel, onAdded }) {
           {/* The audience: one checkbox per department. */}
           {/* aria-describedby links the group to the hint text, so screen readers read it. */}
           <fieldset aria-describedby="audience-hint">
-            <legend className="font-display text-sm font-semibold text-ink">Who is it for?</legend>
+            <legend className="text-sm font-medium text-slate-900">Who is it for?</legend>
             {/* The hint. Its id matches aria-describedby above. */}
             <p id="audience-hint" className="mt-1 text-xs text-slate-500">
               Leave every box empty to share it with everyone in the company.
@@ -257,8 +257,8 @@ export default function AddResourceForm({ onCancel, onAdded }) {
           />
 
           {/* The buttons. On phones they stack, with the main button on top (flex-col-reverse). */}
-          {/* A dashed ink line above them, like a tear-off line on a paper form. */}
-          <div className="flex flex-col-reverse gap-2 border-t-2 border-dashed border-ink/25 pt-4 sm:flex-row sm:justify-end">
+          {/* A thin line above them separates the buttons from the fields. */}
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
             {/* Cancel closes the dialog. It is disabled while the form is saving. */}
             <Button variant="outline" onClick={onCancel} disabled={isSubmitting}>
               Cancel

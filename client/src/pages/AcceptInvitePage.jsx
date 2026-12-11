@@ -80,11 +80,11 @@ export default function AcceptInvitePage() {
       {/* State 2: the invite could not be loaded. */}
       {!isLoading && result.error && (
         <>
-          {/* A small berry-red sticker tag over the heading. Ink text keeps strong contrast. */}
-          <p className="toon-tag inline-block bg-berry-500/20">Invite problem</p>
+          {/* A small red label over the heading. */}
+          <p className="grove-eyebrow text-red-700">Invite problem</p>
           {/* Use the title for the error code, or a general title ("??" gives the fallback). */}
           {/* The rounded display font and ink colour come from index.css. */}
-          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
+          <h1 className="mt-2 text-3xl sm:text-4xl">
             {ERROR_TITLES[result.error.code] ?? 'This invite link does not work'}
           </h1>
           {/* A red alert box. Show the service message only for our own ApiError. */}
@@ -101,11 +101,11 @@ export default function AcceptInvitePage() {
       {/* State 3: the invite is valid. Show a welcome and the password form. */}
       {!isLoading && result.invite && (
         <>
-          {/* A small grass-green sticker tag over the heading: the invite is good. */}
-          <p className="toon-tag inline-block bg-grass-300">You are invited</p>
+          {/* A small gold label over the heading: the invite is good. */}
+          <p className="grove-eyebrow">You are invited</p>
           {/* split(' ')[0] takes the first word of the name (the first name). */}
           {/* The rounded display font and ink colour come from index.css. */}
-          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
+          <h1 className="mt-2 text-3xl sm:text-4xl">
             Welcome, {result.invite.name.split(' ')[0]}
           </h1>
           <p className="mt-2 text-sm text-slate-600">Create a password to activate your SkillForge account.</p>

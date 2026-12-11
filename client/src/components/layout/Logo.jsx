@@ -7,19 +7,25 @@ import { cn } from '@/lib/cn';
 
 // className: extra CSS classes from the parent.
 // onClick: an optional function to run on click. The Navbar uses it to close the mobile menu.
-export default function Logo({ className, onClick }) {
-  // The whole logo is a link to the home page "/".
-  // aria-label gives screen readers a clear name for the link.
+// to: where the logo goes (the home page "/" by default; the app sidebar passes the role's home).
+// onDark: true on a deep green surface (the learner sidebar): the name is ivory instead of deep green.
+export default function Logo({ className, onClick, to = '/', onDark = false }) {
+  // The whole logo is a link, to the home page "/" unless the parent gives another address.
   return (
-    <Link to="/" onClick={onClick} className={cn('focus-ring group inline-flex items-center gap-2 rounded-xl', className)} aria-label="SkillForge home">
-      {/* A sun-yellow sticker with the anvil. It tilts a little on hover (mouse devices only). */}
-      <span className="grid size-9 place-items-center rounded-xl border-2 border-ink bg-sun-400 text-ink shadow-[0_3px_0_0_var(--color-ink)] transition-transform duration-200 ease-out-strong group-hover:-rotate-6">
+    <Link
+      to={to}
+      onClick={onClick}
+      className={cn('group inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-500', className)}
+      aria-label="SkillForge home"
+    >
+      {/* The mark: a soft gold anvil on deep forest green with a thin gold edge (the landing family). */}
+      <span className="grid size-9 place-items-center rounded-xl bg-forest-900 text-gold-200 shadow-[inset_0_0_0_1px_rgb(198_161_91/0.45)]">
         {/* aria-hidden: the icon is only decoration, so screen readers skip it. */}
-        <Anvil className="size-5" aria-hidden="true" />
+        <Anvil className="size-[1.1rem]" aria-hidden="true" />
       </span>
-      {/* The name "SkillForge" in the rounded display font. */}
-      <span className="font-display text-xl font-bold tracking-tight text-ink">
-        Skill<span className="text-wood-500">Forge</span>
+      {/* The name "SkillForge" in the editorial serif. */}
+      <span className={cn('font-serif text-xl font-medium tracking-tight', onDark ? 'text-ivory-50' : 'text-forest-900')}>
+        Skill<span className={onDark ? 'text-gold-200' : 'text-gold-700'}>Forge</span>
       </span>
     </Link>
   );

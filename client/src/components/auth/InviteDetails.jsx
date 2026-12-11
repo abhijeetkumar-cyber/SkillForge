@@ -1,4 +1,4 @@
-// Shared UI building block: the cartoon box with an ink border (Card).
+// Shared UI building block: the white box with a hairline edge (Card).
 import { Card } from '@/components/ui';
 // The readable name of each role, like "Employee".
 import { ROLE_LABELS } from '@/constants/roles';
@@ -22,23 +22,23 @@ export default function InviteDetails({ invite, className }) {
   ];
 
   // A Card rendered as a <section> element. aria-labelledby names it after the heading.
-  // The sand background makes it look like a ticket on the paper panel; a smaller base shadow keeps it low.
+  // The ivory background sets the invite apart from the white panel around it.
   // cn() adds the parent's classes after these.
   return (
     <Card
       as="section"
       padding="sm"
       aria-labelledby="invite-details-heading"
-      className={cn('bg-sand-100 shadow-[0_3px_0_0_var(--color-ink)]', className)}
+      className={cn('bg-ivory-50', className)}
     >
       {/* The header row: the title on the left, the role badge on the right. */}
       <div className="flex items-center justify-between gap-3">
-        {/* The rounded display font and ink colour come from index.css. */}
+        {/* The serif and the deep green come from index.css. */}
         <h2 id="invite-details-heading" className="text-base font-semibold">
           Your account
         </h2>
-        {/* The role of the new account, as a sun-yellow sticker tag. */}
-        <span className="toon-tag bg-sun-300">{ROLE_LABELS[invite.role]}</span>
+        {/* The role of the new account, as a soft gold label. */}
+        <span className="toon-tag border-gold-500/40 bg-gold-200/60 text-gold-700">{ROLE_LABELS[invite.role]}</span>
       </div>
       {/* A description list (dl): pairs of a term (dt) and its value (dd). */}
       {/* On wider screens it becomes a 2-column grid: labels left, values right. */}
@@ -50,7 +50,7 @@ export default function InviteDetails({ invite, className }) {
             {/* slate-600 keeps small text above 4.5:1 contrast on the sand background. */}
             <dt className="text-slate-600">{label}</dt>
             {/* break-words lets a long email wrap instead of overflowing. */}
-            <dd className="font-medium break-words text-ink">{value}</dd>
+            <dd className="font-medium break-words text-slate-900">{value}</dd>
           </div>
         ))}
       </dl>

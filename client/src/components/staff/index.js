@@ -1,0 +1,24 @@
+// The staff workspace UI kit: plain, animation-free parts for the Admin, Trainer and Manager pages.
+export { default as CheckboxField } from '@/components/staff/CheckboxField';
+export { default as ConfirmDialog } from '@/components/staff/ConfirmDialog';
+export { default as EmptyMessage } from '@/components/staff/EmptyMessage';
+export { default as ErrorMessage } from '@/components/staff/ErrorMessage';
+export { default as FormError } from '@/components/staff/FormError';
+export { default as LoadingState } from '@/components/staff/LoadingState';
+export { default as PageHeader } from '@/components/staff/PageHeader';
+export { default as Panel } from '@/components/staff/Panel';
+export { default as ProgressMeter } from '@/components/staff/ProgressMeter';
+export { default as SelectField } from '@/components/staff/SelectField';
+export { default as StaffButton } from '@/components/staff/StaffButton';
+export { default as StaffDialog } from '@/components/staff/StaffDialog';
+export { default as StaffField } from '@/components/staff/StaffField';
+export { default as StatCard } from '@/components/staff/StatCard';
+export { default as Tag } from '@/components/staff/Tag';
+export { default as TextAreaField } from '@/components/staff/TextAreaField';
+export { default as TextField } from '@/components/staff/TextField';
+export { staffButtonClasses } from '@/components/staff/staffButtonClasses';
+export { staffToast } from '@/components/staff/staffToast';
+export { table } from '@/components/staff/tableClasses';
+export { default as Breadcrumbs } from '@/components/staff/Breadcrumbs';
+export { default as SearchField } from '@/components/staff/SearchField';
+export { default as StaffTabs } from '@/components/staff/StaffTabs';

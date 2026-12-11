@@ -52,6 +52,14 @@ export const queryKeys = {
   learningPath: (trackId) => ['learning-path', trackId ?? 'mine'],
   // The learner dashboard (stats, notices, recent activity, the pathway of enrolled courses).
   dashboard: ['dashboard'],
+  // The trainee dashboard in one request (path summary, continue learning, due work). Under 'dashboard'.
+  learningHome: ['dashboard', 'learning-home'],
+  // The trainee's own learning path (the /path page). Under 'dashboard' too, so one refresh updates both.
+  myPath: ['dashboard', 'my-path'],
+  // The trainee's own personal resources (PDFs, videos and links from the trainer and manager).
+  myResources: (userId) => ['users', userId, 'trainee-resources'],
+  // The logged-in person's course ladder (trainees).
+  courseLadder: ['course-ladder'],
   // Every course with the learner's enrollment (the course world).
   courseCatalog: ['courses'],
   // One course page: ['courses', 'crs_posh']. It starts with 'courses', so refreshing
@@ -61,4 +69,33 @@ export const queryKeys = {
   courseLearning: (courseId) => ['courses', courseId, 'learning'],
   // One opened activity (lesson text, video points, quiz questions without answers).
   courseActivity: (activityId) => ['course-activity', activityId],
+  // A filtered people list: ['users', 'list', { role, departmentId, search }].
+  // It starts with 'users', so refreshing queryKeys.people refreshes every list too.
+  peopleList: (filters) => ['users', 'list', filters],
+  // The admin overview numbers. Under 'users' as well, so a change to people refreshes it.
+  adminOverview: ['users', 'overview'],
+  // The admin's invite list.
+  invites: ['invites'],
+  // The trainers a manager can pick, and the managers the invite form can pick.
+  // They start with 'users', so refreshing queryKeys.people refreshes them too.
+  trainers: ['users', 'role', 'trainer'],
+  managers: ['users', 'role', 'manager'],
+  // The catalogue with each course's state for one trainee (the "Assign course" modal).
+  assignableCourses: (userId) => ['users', userId, 'assignable-courses'],
+  // The course builder: every key starts with 'manage-courses', so one refresh updates them all.
+  managedCourses: (filters) => ['manage-courses', 'list', filters],
+  managedCourseLists: ['manage-courses', 'list'],
+  // One course in the builder: ['manage-courses', 'crs_posh', 'draft'] or [..., 'live'].
+  managedCourse: (courseId, version = 'draft') => ['manage-courses', courseId, version],
+  managedCourseAll: (courseId) => ['manage-courses', courseId],
+  // Who has a course (the course page of a trainer).
+  courseAssignments: (courseId) => ['manage-courses', courseId, 'assignments'],
+  // The trainer's overview numbers.
+  trainerOverview: ['manage-courses', 'trainer-overview'],
+  // The trainees a manager or trainer may assign courses to.
+  assignableTrainees: ['users', 'assignable-trainees'],
+  // The supervision list with its filters.
+  supervision: (filters) => ['users', 'supervision', filters],
+  // A stored file's URL (object URL in Phase 1).
+  fileUrl: (fileId) => ['files', fileId],
 };

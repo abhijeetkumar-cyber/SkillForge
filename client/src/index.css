@@ -9,64 +9,108 @@
    ------------------------------------------------------------------ */
 /* @theme adds our own values to Tailwind's theme. */
 @theme {
-  /* The brand colour scale, from very light (50) to very dark (900).
-     This is an indigo blue. Change these ten values to re-colour the whole app. */
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-300: #a5b4fc;
-  --color-brand-400: #818cf8;
+  /* The brand colour scale, from very light (50) to very dark (900). Since 4.46 it is the emerald of
+     the landing page (it was an indigo blue): focus outlines, links and selected states. */
+  --color-brand-50: #eef4ef;
+  --color-brand-100: #dce8dd;
+  --color-brand-200: #c5d8c9;
+  --color-brand-300: #9ebfa9;
+  --color-brand-400: #6f9d83;
   /* 500 to 700 are the main shades for buttons, links and focus outlines. */
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-  --color-brand-900: #312e81;
+  --color-brand-500: #4a8466;
+  --color-brand-600: #286b50;
+  --color-brand-700: #1f5a43;
+  --color-brand-800: #173d32;
+  --color-brand-900: #102c25;
 
-  /* The font list for the font-sans class. The browser uses "Inter" if it is
-     available, otherwise the next font in the list that the device has. */
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* The rounded cartoon font for headings, signboards and buttons (the font-display class).
-     Fredoka is self-hosted from the @fontsource-variable/fredoka package (imported in main.jsx). */
-  --font-display: "Fredoka Variable", "Inter", ui-rounded, system-ui, sans-serif;
+  /* The font list for the font-sans class. "Inter Variable" is self-hosted from the
+     @fontsource-variable/inter package (imported in main.jsx), so every device shows the same text font. */
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* The font of labels, buttons and small headings (the font-display class). Since 4.46 it is Inter, like
+     the text: the editorial serif (--font-serif, Fraunces) is for headings, and the rounded cartoon font is gone. */
+  --font-display: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* The "slate" greys of the whole app, changed to warm paper and ink tones of the cartoon world.
-     Every page that uses slate-* (text, borders, light backgrounds) takes the new look at once.
-     50 to 300 are paper and parchment; 400 to 950 go from soft lilac grey to the dark ink of the outlines.
-     slate-500 on paper has about 5:1 contrast, so it still works for small text. */
-  --color-slate-50: #fdf8ee;
-  --color-slate-100: #f6eddb;
-  --color-slate-200: #eadcc0;
-  --color-slate-300: #d6c3a0;
-  --color-slate-400: #978ba6;
-  --color-slate-500: #6c6188;
-  --color-slate-600: #574d7b;
-  --color-slate-700: #443b6a;
-  --color-slate-800: #332a58;
-  --color-slate-900: #261e48;
-  --color-slate-950: #1a1435;
+  /* The "slate" greys of the learner pages, sign-in pages and the error page (since 4.46): warm ivory
+     surfaces, a light warm border, a muted grey and green-tinted dark text, the same as the workspace.
+     slate-500 on white and on ivory has about 5:1 contrast, so it still works for small text. */
+  --color-slate-50: #f7f5ec;
+  --color-slate-100: #efede3;
+  --color-slate-200: #e6e5dc;
+  --color-slate-300: #d3d2c6;
+  --color-slate-400: #8d938b;
+  --color-slate-500: #626862;
+  --color-slate-600: #4d554f;
+  --color-slate-700: #36433c;
+  --color-slate-800: #24312b;
+  --color-slate-900: #173d32;
+  --color-slate-950: #102c25;
 
-  /* The world palette. ink: outlines and headings. paper: panels. grass, sand, wood, sun and
-     berry: the colours of the 3D world, reused in the page panels so both look like one place. */
-  --color-ink: #261e48;
-  --color-paper: #fffaf0;
-  --color-grass-100: #e5f6d6;
-  --color-grass-300: #b4e38a;
-  --color-grass-500: #6cc24a;
-  --color-grass-700: #3f8f34;
-  --color-sand-100: #fbf0d6;
-  --color-sand-300: #f2d89c;
-  --color-sand-500: #e2b866;
-  --color-wood-300: #e0a56b;
-  --color-wood-500: #c07a3f;
-  --color-wood-700: #8a4f24;
-  --color-sun-200: #ffe2a8;
-  --color-sun-300: #ffd07a;
-  --color-sun-400: #ffb84d;
-  --color-sun-500: #ff9f2e;
-  --color-berry-500: #ef4f6c;
-  --color-berry-600: #d63555;
-  --color-sky-world: #bfe6ff;
+  /* The learner palette (since 4.46 the old cartoon names hold the landing colours, so every page keeps
+     its classes and gets the new look). ink: deep forest green for headings and strong text. paper: the
+     warm white of panels. grass: emerald and soft sage (completed, success). sand: ivory and soft gold
+     tints. wood: gold text and lines. sun: champagne gold (current place, highlights). berry: a muted clay
+     red for small marks. sky-world: the deep forest behind the 3D forest. */
+  --color-ink: #173d32;
+  --color-paper: #fffdf8;
+  --color-grass-100: #e4eee5;
+  --color-grass-300: #a9c8b2;
+  --color-grass-500: #286b50;
+  --color-grass-700: #173d32;
+  --color-sand-100: #f3efe2;
+  --color-sand-300: #e5d4a8;
+  --color-sand-500: #c6a15b;
+  --color-wood-300: #e5d4a8;
+  --color-wood-500: #c6a15b;
+  --color-wood-700: #8a6a2c;
+  --color-sun-200: #f1e8d0;
+  --color-sun-300: #e5d4a8;
+  --color-sun-400: #c6a15b;
+  --color-sun-500: #a8843f;
+  --color-berry-500: #b5563f;
+  --color-berry-600: #9a4433;
+  --color-sky-world: #102c25;
+
+  /* The night forest of the homepage: midnight navy, moss, misty teal and warm glows.
+     The 3D forest uses the same values (components/forest/forestMaterials.js). */
+  --color-night-950: #070f1c;
+  --color-night-900: #0c1a2c;
+  --color-night-800: #12263b;
+  --color-night-700: #1b3550;
+  --color-moss-300: #b7d98b;
+  --color-moss-500: #6f9b45;
+  --color-mist-300: #a9dcd3;
+  --color-mist-500: #5fa8a0;
+  --color-glow-amber: #ffb547;
+  --color-glow-gold: #ffd75e;
+  --color-glow-green: #a8ff8c;
+
+  /* The premium landing page (since 4.43): deep forest greens, emerald, warm ivory text and
+     champagne gold (used sparingly, for highlights only). The 3D forest uses the same values. */
+  --color-pine-950: #0b1512;
+  --color-pine-900: #102b24;
+  --color-pine-700: #285c46;
+  --color-pine-600: #176b50;
+  --color-champagne: #c6a875;
+  --color-ivory: #f2efe6;
+  --color-sage: #a8b2aa;
+
+  /* The management workspace (Admin, Trainer, Manager, since 4.45): the same forest family as the
+     landing page, on light surfaces. Deep and dark forest green for the sidebar and headings,
+     emerald for main actions, soft sage and warm ivory for quiet surfaces, champagne gold only
+     for small accents (the selected link, the open tab, progress), a muted grey and a light border. */
+  --color-forest-950: #102c25;
+  --color-forest-900: #173d32;
+  --color-forest-700: #286b50;
+  --color-forest-100: #dce8dd;
+  --color-ivory-50: #f7f5ec;
+  --color-gold-500: #c6a15b;
+  --color-gold-200: #e5d4a8;
+  /* Gold text on a light surface (about 5:1 on white); gold-500 is for marks and lines only. */
+  --color-gold-700: #8a6a2c;
+  --color-muted: #777d76;
+  --color-line: #e6e5dc;
+  /* The editorial serif of the landing page headlines (Fraunces, loaded by HomePage only). */
+  --font-serif: "Fraunces Variable", Georgia, "Times New Roman", serif;
 
   /* Motion tokens (from the emil-design-eng skill). The built-in CSS easings are too weak,
      so the app uses these stronger curves. Each --ease-* value also makes a class:
@@ -106,6 +150,78 @@
   }
 }
 
+/* The glow ring of the current checkpoint on the learning path: it grows and fades out. */
+@keyframes path-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+/* The burst of the eaten golden apple on the learning path: small leaves fly out and fade. */
+@keyframes path-burst {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--burst-x, 0), var(--burst-y, -24px)) scale(0.4);
+  }
+}
+
+/* The trees of the learning path sway a little in the wind (a slow tilt from the trunk). */
+@keyframes path-sway {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.6deg);
+  }
+}
+
+/* A firefly of the learning path: it drifts a few pixels and glows brighter, then back. */
+@keyframes path-firefly {
+  from {
+    opacity: 0.15;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0.95;
+    transform: translate(var(--fx, 0), var(--fy, -10px));
+  }
+}
+
+/* The gold ripple round a course that has just opened: it grows and fades out. */
+@keyframes path-ripple {
+  from {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+/* The flame of the landing page's torch cursor: a slow, small flicker (only scale changes). */
+@keyframes torch-flicker {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  35% {
+    transform: scale(0.96, 1.05);
+  }
+  70% {
+    transform: scale(1.03, 0.95);
+  }
+}
+
 /* ------------------------------------------------------------------
    Base styles
    ------------------------------------------------------------------ */
@@ -125,16 +241,21 @@
     @apply bg-sky-world font-sans text-slate-800 antialiased;
   }
 
-  /* Every heading uses the rounded cartoon font, in dark ink, so all pages share one voice. */
+  /* Every heading uses the editorial serif of the landing page (Fraunces) in deep forest green, so the
+     learner pages read like the landing page. A medium weight keeps it calm; the landing, the workspace
+     and the font-display class (Inter, for small headings) can change it. */
   h1,
   h2,
   h3 {
-    @apply font-display tracking-tight text-ink;
+    font-family: var(--font-serif);
+    font-weight: 480;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
   }
 
-  /* The colour of text the user selects with the mouse: light brand background, dark brand text. */
+  /* The colour of text the user selects with the mouse: soft gold with deep forest text. */
   ::selection {
-    @apply bg-brand-200 text-brand-900;
+    @apply bg-gold-200 text-forest-950;
   }
 
   /* For users who turned on "reduce motion" in their system settings ... */
@@ -169,37 +290,38 @@
 }
 
 /* Shared button shape. Combine with a colour variant: "btn btn-primary". */
-/* The cartoon button: the rounded display font, a dark ink outline and a solid ink "base" shadow
-   under it, like a toy block. While pressed it moves down 2px onto its base, so the press feels
-   physical (emil-design-eng: instant feedback). Only colour, shadow and translate animate (never
-   "all"), in 150ms with the strong ease-out curve. Disabled buttons fade and ignore clicks. */
+/* The button of the learner pages (since 4.46, the landing page look): a full pill, Inter in a medium
+   weight, no outline. While pressed it moves down 1px (emil-design-eng: instant feedback). Only colour,
+   shadow and translate animate (never "all"), in 200ms with the strong ease-out curve. A gold keyboard
+   outline. Disabled buttons fade and ignore clicks. */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-ink px-4 py-2 font-display text-[0.9375rem] font-semibold whitespace-nowrap shadow-[0_3px_0_0_var(--color-ink)] transition-[color,background-color,border-color,box-shadow,translate] duration-150 ease-out-strong select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:translate-y-[2px] active:shadow-[0_1px_0_0_var(--color-ink)] disabled:pointer-events-none disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-transparent px-5 py-2.5 font-sans text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,translate] duration-200 ease-out-strong select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none;
 }
 
-/* The main action: warm sun orange with ink text (about 9:1 contrast). Lighter on hover. */
+/* The main action: emerald with white text (about 6:1 contrast). Deep forest green on hover. */
 @utility btn-primary {
-  @apply bg-sun-400 text-ink hover:bg-sun-300;
+  @apply bg-forest-700 text-white shadow-[0_10px_24px_-14px_rgb(16_44_37/0.7)] hover:bg-forest-900;
 }
 
-/* A second action: soft sky blue with ink text. */
+/* A second action: soft sage with deep forest text. */
 @utility btn-secondary {
-  @apply bg-sky-200 text-ink hover:bg-sky-100;
+  @apply bg-forest-100 text-forest-900 hover:bg-[#cfdfd2];
 }
 
-/* A quiet action: paper with an ink outline. */
+/* A quiet action: white with a hairline and deep forest text. */
 @utility btn-outline {
-  @apply bg-paper text-ink hover:bg-sand-100;
+  @apply border-forest-900/20 bg-white text-forest-900 hover:border-forest-700/50 hover:bg-ivory-50;
 }
 
-/* No outline and no base until hover. For quiet actions and icon buttons. */
+/* No line and no fill until hover. For quiet actions and icon buttons. */
 @utility btn-ghost {
-  @apply border-transparent text-slate-700 shadow-none hover:bg-ink/5 hover:text-ink active:translate-y-0 active:bg-ink/10 active:shadow-none;
+  @apply text-slate-700 shadow-none hover:bg-forest-900/[0.06] hover:text-forest-900 active:translate-y-0;
 }
 
-/* The celebration button (kept for the course complete panel): sunny orange, a bigger base. */
+/* The one big "continue" action (the dashboard and the course page): champagne gold with dark forest
+   text (about 7:1), a soft gold light under it and a 1px lift on hover. */
 @utility btn-game {
-  @apply bg-sun-400 text-ink shadow-[0_5px_0_0_var(--color-ink)] hover:bg-sun-300 active:translate-y-[3px] active:shadow-[0_2px_0_0_var(--color-ink)];
+  @apply bg-gold-500 text-forest-950 shadow-[0_14px_30px_-16px_rgb(198_161_91/0.9)] hover:-translate-y-px hover:bg-[#d1ae6b] active:translate-y-0;
 }
 
 /* Actions that delete something: red with white text (about 5:1 contrast). */
@@ -211,39 +333,105 @@
    text-base below 640px stops iOS Safari from zooming in on focus.
    aria-invalid:* styles the control from the same attribute that
    tells screen readers the value is wrong. */
-/* In order: full width with a grey border, rounded corners, padding and a tiny shadow;
-   light grey placeholder text; on focus a brand border and a soft brand glow
-   in place of the browser outline; a grey look and "not allowed" cursor when disabled;
-   a red border and red glow when the value is invalid; smaller text from 640px up. */
+/* In order: full width, white, a thin warm border and rounded corners; a muted placeholder; on focus an
+   emerald border and a soft emerald glow in place of the browser outline; a quiet look and a "not allowed"
+   cursor when disabled; a red border and red glow when the value is invalid; smaller text from 640px up. */
 @utility field {
-  @apply block w-full rounded-xl border-2 border-ink/70 bg-white px-3 py-2.5 text-base text-slate-900 shadow-[inset_0_2px_0_0_var(--color-slate-100)] transition-colors duration-150 placeholder:text-slate-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-300/40 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 aria-invalid:border-red-600 aria-invalid:focus:ring-red-300/40 sm:text-sm;
+  @apply block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 transition-colors duration-150 placeholder:text-slate-400 focus:border-forest-700 focus:ring-4 focus:ring-forest-700/15 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 aria-invalid:border-red-600 aria-invalid:focus:ring-red-300/40 sm:text-sm;
 }
 
-/* The cartoon card: paper, a dark ink outline and a solid ink shadow 4px under it.
+/* A card: white, a thin warm border, a soft low shadow and large round corners.
    Used by the Card component and by every page that has the card class. */
 @utility card {
-  @apply rounded-[1.25rem] border-2 border-ink bg-paper shadow-[0_4px_0_0_var(--color-ink)];
+  @apply rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgb(16_44_37/0.04),0_14px_30px_-22px_rgb(16_44_37/0.4)];
 }
 
-/* A big world panel: like card, with thicker lines and a deeper base, for the main page sections.
-   It floats over the 3D world, so it is fully opaque (no glass effect). */
+/* A big page panel over the 3D forest: warm ivory, a faint light edge and a deep soft shadow, so it
+   floats over the trees. Fully opaque (no heavy glass), so text keeps its contrast. */
 @utility toon-panel {
-  @apply rounded-[1.75rem] border-[3px] border-ink bg-paper shadow-[0_6px_0_0_var(--color-ink),0_22px_40px_-24px_rgb(38_30_72/0.55)];
+  @apply rounded-3xl border border-white/70 bg-ivory-50 shadow-[0_1px_0_rgb(255_255_255/0.6)_inset,0_30px_60px_-34px_rgb(0_0_0/0.6)];
 }
 
-/* A wooden signboard: dark warm wood with a lighter top edge and paper-coloured text (about 6:1), for page titles. */
+/* A dark forest plate with ivory text (about 12:1) and a thin gold edge: small titles over light panels. */
 @utility toon-sign {
-  @apply rounded-[1.5rem] border-[3px] border-ink bg-wood-700 text-paper shadow-[inset_0_3px_0_0_var(--color-wood-500),0_6px_0_0_var(--color-ink)];
+  @apply rounded-2xl border border-gold-500/30 bg-forest-900 text-ivory-50;
 }
 
-/* A small sticker label: a rounded pill with an ink outline, for tags on the 3D path. */
+/* A night panel of the forest homepage: deep navy with a thin warm edge and a soft amber glow under it.
+   Fully opaque (no glass effect); sand-100 text on night-900 has about 15:1 contrast. */
+@utility forest-panel {
+  @apply rounded-[1.75rem] border-2 border-glow-amber/40 bg-night-900 text-sand-100 shadow-[0_0_0_1px_rgb(7_15_28/0.6),0_24px_60px_-24px_rgb(255_181_71/0.4)];
+}
+
+/* ------------------------------------------------------------------
+   The premium landing page (since 4.43): editorial serif headlines (Fraunces), Inter text, deep
+   forest greens, ivory text and champagne gold for small highlights. No cartoon outlines.
+   ------------------------------------------------------------------ */
+
+/* The root of the landing page (and its navbar and footer): ivory text on deep green, and the
+   serif for every heading instead of the cartoon font. */
+@utility lux {
+  @apply font-sans text-ivory antialiased;
+  & :where(h1, h2, h3, h4) {
+    font-family: var(--font-serif);
+    font-weight: 360;
+    letter-spacing: -0.022em;
+    color: var(--color-ivory);
+  }
+}
+
+/* A large editorial headline: tight lines, slightly tighter letters, balanced lines. */
+@utility lux-display {
+  font-family: var(--font-serif);
+  font-weight: 340;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* The small label over a headline: spaced capitals in champagne. */
+@utility lux-eyebrow {
+  @apply font-sans text-[0.6875rem] font-medium tracking-[0.24em] text-champagne uppercase;
+}
+
+/* The main button: ivory with deep green text. Only colour and a 1px lift change on hover. */
+@utility lux-btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-ivory px-6 font-sans text-[0.9375rem] font-medium tracking-[0.01em] text-pine-950 transition-[background-color,translate,box-shadow] duration-300 ease-out-strong select-none hover:-translate-y-px hover:bg-white hover:shadow-[0_10px_30px_-12px_rgb(198_168_117/0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne active:translate-y-0 motion-reduce:transition-none;
+}
+
+/* The second button: a hairline outline on the forest. */
+@utility lux-btn-ghost {
+  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-ivory/30 px-6 font-sans text-[0.9375rem] font-medium tracking-[0.01em] text-ivory transition-[background-color,border-color] duration-300 ease-out-strong select-none hover:border-ivory/60 hover:bg-ivory/[0.06] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne motion-reduce:transition-none;
+}
+
+/* A text link with a thin line under it that turns champagne on hover. */
+@utility lux-link {
+  @apply inline-flex items-center gap-2 rounded-sm font-sans text-sm font-medium text-ivory underline decoration-ivory/30 decoration-1 underline-offset-[6px] transition-[text-decoration-color,color] duration-300 hover:text-white hover:decoration-champagne focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne;
+}
+
+/* A panel over the forest: deep green, nearly opaque (easy to read), a hairline edge, no heavy glass. */
+@utility lux-panel {
+  @apply rounded-2xl border border-ivory/[0.09] bg-pine-950/[0.86] shadow-[0_40px_80px_-40px_rgb(0_0_0/0.8)] backdrop-blur-[6px];
+}
+
+/* The focus outline of the landing page: a champagne line, only for the keyboard. */
+@utility lux-focus {
+  @apply rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne;
+}
+
+/* A quiet round button of the landing page (the journey controls): a hairline edge, no fill. */
+@utility lux-icon-btn {
+  @apply grid size-9 shrink-0 place-items-center rounded-full text-ivory/80 transition-[background-color,color] duration-200 hover:bg-ivory/[0.08] hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne;
+}
+
+/* A small label: a white pill with a thin warm border and deep forest text. */
 @utility toon-tag {
-  @apply rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 font-display text-xs font-semibold text-ink shadow-[0_2px_0_0_var(--color-ink)];
+  @apply rounded-full border border-line bg-white px-2.5 py-0.5 font-sans text-xs font-medium text-forest-900;
 }
 
-/* The old "clay" surface of the career quest, now the same as the world panel. */
+/* The old "clay" surface of the career quest, now the same as the page panel. */
 @utility clay {
-  @apply rounded-[1.75rem] border-[3px] border-ink bg-paper shadow-[0_6px_0_0_var(--color-ink)];
+  @apply rounded-3xl border border-white/70 bg-ivory-50 shadow-[0_30px_60px_-34px_rgb(0_0_0/0.6)];
 }
 
 /* ------------------------------------------------------------------
@@ -268,11 +456,11 @@
   animation: enter-fade 800ms ease var(--delay, 0ms) both;
 }
 
-/* A card that is a link: it rises 2px and its shadow grows on hover.
+/* A card that is a link: it rises 2px, its shadow grows and its edge turns a faint gold on hover.
    Tailwind 4 applies hover styles only on devices with a real mouse, so phones do not
    get a stuck hover after a tap. Keyboard focus inside the card also grows the shadow. */
 @utility card-lift {
-  @apply transition-[translate,box-shadow] duration-200 ease-out-strong focus-within:shadow-[0_6px_0_0_var(--color-ink)] hover:-translate-y-0.5 hover:shadow-[0_6px_0_0_var(--color-ink)] motion-reduce:hover:translate-y-0;
+  @apply transition-[translate,box-shadow,border-color] duration-300 ease-out-strong focus-within:border-gold-500/50 focus-within:shadow-[0_24px_44px_-26px_rgb(16_44_37/0.55)] hover:-translate-y-0.5 hover:border-gold-500/50 hover:shadow-[0_24px_44px_-26px_rgb(16_44_37/0.55)] motion-reduce:transition-none motion-reduce:hover:translate-y-0;
 }
 
 /* The native dialog opens with a fade and a scale from 96% (never from 0) in 200ms.
@@ -327,7 +515,7 @@
   }
 }
 
-/* A slow float for decoration in the world (signboard pins, the sun badge): up 6px and back in 5s.
+/* A slow float for small decoration (the lights of the plain forest): up 6px and back in 5s.
    Set --delay to offset several floats. Less motion asked for: it stays still. */
 @utility float-bob {
   animation: float-bob 5s ease-in-out var(--delay, 0ms) infinite;
@@ -338,8 +526,222 @@
   }
 }
 
-/* The page area of the world: the 3D world shows on the sides and through the gaps,
-   and the page panels float over it. A soft sky fade at the bottom keeps the footer easy to read. */
+/* The glow ring of the current checkpoint (an SVG circle): it scales from its own centre.
+   Less motion asked for: a still ring. */
+@utility path-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: path-pulse 1.8s ease-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* One leaf of the golden apple burst (an SVG shape). Less motion asked for: no burst. */
+@utility path-burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: path-burst 700ms var(--ease-out-strong) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* A tree crown that sways from the bottom of its own box (set the delay and length per tree).
+   Less motion asked for: the tree stands still. */
+@utility path-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: path-sway 6s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A firefly (an SVG dot): it drifts and glows by turns (set --fx, --fy, the delay and the length).
+   Less motion asked for: a still, soft dot. */
+@utility path-firefly {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: path-firefly 4s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* The unlock ripple (an SVG circle): it grows from its centre and fades, three times.
+   Less motion asked for: no ripple. */
+@utility path-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: path-ripple 1.4s var(--ease-out-strong) 3 both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* The page area of the learner pages: the 3D forest shows on the sides and through the gaps,
+   and the page panels float over it. */
 @utility world-page {
   @apply relative isolate pb-16;
+}
+
+/* An expandable section (<details>) that opens and closes with a short height change (320ms), where the
+   browser can animate to "auto" (interpolate-size; other browsers open it at once). Less motion: no change. */
+@utility grove-details {
+  interpolate-size: allow-keywords;
+
+  &::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 320ms var(--ease-out-strong),
+      content-visibility 320ms allow-discrete;
+  }
+
+  &[open]::details-content {
+    block-size: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::details-content {
+      transition: none;
+    }
+  }
+}
+
+/* The small label over a title on a light panel: spaced capitals in gold (gold-700, about 5:1 on ivory). */
+@utility grove-eyebrow {
+  @apply font-sans text-[0.6875rem] font-semibold tracking-[0.2em] text-gold-700 uppercase;
+}
+
+/* A large editorial title (the page titles over the forest): the serif, tight lines, balanced lines. */
+@utility grove-display {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+
+/* The landing page's torch cursor (components/cursor/TorchCursor.jsx) puts this class on <html>
+   while the torch shows on a desktop. The system cursor then hides everywhere, also over links
+   and the 3D forest (!important beats the inline "pointer" of a 3D place). Form fields keep their
+   normal cursor. The class goes away on touch, on a click that leaves the page and when the page closes. */
+@utility torch-cursor-zone {
+  &,
+  & * {
+    cursor: none !important;
+  }
+  & :is(input, textarea, select, [contenteditable]:not([contenteditable="false"])) {
+    cursor: auto !important;
+  }
+}
+
+/* The flicker of the torch flame. It grows from the base of the flame. Less motion asked for: a still flame. */
+@utility torch-flicker {
+  transform-origin: 50% 100%;
+  animation: torch-flicker 2.8s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Staff workspace (Admin, Trainer, Manager): a calm, professional look in the colours of the
+   landing page (since 4.45): a deep forest green sidebar, warm ivory pages, white panels, forest
+   green headings, emerald main buttons and a little champagne gold for selected states.
+   Inter for all text, 1px borders, a very light shadow, and no transitions or animation at all.
+   Trainees keep their own forest world.
+
+   The staff pages and their kit use the zinc (neutral) and emerald (accent) scales. Inside
+   staff-ui those two scales are mapped to the workspace palette, so every staff page, table,
+   form and dialog gets the same colours from this one place (no class changes in the pages).
+   Red, amber and sky stay as they are, so warnings and destructive actions stay clear.
+   ------------------------------------------------------------------ */
+
+/* The root of every staff page: the palette mapping, Inter for headings too (the base style
+   gives headings Fredoka) and forest green headings. */
+@utility staff-ui {
+  /* Neutrals: warm ivory surfaces, the light border, a muted grey, green-tinted dark text. */
+  --color-zinc-50: #f7f5ec;
+  --color-zinc-100: #efede3;
+  --color-zinc-200: #e6e5dc;
+  --color-zinc-300: #d3d2c6;
+  --color-zinc-400: #777d76;
+  /* Secondary text: a darker muted grey, so small text keeps about 5:1 on white and ivory. */
+  --color-zinc-500: #626862;
+  --color-zinc-600: #4d554f;
+  --color-zinc-700: #36433c;
+  --color-zinc-800: #24312b;
+  --color-zinc-900: #173d32;
+  --color-zinc-950: #102c25;
+  /* The accent: soft sage tints, emerald for actions, deep forest green for hover and strong text. */
+  --color-emerald-50: #eef4ef;
+  --color-emerald-100: #dce8dd;
+  --color-emerald-200: #c5d8c9;
+  --color-emerald-300: #9ebfa9;
+  --color-emerald-400: #6f9d83;
+  --color-emerald-500: #4a8466;
+  --color-emerald-600: #33765a;
+  --color-emerald-700: #286b50;
+  --color-emerald-800: #173d32;
+  --color-emerald-900: #102c25;
+  @apply bg-zinc-50 font-sans text-zinc-800;
+  & :where(h1, h2, h3, h4) {
+    font-family: var(--font-sans);
+    color: var(--color-zinc-900);
+    letter-spacing: normal;
+  }
+}
+
+/* A white section with a thin warm border and a very light shadow. */
+@utility staff-panel {
+  @apply rounded-lg border border-zinc-200 bg-white shadow-[0_1px_2px_rgb(16_44_37/0.05)];
+}
+
+/* The shared button shape: no transition, a clear keyboard outline. */
+@utility sbtn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md border px-3.5 py-2 text-sm font-medium whitespace-nowrap select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:pointer-events-none disabled:opacity-50;
+}
+
+/* The main action of a page or a form: white on emerald (about 6:1), deep forest green on hover. */
+@utility sbtn-primary {
+  @apply border-emerald-700 bg-emerald-700 text-white hover:border-emerald-800 hover:bg-emerald-800;
+}
+
+/* A second action: white with a green border and green text. */
+@utility sbtn-secondary {
+  @apply border-emerald-700/40 bg-white text-emerald-700 hover:border-emerald-700 hover:bg-emerald-50;
+}
+
+/* A quiet action (in tables and toolbars). */
+@utility sbtn-ghost {
+  @apply border-transparent bg-transparent text-zinc-700 hover:bg-zinc-100;
+}
+
+/* A destructive action before the confirmation. */
+@utility sbtn-danger {
+  @apply border-red-300 bg-white text-red-700 hover:bg-red-50;
+}
+
+/* The confirm button of a destructive dialog. */
+@utility sbtn-danger-solid {
+  @apply border-red-700 bg-red-700 text-white hover:bg-red-800;
+}
+
+/* Inputs, text areas and selects. text-base below 640px stops iOS from zooming on focus. */
+@utility sfield {
+  @apply block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-700 focus:outline-2 focus:outline-emerald-700/25 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500 aria-invalid:border-red-600 aria-invalid:focus:outline-red-600/25 sm:text-sm;
 }

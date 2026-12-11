@@ -22,18 +22,18 @@ export default function CertificateItem({ certificate }) {
   // true when the certificate is no longer valid. Used for the grey icon and the "Expired" text.
   const isExpired = certificate.status === CERTIFICATE_STATUS.EXPIRED;
 
-  // An <article> styled as a framed award: a cartoon card (the frame) with a small gap,
-  // and a dashed wood line inside it (the mount of the certificate).
+  // An <article> styled as a framed award: a white card (the frame) with a small gap,
+  // and a thin gold line inside it (the mount of the certificate).
   return (
     <article className="card p-1.5">
       {/* The inside of the frame: the medal on the left and the text on the right. */}
-      <div className="flex items-start gap-3 rounded-2xl border-2 border-dashed border-wood-500/60 p-3 sm:p-3.5">
+      <div className="flex items-start gap-3 rounded-xl border border-gold-500/40 p-3 sm:p-3.5">
         {/* The medal. cn() picks grey parchment for an expired certificate and sunny gold otherwise. */}
-        {/* rounded-full, the ink outline and the ink base make it look like a round medal. */}
+        {/* rounded-full makes it a round medal. */}
         <span
           className={cn(
-            'grid size-11 shrink-0 place-items-center rounded-full border-2 border-ink shadow-[0_2px_0_0_var(--color-ink)]',
-            isExpired ? 'bg-slate-200 text-slate-500' : 'bg-sun-300 text-ink',
+            'grid size-11 shrink-0 place-items-center rounded-full',
+            isExpired ? 'bg-slate-200 text-slate-500' : 'bg-gold-500 text-forest-950',
           )}
         >
           {/* aria-hidden: the icon is only decoration, so screen readers skip it. */}

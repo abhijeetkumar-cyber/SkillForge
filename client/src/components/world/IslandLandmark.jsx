@@ -32,7 +32,7 @@ function House({ roof = WORLD_COLORS.roof, scale = 1 }) {
       {/* The window glows a little, like a lamp inside. */}
       <mesh position={[0.45, 0.78, 0.66]}>
         <boxGeometry args={[0.3, 0.3, 0.04]} />
-        <meshBasicMaterial color="#ffe7a3" />
+        <meshBasicMaterial color="#f3dc9a" />
       </mesh>
       <mesh position={[0.42, 1.85, -0.2]}>
         <boxGeometry args={[0.22, 0.6, 0.22]} />
@@ -122,7 +122,7 @@ function Arch() {
 }
 
 // The colours of the books in the tower.
-const BOOK_COLORS = ['#ef4f6c', '#5cc4f0', '#ffb84d', '#8fdc5a', '#b48cff', '#ff8a3d'];
+const BOOK_COLORS = ['#286b50', '#c6a15b', '#173d32', '#e5d4a8', '#6fa47a', '#8a6a2c'];
 
 /** A tower of big books, each turned a little, with an open book on top. */
 function BookTower() {
@@ -197,8 +197,8 @@ export default function IslandLandmark({ type, position, radius, animate }) {
   return (
     <group position={position} rotation={[0, turn, 0]}>
       {type === 'house' && <House />}
-      {type === 'house2' && <House roof="#5cc4f0" scale={0.85} />}
-      {type === 'house3' && <House roof="#ffb84d" scale={0.75} />}
+      {type === 'house2' && <House roof="#286b50" scale={0.85} />}
+      {type === 'house3' && <House roof="#8a6a2c" scale={0.75} />}
       {type === 'windmill' && <Windmill animate={animate} />}
       {type === 'signpost' && <Signpost />}
       {type === 'arch' && <Arch />}

@@ -7,7 +7,7 @@ SkillForge has no public sign-up. An admin (HR or Learning and Development) invi
 
 In Phase 1 there is no backend. The pages call `login()`, `getInvite()` and `acceptInvite()` in `client/src/services/authService.js`. These functions wait 800 milliseconds, read and change the mock data in `client/src/data/`, and return a Promise. Their inputs, outputs and errors match the planned endpoints in [Planned API](#planned-api).
 
-After a login, `AuthProvider` keeps the session: the token stays in `localStorage` and the app checks it with `getCurrentUser()` after a reload. The `RequireAuth` layout route protects pages that need a login. See [Learning Resources](learning-resources.md#the-login-session). Step 7 adds the role portals. The admin page that creates invites comes in Step 12.
+After a login, `AuthProvider` keeps the session: the token stays in `localStorage` and the app checks it with `getCurrentUser()` after a reload. The `RequireAuth` layout route protects pages that need a login. See [Learning Resources](learning-resources.md#the-login-session). Step 7 adds the role portals. `inviteService` already has the admin invite API (`listInvites()`, `createInvite()`, `revokeInvite()`). The admin page that uses it comes in Part 2 of the role work. See [Roles, Teams and Course Assignments](roles-and-assignments.md).
 
 ## Trigger
 
@@ -20,12 +20,12 @@ After a login, `AuthProvider` keeps the session: the token stays in `localStorag
 
 | Role | Value | Who | Portal (Step 7 onward) |
 |------|-------|-----|------------------------|
-| Employee | `employee` | Every person in the company | My training, course player, quizzes, certificates |
-| Manager | `manager` | A person who leads a team | Team progress, assign training to the team |
-| Trainer | `trainer` | A subject expert who builds courses | Course builder, learner progress, grading |
-| Admin | `admin` | HR or Learning and Development | Users and invites, departments, mandatory training, compliance reports |
+| Trainee | `employee` | Every person in the company who takes training | The courses assigned to them, course player, quizzes, certificates |
+| Manager | `manager` | A person who leads a team | Team progress, choose a trainer for each trainee, assign courses to the team |
+| Trainer | `trainer` | A subject expert who teaches | Their trainees' progress, assign courses to their trainees |
+| Admin | `admin` | HR or Learning and Development | Invites, every user and their progress, compliance reports |
 
-`client/src/constants/roles.js` holds the values in `ROLES` and the display text in `ROLE_LABELS`. Code compares against `ROLES.MANAGER`, not the text `'manager'`.
+`client/src/constants/roles.js` holds the values in `ROLES` and the display text in `ROLE_LABELS`. Code compares against `ROLES.MANAGER`, not the text `'manager'`. The value `employee` shows as **Trainee**. The value does not change, so saved data and tokens keep working. The rules of each role are in [Roles, Teams and Course Assignments](roles-and-assignments.md).
 
 ## Files
 
@@ -70,7 +70,7 @@ After a login, `AuthProvider` keeps the session: the token stays in `localStorag
    - Unknown token: "This invite link does not work".
    - Expired: "This invite has expired".
    - Already accepted: "This invite was already used".
-4. When the invite is valid, the page shows "Welcome, *first name*", the `InviteDetails` card and the password form. The user cannot change the details. An admin changes them in user management (Step 12).
+4. When the invite is valid, the page shows "Welcome, *first name*", the `InviteDetails` card and the password form. The user cannot change the details. The admin sets them in the invite.
 5. The user types a password, types it again, and ticks the policy checkbox. `handleSubmit` runs `zodResolver(acceptInviteSchema)`.
 6. The form sends only `{ token, password }` to `acceptInvite()`. The `confirmPassword` and `acceptTerms` fields exist only in the browser.
 7. `acceptInvite()` checks the invite again and checks the password length. It adds the user to the mock list with the values from the invite and the status `active`. It marks the invite `accepted`.
@@ -81,7 +81,7 @@ After a login, `AuthProvider` keeps the session: the token stays in `localStorag
 
 The effect sets `ignore = true` in its cleanup function. A request that finishes after the token changed, or after React StrictMode ran the effect a second time in development, then does not replace the newer result. The page stores the token with each result, so `isLoading` is true whenever the stored result belongs to another token. Step 5 replaces this pattern with TanStack Query.
 
-The mock data is a JavaScript array in memory. A page reload resets it: accepted invites become `pending` again, and new users are removed.
+The users and invites tables are saved in `localStorage` (`skillforge.mockdb.users.v2` and `invites.v2`). An accepted invite and the new user stay after a page reload, and an invite link that the admin copied works in a new tab. See [Saved Tables](roles-and-assignments.md#saved-tables).
 
 ## Validation Rules
 
@@ -127,7 +127,8 @@ An `ApiError` has the fields of the planned JSON error body, plus the HTTP statu
 | `status` | `active` or `deactivated` | `active` |
 | `departmentId` | string | `dep_engineering` |
 | `jobTitle` | string | Software Engineer |
-| `managerId` | string or `null` | `usr_manager_01` |
+| `managerId` | string or `null` | `usr_manager_01`. Every trainee has one |
+| `trainerId` | string or `null` | `usr_trainer_01`. Only trainees have one. The manager sets it |
 | `avatarUrl` | string or `null` | `null` |
 | `createdAt` | ISO 8601 string | `2026-03-01T08:15:00.000Z` |
 
@@ -153,7 +154,7 @@ The stored invite also has `id`, `token`, `departmentId`, `managerId`, `invitedB
 
 | Role | Email | Name, job title |
 |------|-------|-----------------|
-| Employee | `employee@skillforge.dev` | Rahul Mehta, Software Engineer |
+| Trainee | `employee@skillforge.dev` | Rahul Mehta, Software Engineer |
 | Manager | `manager@skillforge.dev` | Vikram Shah, Engineering Manager |
 | Trainer | `trainer@skillforge.dev` | Asha Verma, Senior Full Stack Engineer |
 | Admin | `admin@skillforge.dev` | Priya Nair, Learning and Development Lead |
@@ -162,7 +163,7 @@ The stored invite also has `id`, `token`, `departmentId`, `managerId`, `invitedB
 
 | Link | Result |
 |------|--------|
-| `/invite/welcome-neha` | Valid until 2030. Neha Kapoor, Account Executive, Sales |
+| `/invite/welcome-neha` | Valid until 2030. Neha Kapoor, Account Executive, Sales. Manager: Anita Desai |
 | `/invite/expired-demo` | Expired on 2026-06-30. Shows the expired error |
 
 ## Flow
@@ -174,7 +175,7 @@ The stored invite also has `id`, `token`, `departmentId`, `managerId`, `invitedB
 
 ```mermaid
 flowchart TD
-  A["Admin invites an employee<br/>(Step 12)"] --> B["Employee opens /invite/token"]
+  A["Admin invites a trainee<br/>(createInvite)"] --> B["Trainee opens /invite/token"]
   B --> C["getInvite(token)<br/>spinner while it waits"]
   C --> D{"Invite usable?"}
   D -->|"404, 409 or 410"| E["Error title and Alert,<br/>link to log in"]
@@ -301,7 +302,7 @@ On 2026-12-06 a headless Chrome test checked the home, login and invite pages on
 
 - Change the body of `login()`, `getInvite()` and `acceptInvite()` to `fetch` calls. Keep the names, inputs and outputs. When the response is not `ok`, read the JSON error body and throw `new ApiError({ status: response.status, ...body.error })`. The pages and forms then need no change.
 - The Express API stores invites in an `Invite` table with a random token, or a hash of the token, and an expiry date. It sends the invite email. It validates the password with the same kind of zod schema, hashes it with bcrypt and returns a signed JWT as `token`.
-- The session is kept by `AuthProvider` with the token in `localStorage`. In Phase 2 the API sets the token in an httpOnly cookie instead, and `GET /api/auth/me` returns the user. Step 7 sends each role to its own portal. Step 12 adds the admin page that creates invites.
+- The session is kept by `AuthProvider` with the token in `localStorage`. In Phase 2 the API sets the token in an httpOnly cookie instead, and `GET /api/auth/me` returns the user. Step 7 sends each role to its own portal. `createInvite()` becomes `POST /api/invites`, and the API sends the invite email.
 
 ## Key Decisions
 

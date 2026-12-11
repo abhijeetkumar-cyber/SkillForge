@@ -541,6 +541,498 @@ The first import test failed because the test script ran from a scratch folder, 
 
 **Not built (no data or feature exists yet).** PDF viewer, notes, calendar, notifications, admin dashboard and settings. These are later Phase 1 steps. The PDFs and `code-explained.md` are not rebuilt yet.
 
+### 4.32 (2026-12-09): Roles, Teams and Course Assignments, Part 1 (Data and Services)
+
+**Prompt.** A four-part plan for the roles. Admin, manager, trainer and trainee each get fixed rules. Show "Trainee" in place of "Employee", but keep the stored role values. Every rule lives in the services: `403 FORBIDDEN` for a forbidden action, `404` for a person the viewer may not see. Part 1 is data and services. Part 2 is a simple portal for admin, manager and trainer. Part 3 is the trainee side. Part 4 is animation and UI quality. After each part: build, a clean console, checks at 360 pixels and desktop, docs, this log, then stop for "Next".
+
+**What Claude did (Part 1).**
+
+1. Roles: `ROLE_LABELS` shows `employee` as **Trainee**. The value does not change.
+2. Data:
+   - Users have `trainerId`. Two new users make a second team: manager Anita Desai and trainer Rohan Gupta. Every trainee has a manager. Karan has no trainer, to show the "choose a trainer" step.
+   - Enrollments: `dueAt` is now `dueDate`. Each row has `assignedById` and `assignedAt`. The API shape sends `assignedBy { id, name, role }`. The self-enrolled rows are now assigned by the person's trainer or manager. The new source value is `trainer`.
+   - Users, invites, enrollments and certificates are saved in `localStorage` (`mockDb`, `*.v2` tables). An invite link that opens in a new tab must find the invite.
+3. Services:
+   - New `accessRules.js` holds the rules that every service calls.
+   - New `inviteService` (`listInvites`, `createInvite`, `revokeInvite`) is for the admin only.
+   - New `userService` has `listTrainers`, `listManagers` and `assignTrainer` (the trainee's manager only).
+   - New `enrollmentService` has `listAssignableCourses` and `assignCourse` (the trainee's manager or trainer; `409 ALREADY_ASSIGNED` and `409 COURSE_COMPLETED`).
+   - `listPeople` serves admin, manager and trainer, and adds the manager, the trainer, the status and the permissions to each row.
+   - New zod schemas `inviteSchemas.js` and `enrollmentSchemas.js` are for the Part 2 forms. The services check them again.
+4. No self-enrollment:
+   - A course that is not assigned is **Browse only**, with the text "Ask your trainer or manager to assign this course".
+   - On the career quest, a trainee gets `403` from `startTrack` and `completeCourse`. The page hides those buttons and shows the same text.
+5. A completed course is locked: `openActivity` and `completeActivity` answer `403 COURSE_COMPLETED`. When a learner finishes the last activity, the course gets its certificate. The demo reset exists only in development builds.
+6. Small page changes: `dueDate` in the dashboard and the profile, the "Browse only" labels, the locked stops of a completed course, and the reset button only in development. The portal pages come in Part 2.
+7. Tested with a clean Vite dev server and headless Chrome: 102 of 102 checks passed. `npm run build` passes, and the reset button text is not in `dist/`.
+
+**Tools.** Bash, Read, Write, Edit, Agent (updated the three guides), headless Chrome (DevTools protocol).
+
+**Follow-up prompt: "fix everything and make the server running".**
+
+- **Console warning.** "THREE.Clock: This module has been deprecated" came from `@react-three/fiber` 9.8.2, the newest stable version. The new `components/world/threeConsole.js` drops only that message, through the official three.js hook `setConsoleFunction()`. Both canvases import it. No package changed.
+- **Trainer screens.** A trainer sees **My trainees** in the navbar and as the `/people` heading. The profile page has a "Back to my trainees" link for a trainer.
+- **Profile header.** It shows the trainee's **Trainer**.
+- **Old comment.** One comment that still talked about self-chosen courses is fixed.
+- **Tests.** The Part 1 test ran again with 102 of 102 checks and 0 warnings. A check of the trainer screens passed 10 of 10.
+- **Dev server.** It runs at `http://localhost:5173`.
+- **PDFs.** All were rebuilt: the documentation (417 pages, 0 broken links), the walkthrough (32 pages), the summary (21 pages) and code explained (140 pages). The guide agent updated the three guides for Part 1. The authentication and walkthrough diagrams were rendered again.
+
+### 4.33 (2026-12-09): Roles, Teams and Course Assignments, Part 2 (The Portal)
+
+**Prompt.** "next": start Part 2 of the role plan. A simple portal with few pages and one main list per page, with the actions on the rows. One shared layout for logged-in users: a small sidebar that becomes a drawer on phones, in the cartoon look. A `RequireRole` guard next to `RequireAuth`. Each role lands on its own home page. Admin pages: Overview, People (filters), Invites (form and list with Copy link and Revoke). Manager: My team (trainer picker, Assign course). Trainer: My trainees (Assign course). One reusable assign course dialog. Loading, empty and error states, toasts, and fresh lists after each change.
+
+**What Claude did (Part 2).**
+
+1. Layout: the new `AppLayout` holds every logged-in page. `AppSidebar` is a sidebar from 1024 pixels and a header with a drawer below that. The drawer closes with Escape and on a new page, and the page under it cannot get focus. `PublicLayout` now holds only the home page, the 404 page and the UI kit.
+2. Guards: the new `RequireRole` shows a 403 panel to the other roles. The services still check every rule. `/people` goes to the people list of the role.
+3. Home pages: the login sends each role to its home page (`ROLE_HOME` in the new `constants/portal.js`): trainee `/dashboard`, manager `/team`, trainer `/trainees`, admin `/admin`. The home page, the 404 page, the navbar and the profile back link use the new constants.
+4. Services: `listPeople(filters)` takes the role, department and search filters. The new `getAdminOverview()` gives the company numbers (admin only).
+5. Pages: `AdminOverviewPage`, `AdminPeoplePage`, `AdminInvitesPage`, `TeamPage` and `TraineesPage`. `PeoplePage` is removed.
+6. Shared parts in `components/portal/`:
+   - `AssignCourseModal`: search, a radio card per course, the reason for each course that cannot be picked, an optional due date;
+   - `TraineeRoster` and `PortalPersonCard`: the lists of the manager and the trainer;
+   - `TrainerSelect`: saves the trainer at once;
+   - `InviteForm` and `InviteList`;
+   - `LoadError`, `PeopleListRedirect`.
+7. No new packages. The search waits 300 ms after the last key with a timer.
+8. Tested with a clean Vite dev server and headless Chrome: 81 of 81 checks passed at 1440 and 360 pixels, with no console errors and no horizontal scroll. `npm run build` passes. The test shows the full chain: the manager chooses Karan's trainer, the trainer sees Karan and assigns a course, and Karan's dashboard lists it.
+
+**Tools.** Bash, Read, Write, Edit, Agent (updated the four guides), headless Chrome (DevTools protocol), doc-superpowers diagram render.
+
+**Docs.** Updated `roles-and-assignments.md` (new Portal Pages section), `app-shell.md` (route table, layouts, diagram), `profile-and-training-progress.md`, `codebase-guide.md`, `CLAUDE.md` and the four guides. All PDFs were rebuilt: the documentation (447 pages, 0 broken links), the walkthrough (37 pages), the summary (21 pages), the script (9 pages) and code explained (151 pages). Most guide screenshots are from before the portal; the guides say so under each one. New screenshots come with Part 4.
+
+### 4.34 (2026-12-09): New Plan, Part 1: The Course Ladder for Trainees
+
+**Prompt.** A new three-part plan that changes the role and portal plan. Part 1: replace the checkpoint path on the trainee's course views with a vertical 3D course ladder. One rung per assigned course, in the order the service sends (due date, then assigned date). The snake sits on the current rung, climbs when the service saves a completion and slides down when the saved position goes lower. Completed rungs are locked and open a "Completed on" card. Upper rungs are locked until the trainee reaches them (`403 COURSE_LOCKED` in the service). A rung opens the course map: units, then activities, then the activity dialog. A 2D ladder for reduce motion and no WebGL. Part 2: a plain, static interface for admin and manager. Part 3: check everything.
+
+**What Claude did (Part 1).**
+
+1. Services: the new `courseLadder.js` holds the ladder order (completed first, then due date, then assigned date), `buildLadder()` and `requireLadderReached()`. The new `getMyCourseLadder()` sends the rungs and the position. `getCourseDetails()`, `getCourseLearning()`, `openActivity()` and `completeActivity()` answer `403 COURSE_LOCKED` for a trainee's course above the current rung. The catalogue uses the same order.
+2. Components: the new `components/ladder/` folder:
+   - `CourseLadder`: 3D or 2D, the scroll stage, the HTML labels and the "seen" position;
+   - `LadderScene`: lazy 3D, with an orthographic camera tied to the scroll position, the reused `SnakeCharacter` and toon materials, and GSAP climb and slide timelines;
+   - `Ladder2D`, `LadderRungLabel`, `TraineeLadderPanel` and `ladderLayout`.
+3. Pages:
+   - the trainee dashboard shows **My tasks** and `/courses` shows **My course ladder**; other roles keep the pathway;
+   - `CourseDetailsPage` is now the course map: units first, then activities, then the dialog. A completed course shows only the locked **Completed on** card, and a locked course shows the reason;
+   - the **Start the course** and **Continue** buttons that opened an activity are removed. `ChapterLocation` says "Unit".
+4. No new packages.
+5. Tests:
+   - 35 of 35 checks passed on a clean dev server and headless Chrome, at 1440 and 360 pixels, in 3D, with reduce motion and without WebGL;
+   - a production preview had a clean console on 10 page checks;
+   - `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol), react-three-fiber and gsap-core skills (from earlier steps).
+
+### 4.35 (2026-12-09): The Cinematic 3D Forest Homepage
+
+**Prompt.** Change the homepage `/` into a cinematic 3D cartoon forest journey. It is a story, not a game: no play buttons, scores or player controls. A green snake goes through a dark forest. Six places light up when the snake gets to them: Learning Dashboard, Course Management (the snake eats an apple and grows), Learning Resources (a library), Employee Management (a village), Achievements (a golden tree) and Administration (a control tower). A cinematic intro (dark forest, fog, fireflies, logo, the snake, the tagline "Every skill begins with a journey."), a reveal sequence for each place with GSAP timelines, a scroll story, a guided journey with pause, skip, a remembered intro, clickable places, links to the real pages, a fallback for weak devices and the same data, login and routes. The prompt named Theatre.js "where useful".
+
+**What Claude did.**
+
+1. A storyboard: the new [Forest Homepage](workflows/forest-homepage.md) workflow document (layout, snake, camera shots, lighting, intro and story timeline, controls, panel links, fallbacks, performance and accessibility).
+2. The new `components/forest/` folder:
+   - `ForestJourney`: one sticky stage with the lazy 3D canvas, one GSAP timeline that the scroll drives (ScrollTrigger, `scrub`), a settle on each place with a mouse or touchpad, the control bar (places, guided journey with pause, skip, sound), jumps behind a short night cover, and the plain page for reduce motion and no WebGL;
+   - the lazy `ForestScene`: `ForestEnvironment` (instanced trees, bushes, rocks, grass, flowers and mushrooms with a wind shader, a stream, a bridge, a waterfall, the moon, stars, clouds, light shafts and fog), `SnakePath` (the glowing trail, the lamps, the apple and the snake), `CameraController` (four blended shots), `DynamicLighting` (moon, two pooled place lights, the snake lantern, fog colour), `FireflySystem`, `FeatureLocation`, `FeatureSetPieces` and `FeatureReveal`;
+   - `CinematicIntro` (a GSAP timeline for the scene and the title), `FloatingFeaturePanel` with `FeaturePreview`, `JourneyControls`, `SceneTransition`, `ForestFallback` and `PlatformOverview`;
+   - `forestStory` (places, path, story times, the panel link of each role), `forestState`, `forestTimeline`, `forestPath`, `forestLayout`, `forestMaterials`, `forestAudio` (an optional forest sound made with Web Audio, off by default) and `forestPreferences` (intro seen and sound, saved in the mock database).
+3. `SnakeCharacter` got a head turn (`look`) and a ground-fixed slither. `WorldProvider` starts on the `forest` station on `/`, so the sky world does not load on the homepage. New night, moss, mist and glow tokens and the `forest-panel` utility in `index.css`. `hasWebGL()` moved to `lib/webgl.js`.
+4. Theatre.js is not used: `CLAUDE.md` does not permit it, and GSAP timelines do the same work. No new packages (ScrollTrigger is part of `gsap`).
+5. Tests:
+   - 46 of 46 checks passed on a dev server and headless Chrome (software WebGL), at 1440 and 360 pixels, in 3D, with reduce motion and without WebGL. The checks cover the intro (pause, play, skip, remembered), the reveal order, the apple, scrolling back, a click on a 3D place, jumps, the guided journey and its pause, sound, skip, the panel links of each role and the console;
+   - screenshots of each place on a desktop and a phone;
+   - a production preview had a clean console at 1440 and 360 pixels and with reduce motion;
+   - `npm run build` passes, and three.js is not in the main file.
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol), react-three-fiber, gsap-scrolltrigger, gsap-timeline and gsap-react skills.
+
+### 4.36 (2026-12-09): Premium Redesign, Part 1: The Dark Design System
+
+**Prompt.** Change the whole site from the cartoon look to a premium, cinematic, dark look: dark fantasy with futuristic technology, glass panels, neon accents and a fixed palette (obsidian `#080B12`, midnight navy `#101827`, deep forest `#102D27`, emerald `#00D6A0`, electric cyan `#00D9FF`, neon violet `#865DFF`, soft white `#F3F6FA`, muted silver `#9AA6B5`). On the homepage only: a glowing apple as the cursor, and a snake that follows it and reveals the platform features. The cursor goes back to normal when the visitor enters the app. The app keeps every feature and uses the normal cursor.
+
+**Answers to Claude's questions.** Fonts: add Inter and Space Grotesk (two font packages; Fredoka is removed). Homepage: free exploration (the snake follows the apple; a tap or the place buttons set its target on touch screens and keyboards), in place of the scroll story.
+
+**Plan.** Part 1: the design system and the app shell. Part 2: the homepage (premium forest, the apple cursor, the snake that follows it, eight places, the cursor hand-back). Part 3: the 3D scenes inside the app (ladder, pathway), a check of every route, and the removal of the unused cartoon world files.
+
+**What Claude did (Part 1).**
+
+1. Packages: added `@fontsource-variable/inter` and `@fontsource-variable/space-grotesk`, removed `@fontsource-variable/fredoka`.
+2. `index.css`:
+   - the new palette tokens, `line` (the thin edge), and the `soft`, `panel` and `glow` shadows;
+   - every colour scale turned around for a dark page (50 to 300 dark tints, 400 to 600 neon, 700 to 950 light text), so the class pairs in the pages still work. The old names stay (`ink`, `paper`, `grass`, `sun`, `wood` ...) with new values;
+   - new `btn` colours, `field`, `card`, `toon-panel` (glass with a background blur), `toon-sign` (the title block), `toon-tag`, `card-lift` (emerald edge and glow), `progress-sheen` and `color-scheme: dark`.
+3. A script changed the cartoon classes in 47 files: 98 ink outlines to `border-line`, 94 thick borders to thin ones, 34 hard ink shadows to `shadow-soft` or `shadow-glow`, and the big radii. Claude then fixed by hand the places that the turned-around scales did not cover: text on bright neon fills, light text on the old dark wood, and tilted stickers.
+4. Components:
+   - new `Logo` (an emerald and cyan diamond mark);
+   - `WorldSignboard` (a glass title block with a light line, no posts or nails);
+   - `StatSticker` and `DemoAccounts` with neon tints;
+   - `Footer` (a dark band);
+   - `AuthLayout` (a glass panel with the selling points);
+   - the active links of `Navbar` and `AppSidebar` (an emerald tint and a light bar);
+   - `ProgressBar` (thin, an emerald to cyan gradient, a glow and one light sweep).
+5. `WorldBackdrop`: the 3D cartoon islands are replaced by an ambient background. It has three soft neon lights made with gradients (no blur filter), a faint grid and a vignette. The lights move to new places for each page (transform only) and stand still with reduce motion.
+6. Page labels without cartoon place names ("Your cottage", "Lost island", "The library tower" ...).
+7. Docs: [Design System](architecture/design-system.md) rewritten with its diagram, and `CLAUDE.md` (stack, tree, the look convention).
+8. Tests:
+   - screenshots of 16 pages (login, 404, UI kit, the trainee, manager, trainer and admin pages) at 1440 and 360 pixels: clean console on every page and no sideways scroll;
+   - the homepage still works with the new tokens;
+   - `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, AskUserQuestion, headless Chrome (DevTools protocol), the doc-superpowers diagram renderer.
+
+### 4.37 (2026-12-09): The Forest Look Restored, and the Audit for a Craft Upgrade
+
+**Prompt.** The redesign of 4.36 looked like a generic AI product. Restore the original animated forest world (the paper and ink cartoon look, the 3D islands, the snake, the winding path), then improve its craftsmanship: better 3D graphics, a more detailed snake and forest, the apple cursor on the homepage only, a more detailed course pathway, and better UI and UX in every component. Keep all routes, data and logins. Audit before editing.
+
+**Audit: what made 4.36 look generic.**
+
+1. A dark obsidian palette with turned-around colour scales, in place of the sky, paper and ink of the world.
+2. Glass panels with a background blur on every surface.
+3. Neon emerald, cyan and violet glows, and a gradient logo.
+4. A technical font (Space Grotesk) with wide, uppercase small labels.
+5. Thin hairline edges and soft shadows, in place of the ink outlines and the solid "toy block" base shadows.
+6. A flat CSS gradient background, in place of the 3D islands behind every page.
+7. The world details removed: the wooden signboard posts and nails, the grass footer, the pinned notes and the place names.
+
+**What Claude did.**
+
+1. Restored the 66 files that 4.36 changed, without losing the work of 4.32 to 4.35:
+   - 28 files came from the Claude Code checkpoint that was taken when the 4.36 prompt arrived (an exact copy);
+   - 35 files were rebuilt by script from Git. The script applied the 4.36 changes to the committed version, matched the lines, and took back the committed line where it matched. Claude checked each line that did not match. The script gave the same result as the checkpoint for every file that has both;
+   - `WorldSignboard`, `StatSticker`, `AuthLayout` and `useWorldStation` came from Git, and `WorldBackdrop` from Git plus its 4.35 forest branch;
+   - `CLAUDE.md` came from the checkpoint, and the design system page and its diagram from Git.
+   A copy of the 4.36 files is kept outside the project.
+2. Packages: `@fontsource-variable/fredoka` is back and `@fontsource-variable/space-grotesk` is removed. `@fontsource-variable/inter` stays: the font list always named Inter first, but the font was not loaded, so most devices showed a system font. Inter now loads, so the text looks the same on every device.
+3. Tests:
+   - 16 pages at 1440 and 360 pixels with a clean console and no sideways scroll;
+   - the homepage checks;
+   - `npm run build` passes.
+
+**Plan for the craft upgrade (same identity, better quality).**
+
+1. Part 1: the shared parts. Paper panels with a fine texture and layered shadows, a wood grain signboard, better buttons, fields, badges, tabs, dialogs, toasts, empty and loading states with small illustrations, the sidebar, the navbar and a richer footer.
+2. Part 2: the homepage. A more detailed forest (tree variety, textures, layered depth, light), a more detailed snake (scales, head, eyes), the apple cursor followed by the snake, feature reveals, and the normal cursor when the visitor leaves.
+3. Part 3: the 3D world in the app. Better islands, the course pathway with bridges, signs and checkpoints, and the ladder. The snake eats and grows only after a saved completion.
+4. Part 4: each page. Course cards, the course map, the video and lesson activities, quizzes, assignments, achievements, profiles, the admin and team lists, the notice board and the "Coming up" list; then a check of every route.
+
+**Not in the project.** The prompt names a PDF viewer, a notes interface, a training calendar and notifications. The app has none of these as features: documents are links, the dashboard has a "Coming up" list and a notice board, and messages are short toasts. Claude did not add them; it improves the parts that exist.
+
+**Tools.** Bash, Read, the Claude Code checkpoint files, Git, headless Chrome (DevTools protocol).
+
+### 4.38 (2026-12-09): Staff Workspaces, Part 1: Data and Services
+
+**Prompt.** Redesign the Admin, Trainer and Manager profiles for efficiency. The trainee keeps the animated forest world. Staff get a plain, professional interface with no animation. The trainer builds courses (modules, lessons, materials, assessments), assigns them and reviews submissions. The manager supervises the team, adds courses and adds PDFs for one trainee. The admin manages users, departments, teams, roles and every course. All data persists, with no dummy data, no duplicate courses and real PDF storage.
+
+**Answers to Claude's questions.**
+
+- Storage: keep the Phase 1 mock services and `localStorage`, and keep the files in the browser's IndexedDB. The service functions have the shape of the planned API.
+- Staff training: remove the forest learning pages for staff. Staff see only management tools.
+
+**What Claude did (Part 1 of 5: data and services).**
+
+1. Saved tables for the courses, the modules and the activities, with the builder fields (status, level, objectives, materials, the new assessment fields). The 12 demo courses are published.
+2. A new activity type: the practical task. Quiz questions can be multiple choice, true/false or short answer.
+3. `fileStorageService`: real file storage in IndexedDB, with type and size checks and access rules.
+4. New services: `courseBuilderService`, `submissionService`, `traineeResourceService`, `supervisionService`, `adminUserService`, `organisationService`, and a shared `validate.js`.
+5. `enrollmentService`: assignment to several trainees at once, with a start date, a due date, a priority and instructions. Only published courses. No duplicates.
+6. The review rule in `activityProgressStore`: handed-in work counts for the order of the course, but the course completes only when all the work passed. Returned work opens again.
+7. Learners see only published courses, plus any course they already have.
+8. Employee IDs for every user; departments are a saved table.
+9. New schemas: `courseBuilderSchemas`, `submissionSchemas`, `traineeResourceSchemas`, `adminSchemas`, and the bulk assignment schema.
+10. The rules are in [Course Management](workflows/course-management.md).
+
+**Change for trainees.** An assignment (also in the demo courses) now waits for the trainer's review before its course completes. The trainee can go on to the next activity at once. The course stays the current rung of the ladder until the trainer passes the work.
+
+**Tests.**
+
+- A headless Chrome test of the full workflow across the four roles: 113 checks pass, with a clean console.
+- The ladder test (35 checks) passes. Its trainer now reviews the handed-in assignment.
+- The 16-page screenshot run passes.
+- `npm run build` passes.
+
+**Next.** Part 2: the plain staff layout (no 3D world, no animation) and the admin pages. Then Part 3 (trainer workspace), Part 4 (manager workspace) and Part 5 (trainee integration and the end-to-end test).
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol).
+
+### 4.39 (2026-12-09): Trainer Course Editing System
+
+**Prompt.** "SkillForge — Complete Trainer Course Editing System". A trainer must create, view, edit, update, manage, publish and assign courses, and the edits must use the real (mock) backend and data. Phase 1: find why trainers cannot edit courses. Phase 2: a **My courses** section with a table, search, filters, sort and the actions View, Edit, Duplicate and Archive, and a course page to look at a course before editing. Phase 3: a two-panel editing workspace for the course details, modules, lessons, learning materials and assessments. Do not delete trainee submissions or learning history. Phase 4: **Save draft**, **Preview** and **Publish updates**. The trainer pages are simple, professional and have no animation.
+
+The prompt was cut off at "3. Publish Updates — make the". Claude read it as "make the draft changes visible to trainees" and asked the learner for the rest.
+
+**What Claude found (Phase 1 audit).**
+
+1. There is no real server. Phase 1 uses mock services that save to the browser (`localStorage` and IndexedDB).
+2. Before 4.38 the courses were fixed seed data with no update function.
+3. 4.38 added `courseBuilderService`, but no page, route or sidebar link used it. This was the cause: the trainer had no way to reach the editor.
+4. The 4.38 service wrote each change into the live course at once, so trainees could see half-done edits. Save draft and Publish need a working copy.
+5. Missing: duplicate, tags, item descriptions and instructions, move to another module, and material edit, replace, reorder, preview, download and video links.
+
+**What Claude did.**
+
+1. **Drafts.** A new saved table, `courseDrafts.v1`: one working copy for each course. All builder changes go to the draft. `publishCourse` copies it to the live tables (same ids, so progress stays). `discardDraft` removes it. Trainees read only the live tables.
+2. **Safe files.** A replaced or removed file is deleted only when no live course and no draft uses it. Duplicates copy their files.
+3. **History stays.** Completed activities and modules with completed work cannot be deleted or published away (409). Each hand-in keeps a `snapshot` of the task, so a changed assessment does not change old work.
+4. **New service functions:** `duplicateCourse`, `publishCourse`, `discardDraft`, `duplicateModule`, `moveActivityToModule`, `updateMaterial` (with file replace), `moveMaterial`; `listManagedCourses` has search, filters and sort.
+5. **Staff layout and kit.** `StaffLayout` (white top bar, sidebar, no 3D world, no animation) and `components/staff/` (buttons, fields, panels, tables, plain dialogs and toasts).
+6. **Trainer pages** (`pages/trainer/`): Overview, My courses, Create course, the course page with Assign course, the two-panel editor, the preview, and My trainees. The trainer's home is now `/trainer`.
+7. **Editor parts** (`components/courseEditor/`): the outline, the course details form with the image, the module editor, the lesson and assessment forms (lesson text, video upload, quiz questions of three kinds, assignment and practical task), the materials editor, the overviews of all materials and all assessments, and the publish dialog. The editor asks before it drops unsaved edits.
+8. The rules are in [Course Management](workflows/course-management.md#drafts-and-publishing).
+
+**Visibility.** The prompt asks for a visibility field "where supported". There is no separate field: the course status (draft, published, archived) controls who sees the course.
+
+**Tests.**
+
+- Service test: 139 checks pass (26 new: drafts, isolation, discard, file replace, snapshots, duplicates, sort and filters), with a clean console.
+- Trainer UI test in headless Chrome: 46 checks pass at 1440 px and 360 px, with no console errors.
+- The ladder test (35 checks) and the 16-page screenshot run pass.
+- `npm run build` passes.
+
+**Next.** The rest of the prompt (after "Publish Updates — make the"). Then the admin pages and the manager workspace in the staff layout, the trainer's review page for submissions, and the trainee side of the new materials and assessments.
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol).
+
+### 4.40 (2026-12-09): Platform Redesign: Audit and Plan
+
+**Prompt.** "SkillForge — Complete Platform Redesign and Functionality Improvement". Two experiences: one plain Management Workspace for Admin, Manager and Trainer (same layout, role-based navigation and actions, no animation), and an animated forest learning experience for trainees that is very easy to use. Admin: users, invitations, all courses, overview. Trainer: dashboard, trainee profiles with six tabs, personalized learning paths, groups, group assignments, the course builder. Manager: dashboard, assign trainers, assign courses, add PDFs and links to a trainee, reports. Trainee: a dashboard with "Continue learning", a top-to-bottom snake path, a clear course page, one lesson layout, video and PDF access, a final quiz and a final assignment, real completion. Steps 1 and 2 of the prompt: audit, then plan.
+
+**Answers to Claude's questions.**
+
+- Final stages: a required **Final assessment** section after the modules (final quiz, then final assignment). No publish without both. Checks inside modules stay. The demo courses get a final quiz and assignment.
+- Learning paths: the personalized path replaces the career quest. `/path` is the trainee's path; the 17 career tracks become templates.
+
+**What Claude did.** The audit and the plan in eight parts: [Platform Redesign Plan](plans/2026-12-09-platform-redesign-plan.md). No code changes.
+
+**Phase 1 limit.** There is no server, so SkillForge cannot send email. An invite makes a real link that works on this computer; the admin sends the link. Phase 2 sends the email.
+
+**Next.** Part 1: one Management Workspace for the three staff roles.
+
+**Tools.** Bash, Read, Write, AskUserQuestion.
+
+### 4.41 (2026-12-10): Platform Redesign, Parts 1 to 8: The Management Workspace and the Trainee Learning Flow
+
+**Prompt.** "Just finish all the parts without asking me." The learner asked Claude to do all eight parts of the [Platform Redesign Plan](plans/2026-12-09-platform-redesign-plan.md) (4.40) with no stop for "Next" and no questions. Claude made the open decisions and recorded them below.
+
+**What Claude did.**
+
+1. **Part 1: one Management Workspace.** Admin, Manager and Trainer share `StaffLayout` at `/workspace`: a white top bar with **My training** and **Log out**, the sidebar of the role (`WORKSPACE_NAV` in `StaffSidebar.jsx`) and breadcrumbs from the route `handle.crumb`. No 3D world and no animation. The addresses are in `constants/workspace.js` (`wsPath`), the query keys in `lib/workspaceKeys.js` (`wsKeys`), and the page filters are in the address (`useUrlFilters`). The old staff addresses (`/trainer...`, `/trainees`, `/team`, `/people`, `/admin...`) redirect to the workspace and keep the search text. The old portal pages and parts were removed.
+2. **Shared pages.** Overview (numbers by role, needs attention, recent hand-ins, deadlines), **Trainees** (search, department, trainer and status filters, sort) and the **Trainee profile** with six tabs (Overview, Courses, Learning path, Resources, Assessments, Activity) in `?tab=`. The actions depend on the role: Assign or Change trainer (with an instruction), Add course, Add resource, Edit learning path.
+3. **Part 2: Admin.** Users (edit, deactivate, delete only without history: 409 `HAS_HISTORY` with the list), Invitations (one or many, resend with a new link, cancel; a trainer for a trainee), Departments, Trainers, Managers and Settings (invite days, falling-behind days). An admin creates, edits and assigns every course.
+4. **Part 3: Groups, learning paths and assignments.** Groups with a form dialog, the group page, the four-step group assignment wizard, the learning path editor of a trainee, the path list and the assignment list.
+5. **Part 4: Manager.** Assign a trainer with an instruction, add a course from the published catalogue, add a resource for a trainee (a PDF saved in IndexedDB, a video link or a link; edit and remove), and **Reports** as tables with filters and a CSV download.
+6. **Parts 5 and 6: Course structure and trainee flow.** Every course ends with a required **Final assessment** section (final quiz, then final assignment). The trainee dashboard has **Continue learning**. `/path` shows the courses from top to bottom with the snake. Every item opens on one lesson page (`/courses/:courseId/learn/:activityId`) with the checks before **Mark complete**. Details: [Trainee Learning](workflows/trainee-learning.md).
+7. **Part 7: Forest polish.** The trainee path uses the forest look. The staff pages keep the plain look.
+8. **One more attempt.** A trainee with no tries left could not go on. Staff now see **Out of attempts** on the **Assessments** tab of the profile and press **Give one more attempt** (`attemptGrantService`, table `attemptGrants.v1`). Each grant adds one try. A second grant while a try is left answers 409 `ATTEMPTS_LEFT`.
+9. **Part 8: Regression.** The test suites, the build and the docs (see **Tests**). The unused `schemas/activitySchemas.js` was removed.
+
+**Decisions.**
+
+- An account with history is only deactivated. An account with no history can be deleted.
+- Staff keep their own training: **My training** opens `/courses`. `/dashboard` and `/path` are for trainees.
+- An admin may assign a trainer and courses to every active trainee, and may create courses.
+- Staff give extra attempts one at a time, so each grant is a record.
+
+**Phase 1 limits.** No email: an invite makes a link that the admin sends. Uploaded files stay in this browser (IndexedDB). A YouTube or Vimeo video loads only after **Play video**.
+
+**Tests.**
+
+- A last full run of the suites from Parts 1 to 7, after the code changes: workspace services 41 of 41, trainee learning path 34 of 34, trainee pages 51 of 51. The trainer editor suite had 1 failure (a duplicate did not open in the editor in time), and the workspace page suite had 3 failures for the old **My training** address. Two suites stopped because the dev server stopped during the run. The test scripts were in a temporary folder that was cleared when the session restarted.
+- A new regression test in headless Chrome (107 checks pass): the admin creates, publishes and assigns a course. A trainee fails a limited final quiz until no tries are left (409 `NO_ATTEMPTS_LEFT`). Another trainer gets 404, a trainee gets 403. The manager gives one more attempt, a second grant gets 409 `ATTEMPTS_LEFT`, and the trainee passes. The **Out of attempts** panel and its button work in the page. **My training** opens `/courses` for each staff role. 42 pages (each role) at 1440 px and 360 px: the right address, a heading, no sideways scroll, no console errors, no 3D canvas on staff pages. A manager and a trainee are refused on admin pages.
+- `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, Agent (parallel forks for the admin pages, the paths and groups pages, and the trainee side), headless Chrome (DevTools protocol).
+
+### 4.42 (2026-12-10): The Apple Cursor of the Landing Page
+
+**Prompt.** "Unique custom cursor — interactive landing page guide". The landing page gets its own cursor: an emerald apple with highlights, depth and a soft trail. It reacts near and over buttons, turns into a clear sign over the main button, and shows short labels ("Explore", "Discover", "View Features", "Enter SkillForge", "Continue") only where they help. The snake follows the apple with a soft delay, but it is not a game. The cursor exists only on the public landing page and only on desktops. It goes away when the visitor enters the app, over forms and on touch screens. Pointer events, no React state on each move, `requestAnimationFrame`, `pointer-events: none`, reduce motion, clean-up and a fallback.
+
+**What Claude did.**
+
+1. **`AppleCursor`** (`components/cursor/`): an SVG apple (22 px) with an emerald body gradient, a light edge, a shine, a stem, a leaf and a drop shadow, over a soft glow. Five looks by data attribute: idle, near (a button within 40 px), hover (the apple grows and tips), near the main button (a thin circle forms) and main button (a glass circle with an arrow). A press squeezes the apple. A spark trail on one canvas: at most 22 sparks, each for 0.35 to 0.6 seconds.
+2. **Labels.** `data-cursor-label` and `data-cursor-cta` on the hero, navbar, panel, finale and overview buttons. A 3D place writes **Discover** to `appleCursorBus`.
+3. **The snake.** `SnakePath` reads the pointer from `appleCursorBus` and finds where it meets the forest floor. The head turns toward it (at most 0.95 radians, eased), and a resting snake moves up to 0.45 units toward it. The mouth opens a little when the apple is near. The follow is weaker at a place, and off in the finale.
+4. **Rules.** Only `HomePage` mounts the cursor, and only when `useFinePointer()` is true. The system cursor hides only after the first mouse move (`apple-cursor-zone` on `<html>`). Form fields keep their cursor. A touch, a click to another page, and closing the page give the normal cursor back. Reduce motion: the apple without the trail and without eased changes. No React state changes on a move; one loop that sleeps when nothing moves.
+5. Docs: the **Apple Cursor** section in [Forest Homepage](workflows/forest-homepage.md), `CLAUDE.md`.
+
+**Problems and fixes.**
+
+- Over the main button the first look had a dark fill, which made the button text muddy, and the apple covered the arrow. The circle is now a light glass, and the small apple sits at the left of the arrow.
+- The event name `blur` is a Tailwind class word (Tailwind adds CSS for it). The cursor uses `visibilitychange` instead.
+
+**Tests.**
+
+- A new headless Chrome test (33 checks pass): see [Forest Homepage, Verification](workflows/forest-homepage.md#verification). Screenshots of the idle, hover and main-button looks were checked at three times the size.
+- The 4.41 regression test passes again (107 checks). `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol).
+
+### 4.43 (2026-12-10): The Premium Cinematic Landing Page
+
+**Prompt.** "SkillForge — Premium Cinematic Landing Page Redesign". The landing page must change from childish and cartoon-like to premium, cinematic and editorial. A deep green palette (`#102B24`, `#0B1512`, `#176B50`, `#285C46`), champagne `#C6A875` used a little, ivory `#F2EFE6` and sage `#A8B2AA`. An editorial serif for headlines and a clean sans for text. A full-screen hero in a fixed order: forest, light, the snake enters, headline, buttons, explore; a skip option and reduce motion. A capabilities showcase that is not a card grid, with real features only. A snake and forest scroll story that is not a game. Eight sections: hero, introduction, capabilities, how the learning journey works, training and course management, learning and assessment, progress and supervision, final call. A minimal navbar. No changes to the dashboards, the backend, authentication or routes. Later prompt: import the skills of `CloudAI-X/threejs-skills` and `discover-dmc/motionstack`, and use them for the redesign.
+
+**What Claude did.**
+
+1. **Skills.** Cloned both repositories into the scratch folder and read the skill files for unsafe instructions (none). Copied 13 three.js skills (`threejs-fundamentals`, `-lighting`, `-materials`, `-shaders`, `-performance`, `-react-three-fiber` and others) and 8 motionstack skills for the locked stack (`modern-web-design`, `motion-framer`, `lightweight-3d-effects`, `web3d-integration-patterns`, `threejs-webgl`, `scroll-reveal-libraries`, `motionstack-gsap-scrolltrigger`, `motionstack-react-three-fiber`) into `.claude/skills/`, with their licences. Two names were already in use, so they have the `motionstack-` prefix. Skills for libraries outside the stack (Rive, Spline, Babylon, PixiJS, Lottie and others) and the Python scripts were not copied.
+2. **Design system.** New `@theme` colours (`pine-950`, `pine-900`, `pine-700`, `pine-600`, `champagne`, `ivory`, `sage`) and the `--font-serif` token. New utilities: `lux`, `lux-display`, `lux-eyebrow`, `lux-btn`, `lux-btn-ghost`, `lux-link`, `lux-panel`, `lux-focus`, `lux-icon-btn`. One new package: `@fontsource-variable/fraunces` (explained before it was added). It loads only with `HomePage`.
+3. **Story data.** `forestStory.js`: three acts and six real capabilities (course builder, resources, learning paths, assessments, supervision and reports, administration), each with a headline, a text, three facts and a link for each role. New story steps: introduction 110, capabilities 130, how it works 130; the story is 1,470 units.
+4. **Page.** `LandingNav` and `LandingFooter` (only on `/`), a new hero with a line-mask headline and **Skip intro**, `StorySections` (introduction with three facts, an editorial capabilities index, five journey steps), editorial place panels with act labels, six new previews, a large serif final call, and an overview with roles, topics and direct links. The control bar, the cover and the drawn forest use the new colours.
+5. **3D art direction** (a parallel agent, with the three.js skills): a new serpent (`ForestSerpent.jsx`: a tube body with a scale shader, a slim head, a jaw, gold eyes and a forked tongue), six sculptures on stone plinths, a dusk sky with a warm haze, champagne light shafts, low mist, ivory dust, a warm key light, a cool fill and code-made reflections, and a champagne golden fruit.
+6. **Fallbacks.** Reduce motion, no WebGL and very weak devices (2 cores or fewer, or 2 GB or less) get the plain page with the same sections.
+7. **Docs.** [Forest Homepage](workflows/forest-homepage.md) (design, page structure, serpent, timeline, links, tests), `CLAUDE.md`.
+
+**Problems and fixes.**
+
+- The navbar wordmark was 32 px to the right of the headline. The navbar and footer had their side padding inside the 1280 px column. The padding is now outside it, as in the hero.
+- At the end of the story, the sticky control bar rode up over the overview. It now leaves when the story ends.
+- In the headless test the navbar glide took 17 seconds. Software rendering drew about 2 frames a second, and the GSAP lag smoothing then moves time only 33 ms a frame. On a real graphics card the glide takes 1.2 seconds. The test waits for the result.
+- The cursor test found the footer **Log in** link, because the landing navbar button is outside its `<nav>`. The test now finds the header button.
+- **Falling behind** wrapped in the supervision preview. The label stays on one line.
+
+**Tests.**
+
+- A new headless Chrome test (`landing-test.mjs`, 55 checks pass): see [Forest Homepage, Verification](workflows/forest-homepage.md#verification). Screenshots were checked at 1440 × 900 and 360 × 740.
+- The apple cursor test passes again (33 checks). The 4.41 regression test passes (107 checks). `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, Agent (one parallel 3D agent), SendMessage, git clone, headless Chrome (DevTools protocol).
+
+### 4.44 (2026-12-10): The Refined Forest Experience
+
+**Prompt.** "SkillForge Landing Page – Refined Forest Experience with a Subtle Snake Character". Keep the forest as the main identity. Make the snake a small side character: it peeks, crosses or shows for a short time only, never follows the camera or the cursor, and never covers text, buttons or features. The page must be an interactive website, not a film: no long intro, no extra camera moves or particles. Make the feature-to-feature transitions the main moment (camera, light, atmosphere, depth, parallax, typography, masks, clip, 3D to interface preview), with an order such as Personalized Learning Paths → Course Builder → Trainer Management → Employee Progress Tracking. Editorial feature sections with real app previews, no card grids. A minimal emerald apple cursor with the labels Explore, Discover, View Features and Enter SkillForge, no trail, only on the landing page and only with a mouse. Use the existing stack only; reduce motion alternatives. Do not change authentication, routes, dashboards, course management, learning paths or backend logic. Then check routes, rendering errors, performance and responsiveness.
+
+**What Claude did.**
+
+1. **Features and order.** `forestStory.js`: the six places are now personalized learning paths, checked learning (act II, learning and assessment), course builder, trainer management (act III, training), employee progress tracking and administration (act IV, supervision). Each place has its own light, air colour (mood) and panel side; the panels alternate right and left. Trainer management is a new place (assign courses, review hand-ins, personal resources and one more attempt) with a new preview. Panel links by role: see [Forest Homepage, Panel Links](workflows/forest-homepage.md#panel-links). Admins and managers open `/workspace/trainers` from trainer management.
+2. **Camera rail.** The camera no longer follows the serpent. It travels on its own rail (`state.travel`), settles in about 1.8 seconds at the start (no long flight), moves the picture away from the panel side, and has a small pointer parallax with a mouse.
+3. **The serpent as a side character.** New `SerpentCameos.jsx`: three short cameos from `CAMEOS` (a peek in the hero, a cross of the path between places 2 and 3, a glimpse between places 4 and 5). Each cameo is a short curve that starts and ends in a clump of dark foliage (one instanced mesh). A cameo plays in the middle of the camera glide, so no panel is on screen. The serpent is not drawn between cameos. The golden fruit, the eat scene, the follow ray and the snake's pointer numbers are removed.
+4. **Atmosphere.** `DynamicLighting`: the fog, background and sky blend toward the air colour of the place on screen. A small lantern follows the travel point.
+5. **Feature transitions.** Each feature has its own 1.6-screen step. On wide screens the panel is pinned. A GSAP timeline tied to the scroll opens the panel (clip-path), lifts the headline out of its mask, brings the lines in, opens the screen preview from the panel side, and closes the panel before the camera leaves. A large outline number drifts slower than the page.
+6. **No film parts.** The opening is about 3 seconds (2 times faster on a return visit). **Skip intro**, **Replay**, **Watch the journey** (the guided tour), the pause button and the forest sounds are removed (`forestAudio.js` is deleted; `forestPreferences` keeps only `introSeen`). The hero has **Explore features**, which goes to the capabilities index. The control bar has the place buttons, the place name and **Skip to the overview**.
+7. **Apple cursor.** No spark trail and no canvas; restrained emerald colours; an ivory circle over the main button; ivory labels on near-black green. The loop stops when nothing moves. `appleCursorBus` only carries the label of a 3D place; the serpent never reads the pointer.
+8. **Docs.** [Forest Homepage](workflows/forest-homepage.md) rewritten (the forest, cameos, camera, mood, feature transitions, cursor, tests), `CLAUDE.md`.
+
+**Problems and fixes.**
+
+- A test screenshot showed the cross cameo under the panel that was closing. The cameo played early in the glide (35 %), and the panel closed late. The cameo now plays in the middle of the glide, and the panel closes while it is still pinned.
+- The panel exits came much too late. The stage timeline was 0.62 long, and ScrollTrigger spreads the whole timeline over the scroll, so every time moved later by 1/0.62. A zero-length `set` at time 1 keeps the timeline exactly 1 long.
+- The large outline number drifted up under the navbar. It now sits by the panel's lower corner and moves less.
+- The headless screenshots showed old panel states. Software rendering draws about 2 frames a second, so a 0.6 second scrub took many seconds. The screenshot script finishes every scroll tween first (it imports the page's own ScrollTrigger copy from its versioned URL).
+- `prettier --write` changed `ForestJourney.jsx` to double quotes (the project has no Prettier config). The file was written again in the project style.
+
+**Tests.**
+
+- `landing-test.mjs` (61 checks pass): the new order, act ids and role links; no **Skip intro**, tour, sound or replay; the opening ends by itself; the hero peek; no cameo at a place; the camera rail; the clip transition. Screenshots at 1440 × 900 and 360 × 740, including the cross and glimpse cameos and a panel half-way in and out.
+- `cursor-test.mjs` (31 checks pass): no trail canvas, no snake-follow hook, no pointer field in the story numbers, and pointer moves do not change the serpent's story.
+- The 4.41 regression test (`regression.mjs`, 107 checks) passes: login, routes and pages of every role, the workspace and the trainee pages.
+- `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol).
+
+### 4.45 (2026-12-10): The Torch Cursor and One Green and Gold Design
+
+**Prompt.** "SkillForge – Torch Cursor and Unified Green & Gold Design System". Keep the landing page and its rules. Replace the apple cursor with a small, premium torch: a dark bronze or antique gold handle, a warm golden flame, a soft controlled glow that lights the area near the cursor a little, no particles, sparks or trails, the same hover labels. Remove the apple and its logic. The torch must not interact with the snake, must show only on the public landing page, never on the dashboards or on touch devices, and must not get in the way of buttons, links, forms, text selection or accessibility. Give the Admin, Trainer and Manager dashboards the landing page palette (deep forest green `#173D32`, dark forest green `#102C25`, emerald `#286B50`, soft sage `#DCE8DD`, warm ivory `#F7F5EC`, champagne gold `#C6A15B`, soft gold `#E5D4A8`, white, muted grey `#777D76`, light border `#E6E5DC`): a deep forest green sidebar with ivory text and gold for the selected link, ivory pages, white panels, forest green headings, emerald main buttons, white second buttons with a green border, gold only for small accents. No 3D, forest, snake, torch, animated backgrounds, parallax, scroll animations or large transitions in the dashboards. Keep every role's functions and the trainee experience. Use shared tokens and components, no new packages.
+
+**What Claude did.**
+
+1. **Torch cursor.** New `components/cursor/TorchCursor.jsx` and `cursorBus.js`; `AppleCursor.jsx`, `appleCursorBus.js` and the `apple-cursor-zone` utility are deleted. The torch is one inline SVG (an antique bronze handle with two gold bands, a bronze cup with a gold rim, a gold flame with a pale core). It leans like a pointer, with the heart of the flame on the pointer. A flame glow and a wide, faint pool of warm light lie round it. The flame flickers a little (CSS `torch-flicker`, scale only, still with reduce motion, paused while hidden). The pointer logic did not change: one rAF loop, no React state, `pointer-events: none`, the normal cursor over form fields, on touch and after a click that leaves the page. The main button sign is a thin gold circle with a small gold disc and a dark arrow, so it shows on light and dark buttons.
+2. **Workspace palette.** New `@theme` tokens: `forest-950`, `forest-900`, `forest-700`, `forest-100`, `ivory-50`, `gold-500`, `gold-200`, `gold-700`, `muted`, `line`. The `staff-ui` utility maps the `zinc` and `emerald` scales to the palette, so every staff page, table, form and dialog changed from one place, with no page edits. Small grey text uses a darker grey than `#777D76`, so it keeps about 5:1 contrast. Red, amber and sky are not mapped.
+3. **Shared parts.** `StaffLayout`: a full-height deep forest green sidebar with the product mark and name, a white top bar over the page, and a forest green phone menu. `StaffSidebar`: ivory links; the open link is emerald with white text, a gold icon and a thin gold bar. `sbtn-secondary`: white with a green border and green text. `staff-panel`: a very light shadow. Gold accents: the open tab line (`StaffTabs`), a short line under each page header (`PageHeader`), the mark of each number card (`StatCard`) and the progress bars (`ProgressMeter`). `staffToast` uses the same colours.
+4. **Small fix.** On the reviews page the line under the filter stopped part-way across the panel (the width limit was on the row, not on the field).
+5. **Docs.** [Management Workspace, Design](workflows/management-workspace.md#11-design), [Forest Homepage, Torch Cursor](workflows/forest-homepage.md#torch-cursor), `CLAUDE.md`.
+
+**Tests.**
+
+- `cursor-test.mjs` (40 checks pass): the torch is drawn (a flickering flame, a cup, a handle) and no apple is left; idle, hover with **Explore**, the main button sign with **Enter SkillForge**; form fields keep the normal cursor; touch; reduce motion (a still flame); Log in gives the normal cursor back; the pages of the admin, trainer, manager and trainee have no torch and no hidden system cursor.
+- The 4.41 regression test (`regression.mjs`, 107 checks: login, routes and pages of every role) and the landing test (`landing-test.mjs`, 61 checks) pass with the new palette and the torch.
+- Screenshots: the admin overview and user management, the trainer courses and reviews, the manager reports, trainees and a trainee profile at 1440 × 900; the manager overview and the open menu at 360 × 740 (no sideways scroll); the trainee dashboard is unchanged (no `staff-ui`).
+- `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol).
+
+### 4.46 (2026-12-10): The Trainee Pages Continue the Landing Page
+
+**Prompt.** "SkillForge – Transform the Trainee Dashboard into an Extension of the Landing Page". Make the trainee experience feel like the next part of the landing page, not a separate dashboard. Use the landing palette (deep forest `#173D32`, dark forest `#102C25`, emerald `#286B50`, soft sage `#DCE8DD`, warm ivory `#F7F5EC`, champagne gold `#C6A15B`, soft gold `#E5D4A8`, white), the editorial type, soft shadows and thin edges; no generic SaaS cards and no heavy glass. The dashboard: the same 3D forest in the hero, a personal welcome, an overview (enrolled, in progress, completed, pending assignments, upcoming assessments, overall progress), a large Continue Learning card (course, module, lesson, progress, last position, time left from real data only) and a recent activity timeline from real data. The learning path: one path from top to bottom; gold for completed, emerald for current, sage for upcoming; clear states (completed, current, upcoming, locked, awaiting assessment); a small serpent near the trees that never follows the trainee, never covers information and is not a game. Redesign every trainee part (course cards, course page, modules and lessons, video, PDFs and resources, quiz with no 3D, assignments, profile; notifications only if they exist). Animations with a purpose and a reduce-motion path; three.js, React Three Fiber and GSAP only. A forest green and gold sidebar; no torch cursor in the app. Keep every function and the real data. Admin, Trainer and Manager stay plain green and gold with no forest, serpent, torch or 3D.
+
+**What Claude did.**
+
+1. **One palette from `index.css`.** The old cartoon token names (`ink`, `paper`, `grass`, `sand`, `wood`, `sun`, `berry`, `slate`, `brand`, `sky-world`) now hold the forest palette. `--font-display` is Inter. Headings (`h1`, `h2`, `h3`) use Fraunces, which `main.jsx` now loads for every page (Fredoka is no longer imported). Thus every trainee page, the login pages and the 404 page changed with no class changes. Staff pages keep `staff-ui`, and the landing page keeps `pine` and `lux`. The `btn`, `field`, `card`, `toon-panel`, `toon-sign`, `toon-tag` and `card-lift` utilities lost their thick outlines and hard shadows. New utilities: `grove-eyebrow`, `grove-display`, `grove-details`. The unused `path-burst` animation is removed.
+2. **The forest behind the pages.** `WorldBackdrop` now shows the landing page forest (`components/grove/GroveScene.jsx`, lazy: `ForestEnvironment` low quality, `SnakePath`, `FireflySystem`, `DynamicLighting`, `CameraController`). Each page has a place on the path (`groveStations.js`); a GSAP tween moves the camera there in 2.4 s. The lesson page stops the scene and covers it, so the trainee can focus. Staff on **My training** get a still green background, no page transition and no reveal animation. Reduce motion draws the scene only on change.
+3. **Shared parts.** `GroveHeader` (replaces `WorldSignboard`): an eyebrow with a gold line, the serif `h1`, the description, actions and children. `Reveal`: a section fades and rises once when it comes into view (Motion `whileInView`, none for staff or with reduce motion). `CourseArt`: the course picture or a drawn pine band with the topic icon. The UI kit (`ProgressBar` with a dark tone, `Badge`, `Alert`, `EmptyState`, `Tabs`, `Modal`, `Avatar`), `Logo` (`onDark`), the toasts, the public `Navbar` and `Footer` and the 403 panel use the palette.
+4. **Sidebar.** Deep forest green with ivory links; the active link is emerald with a gold edge and a gold icon. Log out is a plain outline button. No torch cursor.
+5. **Dashboard.** `learnerHomeService` now sends `counts` (enrolled, in progress, completed, assignments to hand in, quizzes ahead, waiting for review), `recentActivity` (the last 8 saved events: item completed, work handed in, work passed or returned, course assigned, course completed) and, on Continue learning, `lastPosition` and `remainingMinutes` (only when every open item has planned minutes). The page: a welcome header with the overall progress and a gold **Continue learning** button, the Continue card (deep green, gold edge, trainer, time left, next item, progress, last position, due date), the six numbers, the activity timeline, the path summary (gold, emerald and sage dots), then deadlines, quizzes, assignments, completed courses and personal resources.
+6. **Learning path.** The trail has a gold line up to the last completed course, an emerald line to the current course and a sage dashed line for the rest. Milestones: a gold check, an emerald mark with a soft pulse, an hourglass for work that waits for review, a sage ring, a lock. After a saved completion the gold line grows once (GSAP, 1.6 s) and a message shows. The old snake that ate apples is gone. A small serpent looks out from behind at most two trees, now and then, only where its head cannot touch a card or a milestone, and only while the path is on screen; with reduce motion it stays hidden.
+7. **Courses, course page, lesson page.** New course cards (artwork, status, topic, serif title, description, trainer, progress, action word). The course page: a `GroveHeader`, an outline of `<details>` modules that open and close, item states in gold, emerald, lock and hourglass, a trainer panel. The lesson page: a still, covered forest; white blocks with serif headings; a premium video frame (gold play disc, real video only; a demo lesson with no video shows "Key points, one after another"); white quiz panels with no 3D; a deep green action bar. Resources, the profile, the login pages and the error pages use the same look.
+8. **Removed.** The cartoon world (`CameraDirector`, `CloudLayer`, `FloatingIsland`, `IslandLandmark`, `PollenField`, `SkyDome`, `SnakeCharacter`, `SunLight`, `WorldCanvas`, `WorldMascot`, `WorldFallback`, `worldStations.js`, `WorldSignboard`), the staff 3D `components/pathway/` folder, `BadgeGrid`, `ProgressRing` and the unused learning icon maps.
+9. **Not added.** The app has no notifications and no trainee settings, so the pages do not show them. No new packages.
+10. **Docs.** [Trainee Learning](workflows/trainee-learning.md) (new Design section, dashboard data, the gold trail and the serpent cameo), [Forest Homepage](workflows/forest-homepage.md#the-trainee-pages-446-447), `CLAUDE.md`.
+
+**Tests.**
+
+- New `trainee-test.mjs` (47 checks pass): the dashboard against the service data (welcome, Continue card, six counts, timeline), the forest canvas, the sidebar colours, no torch cursor; the course links, the outline open and close; the covered forest on the lesson page; the quiz lock; the path order, at most two cameos, no cameo over a card, the gold growth and the message, nothing on a first visit; resources and profile; every trainee page at 360 px with no sideways scroll; reduce motion; no canvas and no running animations on the staff pages; login and 404; no console errors.
+- `regression.mjs` (107 checks), `landing-test.mjs` (61 checks) and `cursor-test.mjs` (40 checks) pass.
+- Screenshots at 1440 × 900 and 360 × 780: dashboard, courses, course page, lesson, quiz, path, resources, profile, staff overview, login, 404.
+- `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol).
+
+### 4.47 (2026-12-10): The Original Trainee Animations Come Back, in the New Colours
+
+**Prompt.** "SkillForge – Restore the Original Trainee Animations and Only Change the Visual Theme". The 4.46 redesign changed the trainee animations too much. Bring back the original animated island world: the snake that wanders the island, moving clouds and plants, depth, camera movement. The snake must be an active character: it moves naturally, explores, changes direction, pauses and looks round, and stays visible without being the centre of every screen. Restore the animated learning path: the snake moves along the path, the trail joins the courses, the forest moves, completed and unlocked courses have effects. Keep the path top to bottom and the course states in gold, emerald, sage and muted forest. Change only the theme to the landing palette (deep forest, dark forest, emerald, soft sage, warm ivory, champagne gold, soft gold); keep geometry, layout and movement. Inspect the history first and recover the original code; do not reset the repository. Keep every function, the real data and reduce motion.
+
+**What Claude did.**
+
+1. **Found the original code.** Git has only the first commit, and later work is not committed. The island world files came from that commit (`git show HEAD:...`) after a check of every later change in the session log; `SnakeCharacter.jsx` and `WorldBackdrop.jsx` came from the Claude Code file history (the backups made just before the 4.46 edits), and the `threeConsole` import was added again. The original path (`ForestPathMap`, `ForestScenery`) came from the same file history; `pointAt()` of `forestPathLayout.js` came from the session log. The 4.46 files are kept in the scratchpad.
+2. **The island world is back** (`WorldCanvas`, `CameraDirector`, `FloatingIsland`, `IslandLandmark`, `CloudLayer`, `PollenField`, `SkyDome`, `SunLight`, `WorldMascot`, `SnakeCharacter`, `WorldFallback`, `worldStations`, `toon`). Only colours changed: `WORLD_COLORS` (a forest green sky with a light champagne horizon, emerald grass, deep green trees, ivory walls, gold roofs, warm earth), a golden sun and sky light, golden pollen, a gold and emerald snake, palette books and roofs, and a forest green fallback. `GroveScene` and `groveStations` (the 4.46 forest backdrop) are removed.
+3. **The island snake** keeps its figure-of-eight track and gets a mood: it travels for 6 to 12 s, slows down, stops for 1.6 to 3 s and turns its head to look left and right, then goes on (the `look` and `slither` inputs of `SnakeCharacter`).
+4. **The backdrop** adds a soft shade at the top (the page titles stay readable) and keeps the 4.46 lesson cover (the course island, stopped, under deep green). Staff My training pages keep the still green background.
+5. **The path snake is back**: it rests at the current course with a golden apple; after a saved completion it eats the apple (a burst of gold and emerald leaves), grows by one part, and walks down to the next course. New: the gold trail grows over the completed course during the scene, the new course opens with a gold ripple, and the snake explores (`exploreLoop()`): from its course it slithers off into the trees, back up through the forest, joins the trail after the course before and slithers down again, with pauses to look round. The loop is checked against every card. Trees on the loop are drawn again over the snake, so it passes behind them. The tree crowns sway and gold fireflies drift (new CSS `path-sway`, `path-firefly`, `path-ripple`; `path-burst` is back). The snake moves only while the path is on screen.
+6. **Colours of the path**: the original shapes (trees, trail, start sign, checkpoint stones, goal flag, apple) in the palette, with thin outlines; gold stones and trail for completed courses, an emerald stone with a gold pulse for the current course, sage ahead, a dark stone with a lock when locked, an hourglass while work waits for review. The 4.46 cards stay.
+7. **Bug fix**: the path cards read the progress, due date, overdue flag and review wait from the item, but the path service keeps them on `item.enrollment`. The cards showed "undefined% done" and no due date. `withProgress()` reads them from the enrollment.
+8. **Docs.** [Trainee Learning](workflows/trainee-learning.md#the-island-world-behind-the-pages), [Forest Homepage](workflows/forest-homepage.md), `CLAUDE.md`.
+
+**Tests.**
+
+- `trainee-test.mjs` (52 checks pass): the island world canvas and two different frames; the golden apple, swaying trees and fireflies; the snake moves more than 60 px from its rest place and never covers a card over 14 s; the scene (leaf burst, gold growth, the message, the gold ripple, a new apple); the snake rests with reduce motion; and the 4.46 checks (dashboard data, outline, lesson cover, 360 px, staff pages with no canvas and no running animation, login, 404, no console errors).
+- `regression.mjs` (107), `landing-test.mjs` (61) and `cursor-test.mjs` (40) pass.
+- Screenshots: the dashboard over the island world, the path with the exploring snake (two moments), the path after the scene, the lesson, the path at 360 px.
+- `npm run build` passes.
+
+**Tools.** Bash, Read, Write, Edit, headless Chrome (DevTools protocol), the Claude Code file history and session log.
+
+### 4.48 (2026-12-10): The Serpent's Eyes Look Where It Goes
+
+**Prompt.** "in the landing page animation eyes look wierd fix it in away that eyes move in the direction snake is moving".
+
+**What Claude did.**
+
+1. **Found the cause.** In `ForestSerpent.jsx` the slit pupil of each eye sat on the outer side of the eyeball and never moved. The serpent seemed to stare to the sides while it travelled forward.
+2. **Pupils on pivots.** Each slit is now on a small pivot inside its eyeball. At rest the slit is on the front of the eye, turned a little outward (`EYE_OUTWARD = 0.3`), so the eyes look the way the head points.
+3. **The eyes follow the movement.** Each frame, while the head moves forward, the code finds the path 0.9 units ahead (`GAZE_AHEAD`) and its angle from the head's front, and both slits turn toward it. In a bend the eyes look into the bend before the head turns. When the head turns on its own (the look round of a peek), the eyes lead the turn (`GAZE_LEAD`). The turn eases in and out and is at most 0.6 radians (`GAZE_LIMIT`). With reduce motion the eyes stay at rest.
+4. **Docs.** [Forest Homepage](workflows/forest-homepage.md#the-serpent-side-character).
+
+**Tests.**
+
+- A headless Chrome probe drew the serpent's head through its own camera (front, top and from the page camera) during the hero peek, the cross and the glimpse. At rest both slits face forward. In the glimpse bend the gaze went to -0.47 and -0.58 radians, toward the side of the turn, and both slits moved together. On the straight cross the eyes stay forward.
+- `landing-test.mjs` (61 checks) passes. No console errors.
+- `npm run build` passes.
+
+**Tools.** Bash, Read, Edit, headless Chrome (DevTools protocol).
+
+### 4.49 (2026-12-10): Backend Audit and Architecture Plan
+
+**Prompt.** "SkillForge – Backend Foundation and Existing Project Audit". Turn the frontend into a real company training platform: Node.js and Express, MongoDB with Mongoose, secure role-based authentication, Cloudflare R2 for files, Brevo or Resend for email. Four roles (admin, manager, trainer, trainee). First audit the repository and plan the backend: folder structure, models and relationships (users, departments, invitations, trainer assignments, courses, modules, lessons, resources, enrollments, learning paths, quizzes, submissions, progress, notifications, audit logs), the permission matrix, the REST API, the order of work and the frontend changes. Do not write the backend yet; wait for review.
+
+**What Claude did.**
+
+1. **Audit.** Three read-only search agents read the data files, the 31 mock services and their access rules, the routes, forms, uploads, progress rules and the docs that already plan Phase 2. Facts: no backend (`backend/` is empty), no network calls, plain-text passwords and an unsigned token in the mock, files in IndexedDB, no notifications or audit log, and nine small rule problems that the backend fixes (for example, accept invite does not check for an existing user).
+2. **Plan.** [Phase 2 Backend Plan](plans/2026-12-10-phase-2-backend-plan.md): feature modules in `backend/src/modules/`, a `shared/` package for the zod schemas and constants, 25 MongoDB collections with fields, indexes and an ER diagram, activities as Mongoose discriminators (lesson, video, quiz, assignment, practical), files direct to R2 through signed URLs, httpOnly cookie sessions with refresh rotation, the permission matrix with scope filters, every endpoint (the mock routes kept, so the pages do not change), security rules, ten phases and eight open questions.
+3. **Stack change.** The earlier docs planned PostgreSQL, Prisma and Supabase Storage. The plan says that a new ADR-010 records MongoDB and R2 after approval.
+4. **Docs.** The plan is in the documentation PDF.
+
+**Tests.** None: no code changed.
+
+**Tools.** Bash, Read, Write, Edit, three Explore agents (data, services, routes and docs).
+
 ## 5. Problems and Fixes
 
 | Problem | Cause | Fix |
@@ -571,6 +1063,8 @@ The first import test failed because the test script ran from a scratch folder, 
 | The first walkthrough PDF had 36 pages | Large screenshots and diagrams, and each section on a new page | Phone screenshots side by side, smaller diagrams, and two short sections on the same page as the section before them |
 | Three docs said 45 enrollments | The count was written from the plan, not from `enrollments.js` | A count of the `enrollment()` rows gave 43. The three docs now say 43 |
 | The C4 diagram in the summary PDF was too small to read | The 76 mm height limit of the walkthrough came later in the CSS than the new limit for the summary | A more specific rule for the summary diagrams. The summary removes one tall diagram, so it stays at 20 pages |
+| The first service test run had 16 failures: the test saw old data | The test dev server ran while files changed. Vite then adds `?t=` to the import paths, so the test's plain `/src/...` imports loaded a second copy of some modules | Restarted the test dev server before the test. All 113 checks pass |
+| The ladder test asked for an activity that does not exist | The demo course ends with an assignment. It now waits for the trainer's review, so the course did not complete and there was no next activity | The test's trainer passes the work, as in the real workflow |
 | The course ended on "Paused", not on the victory screen | The native `<dialog>` also sends a `close` event after React closes it, and the second call set the phase to "paused" | `closeActivity` stops when no activity is open |
 | XP showed "310 / 260" after a perfect quiz | The total did not count the perfect quiz bonus | The total adds the bonus for each quiz |
 | After a bump, the snake turned into a corner and bumped again | The first free direction was used | `safeDirection` uses the direction with the longest free run |
@@ -582,6 +1076,48 @@ The first import test failed because the test script ran from a scratch folder, 
 | Router warning on `/play` | A route with only a loader has no element | An empty `RedirectOnly` component; the loader redirects first |
 | The pathway celebration would play behind the activity dialog | The progress changes when the service accepts the work, while the dialog is open | The course page holds the pathway as it was until the dialog closes, then the snake eats the apple |
 | Small text on the wood signboard was hard to read | `wood-500` with paper text is about 3:1 | The signboard uses `wood-700` (about 6:1) |
+| The test could not find the new user after `acceptInvite()` | The running dev server had changed modules with a `?t=` time stamp. The test imported `/src/data/users.js` without it and got a second copy of the module | The test ran against a clean dev server on port 5174 |
+| The Part 2 test did not find the assign course dialog | The UI kit `Modal` is a native `<dialog>` element, so it has no `role="dialog"` attribute | The test looks for `dialog[open]` |
+| The Part 2 test expected 10 people on the admin People page | `peopleVisibleTo()` gives the admin every other user, so the admin is not in the list | Kept the rule. The test expects 9 of 10, and the docs say "every other user" |
+| The reduce-motion test logged "You have Reduced Motion enabled on your device" | A Motion (framer-motion) notice for development builds only (`NODE_ENV !== "production"`) | No code change. A production preview check had a clean console with reduce motion on |
+| The 2D snake test read a transition duration of 0.7 s with reduce motion | `transition-none` turns off `transition-property`; the duration value stays | The test reads `transition-property: none` |
+| Every page logged "THREE.Clock: This module has been deprecated" | `@react-three/fiber` 9.8.2 (the newest stable version) calls `new THREE.Clock()`, which `three` r183 and later mark as old | `threeConsole.js` drops that one message with the three.js hook `setConsoleFunction()`. Remove it when Fiber 10 uses `THREE.Timer` |
+| The 4.46 regression test failed in the attempt-grant checks on the main dev server | The dev server ran during many edits, so Vite served changed modules with `?t=`; the test's plain `/src/...` imports got a second copy | A clean dev server on port 5176: all 107 checks pass. No code change |
+| The "Completed" badge on the lesson page was hard to read | The light gold badge is made for white panels; on the deep green title area it was muddy | Solid soft gold with dark text (and solid sage for the type badge) on that page |
+| The path cards showed "undefined% done" and no due dates | The cards read `item.progressPercent`, but the path service keeps the progress on `item.enrollment` (since 4.41) | `withProgress()` in `ForestPathMap` reads the fields from the enrollment |
+| The deleted island world was not in a later Git commit | Only the first commit exists; later work is not committed | The files came from the first commit, the Claude Code file history and the session log, checked against every later change |
+| The first reskinned sky looked brown | A gold horizon under the dark green shade mixed to olive brown | A richer green top and a light champagne horizon, and a lighter shade in the middle |
+| The three.js library was in the main file of the app | `forestState.js` imported the path module, which imports three.js | `forestState.js` has no three.js import; the timeline module (`forestTimeline.js`) loads with a dynamic `import()`. The main file went from 1092 kB to 706 kB |
+| After a fast scroll on a phone, the page settled on the wrong place | The snap used the value that GSAP projects from the scroll speed, so it went past a place | The settle uses the real position (`self.progress`) and only acts near a place. No settle on touch screens |
+| Links to a place (`/#place-courses`) did not scroll to the panel | The React Router `ScrollRestoration` scrolled the page back after the jump | The page scrolls to the panel in JavaScript (`showPanel`) |
+| With reduce motion, the panels still moved 28 pixels | The Motion variants moved the panels up | Fade-only variants when `useReducedMotion()` is true |
+| Big trees blocked the camera at some places | The seeded layout only kept the path free | The layout also keeps the camera sight lines free |
+| After the colour change, some text was almost invisible | The scales are turned around, so a class like `text-sand-100` (light text on the old dark wood) became a dark colour on a dark panel | Claude listed the dark-on-dark and light-on-bright pairs with `grep` and changed them to `text-slate-700`, `text-accent-cyan` or `text-obsidian` |
+| Text on the bright neon fills was hard to read | `text-ink` is now soft white, and white text on emerald or cyan has low contrast | Obsidian text on every bright fill (`btn-primary`, chips, badges) |
+| Trainers could not edit courses | The 4.38 builder service had no page, route or link | The trainer workspace (4.39): My courses, the course page and the editor |
+| Builder edits showed to trainees at once | The 4.38 service wrote into the live tables | A draft table; trainees see changes only after **Publish updates** |
+| The browser test filled the wrong field | The label "Question type" also starts with "Question" | The test finds the question text areas by their own label |
+| Two minimum widths on one table | A template string added `min-w-[30rem]` after the shared `min-w-[44rem]` | The pages join the classes with `cn()`, which keeps the last width |
+| The 4.36 changes could not be undone with Git | Steps 4.32 to 4.36 were not committed, and the 4.36 class changes were made by a script, so there was no copy of the files before them | The Claude Code checkpoint of the 4.36 prompt gave 28 files; a script rebuilt the others from Git by line matching; the two methods agreed on every file that had both |
+| "My training" in the staff top bar led back to the workspace | The new trainee dashboard sends staff to their home page, and **My training** opened `/dashboard` | **My training** opens `/courses`, which staff can use |
+| A trainee with no tries left could not go on | No staff action gave another try | **Give one more attempt** on the trainee profile (`attemptGrantService`) |
+| An admin saw **Create course** but the service answered 403 | `createCourse` allowed trainers only, and `canAssign` was false for admins | Both allow admins now |
+| The staff top bar was wider than 360 px | The role words, the name and the **Log out** text did not fit | They show only from 640 px; the icons keep screen reader labels |
+| A browser test clicked the **Assignments** link instead of **Assign** | The text match found the sidebar link first | The test clicks the button in the table row |
+| Browser tests hung or failed on timing | Leftover headless Chrome processes from killed test runs used the processor | A runner script closes the test browsers after each suite |
+| At 360 px the courses and paths pages were 920 px wide | Screen reader labels (`sr-only`, absolute) in the table buttons were placed against the page, not the table scroll box | The table wrapper is `relative overflow-x-auto` (`components/staff/tableClasses.js`) |
+| The **Continue** button on `/path` was wider than 360 px | The button text does not wrap, and a course title can be long | The button wraps its text |
+| The test scripts were lost | They were in the temporary scratch folder, which was cleared when the session restarted | A new regression script was written and run |
+| The apple cursor muddied the main button text and covered its arrow | A dark fill in the circle, and the apple at the centre | A light glass circle; the small apple sits at the left of the arrow |
+| The landing navbar wordmark did not line up with the headline | The navbar and footer had their side padding inside the 1280 px column | The padding is outside the column, as in the hero |
+| The control bar rode up over the overview at the end of the story | The sticky bar leaves with the end of its section | The bar leaves when the story ends |
+| A navbar glide took 17 seconds in the headless test | Software rendering at about 2 frames a second, and GSAP lag smoothing | The test waits for the result; a real graphics card takes 1.2 seconds |
+| The serpent's cross cameo was under a closing panel | The cameo played early in the camera glide, and the panel closed late | The cameo plays in the middle of the glide; the panel closes while it is pinned |
+| The feature panels closed far too late | The stage timeline was 0.62 long; ScrollTrigger spreads the whole timeline over the scroll | A zero-length `set` at time 1 keeps the timeline exactly 1 long |
+| `ForestJourney.jsx` changed to double quotes | `prettier --write` with no project config | The file was written again in the project style; do not run Prettier on this project |
+| The torch's arrow was hard to see over the ivory main button | An ivory arrow in an ivory circle | A thin gold circle with no fill and a small gold disc with a dark arrow |
+| The line under the reviews filter stopped part-way across the panel | The width limit (`sm:max-w-xs`) was on the row with the border | The limit is on the field |
+| The landing serpent's eyes looked odd (4.48) | The slit pupils sat on the outer side of each eye and never moved | The slits sit on pivots at the front of the eyes and turn toward the path ahead and with each turn of the head |
 
 ## 6. Decisions
 
@@ -609,6 +1145,61 @@ The first import test failed because the test script ran from a scratch folder, 
 | Comments must not use bare Tailwind class words | Claude, after the build check | `CLAUDE.md` |
 | Each person gets a profile with all their training progress; managers see their team and admins see everyone | Learner (the request), access rules by Claude | [ADR-009](adr/ADR-009-profiles-and-training-progress-data-first.md) |
 | The login session and `RequireAuth` move forward from Step 7; TanStack Query is first used here | Claude, because the page needs a login | [ADR-008](adr/ADR-008-learning-resources-links-first-storage-later.md) |
+| The interface shows `employee` as "Trainee"; the stored value stays | Learner (prompt) | [Roles, Teams and Course Assignments](workflows/roles-and-assignments.md) |
+| Every role rule lives in `services/accessRules.js`; `403` for a forbidden action, `404` for a person the viewer may not see | Learner (prompt), module by Claude | [Roles, Teams and Course Assignments](workflows/roles-and-assignments.md#error-rules) |
+| Users, invites, enrollments and certificates are saved in `localStorage` | Claude, so a copied invite link works in a new tab | [Saved Tables](workflows/roles-and-assignments.md#saved-tables) |
+| `createInvite()` also takes `name` | Claude, because the accept page and the new account need a name | [Roles, Teams and Course Assignments](workflows/roles-and-assignments.md#planned-api) |
+| Only trainees lose the self-paced career quest; the other roles keep it | Claude, from the role table of the prompt | [Roles, Teams and Course Assignments](workflows/roles-and-assignments.md#no-self-enrollment) |
+| Trainee courses form a ladder: completed first, then due date, then assigned date; upper rungs answer `403 COURSE_LOCKED` | Learner (prompt), completed-first rule by Claude | [Course Ladder](workflows/course-ladder.md) |
+| A rung opens the course map (units, then activities); nothing opens an activity by itself | Learner (prompt) | [Course Ladder](workflows/course-ladder.md#course-map) |
+| Logged-in pages use a role sidebar (`AppLayout`) in place of the navbar; staff keep the **My training** links | Learner (prompt: one shared layout), links by Claude | [Portal Pages](workflows/roles-and-assignments.md#portal-pages) |
+| Each role lands on its own home page; `/people` goes to the list of the role | Learner (prompt), addresses by Claude | [Portal Pages](workflows/roles-and-assignments.md#home-page-of-each-role) |
+| The homepage is one scroll timeline: the scroll position drives the snake, the camera, the lights and the panels | Claude | [Forest Homepage](workflows/forest-homepage.md) |
+| Two pooled place lights, not one light for each place, so three.js does not compile the shaders again | Claude, for performance | [Forest Homepage](workflows/forest-homepage.md#performance) |
+| No Theatre.js; GSAP timelines do the camera and the reveals | Claude, because `CLAUDE.md` locks the stack | `CLAUDE.md` |
+| Reduce motion and no WebGL give the plain page with the same panels and links | Claude | [Forest Homepage](workflows/forest-homepage.md#fallbacks-and-motion) |
+| A premium dark look replaces the cartoon look across the whole site | Learner (prompt) | Section 4.36 (reverted in 4.37) |
+| Inter and Space Grotesk replace Fredoka | Learner (answer to a question) | Section 4.36 (reverted in 4.37) |
+| The colour scales are turned around and the old names stay, so the pages need few changes | Claude | Section 4.36 (reverted in 4.37) |
+| The app pages get an ambient CSS background, not a 3D scene | Claude, for speed on every page | Section 4.36 (reverted in 4.37) |
+| The homepage becomes free exploration with the apple cursor (Part 2) | Learner (answer to a question) | Section 4.36 |
+| The 4.36 dark redesign is reverted; the forest cartoon world stays the identity, with better craftsmanship | Learner (prompt) | Section 4.37 |
+| Inter is loaded for body text; Fredoka stays for headings | Claude (the font list already named Inter) | `CLAUDE.md` |
+| Staff workspaces: mock services with `localStorage`, files in IndexedDB | Learner (answer to a question) | Section 4.38 |
+| Staff do not get the forest learning pages; only management tools | Learner (answer to a question) | Section 4.38 |
+| The builder reuses chapters and activities (module = unit; lessons and assessments = activities) | Claude, so the trainee's course map works with built courses | [Course Management](workflows/course-management.md) |
+| Handed-in work counts for the order; the course completes only when all work passed | Claude | [Course Management](workflows/course-management.md) |
+| Builder changes go to a draft; trainees see them after **Publish updates** | Learner (prompt: Save draft, Preview, Publish), table design by Claude | [Course Management](workflows/course-management.md#drafts-and-publishing) |
+| The course status is the visibility; no separate visibility field | Claude ("where supported" in the prompt) | Section 4.39 |
+| A file is deleted only when no live course and no draft uses it | Claude, so trainees never lose an open file | [Course Management](workflows/course-management.md#files) |
+| Each hand-in keeps a snapshot of the task | Claude, so a changed assessment keeps the history | [Course Management](workflows/course-management.md#drafts-and-publishing) |
+| The trainer's home is `/trainer` in a plain staff layout | Learner (4.38 and 4.39 prompts) | [Course Management](workflows/course-management.md#trainer-workspace) |
+| A required Final assessment section (final quiz, then final assignment) in every course | Learner (answer to a question) | [Platform Redesign Plan](plans/2026-12-09-platform-redesign-plan.md#2-decisions) |
+| The personalized learning path replaces the career quest; career tracks become templates | Learner (answer to a question) | [Platform Redesign Plan](plans/2026-12-09-platform-redesign-plan.md#2-decisions) |
+| One Management Workspace for Admin, Manager and Trainer, with role-based navigation | Learner (prompt) | [Platform Redesign Plan](plans/2026-12-09-platform-redesign-plan.md) |
+| Users with history are only deactivated; users with no history can be deleted | Claude | [Platform Redesign Plan](plans/2026-12-09-platform-redesign-plan.md#2-decisions) |
+| Staff keep their own training through **My training** (`/courses`, `/resources`, `/profile`); `/dashboard` and `/path` are for trainees | Claude (learner: "finish all the parts without asking me") | Section 4.41 |
+| An admin may assign trainers and courses to every active trainee, and may create courses | Claude | [Management Workspace](workflows/management-workspace.md) |
+| Staff give extra attempts one at a time; each grant is a saved row | Claude | [Trainee Learning](workflows/trainee-learning.md#quizzes-and-assignments) |
+| The apple cursor only on the landing page, only with a mouse; the snake turns and steps a little but the scroll still moves it (replaced in 4.44: the serpent never follows the cursor) | Learner (prompt), details by Claude | [Forest Homepage](workflows/forest-homepage.md#torch-cursor) |
+| A premium, editorial landing page: deep green, champagne, ivory, the Fraunces serif; the app pages keep their own looks | Learner (prompt), details by Claude | [Forest Homepage](workflows/forest-homepage.md#design) |
+| Fraunces (`@fontsource-variable/fraunces`) as the landing headline font, loaded only with the landing page | Claude (explained before it was added) | [Forest Homepage](workflows/forest-homepage.md#key-decisions) |
+| An editorial capabilities index, not a card grid; six real capabilities in three acts | Claude | [Forest Homepage](workflows/forest-homepage.md#page-structure) |
+| Only the skills for the locked stack were imported from the two skill repositories | Claude (learner: "import these skills") | Section 4.43 |
+| The forest is the identity; the serpent shows only in three short cameos, never with a panel, never following the camera or the cursor | Learner (prompt), details by Claude | [Forest Homepage](workflows/forest-homepage.md#the-serpent-side-character) |
+| A short opening; no guided tour, no sound, no **Skip intro** or **Replay** | Learner (prompt: "not a movie"), details by Claude | [Forest Homepage](workflows/forest-homepage.md#timeline) |
+| Feature order: learning paths, checked learning, course builder, trainer management, progress tracking, administration | Learner (example order), details by Claude | [Forest Homepage](workflows/forest-homepage.md#forest-layout) |
+| A restrained apple cursor with no trail, separate from the serpent (replaced by the torch in 4.45) | Learner (prompt) | [Forest Homepage](workflows/forest-homepage.md#torch-cursor) |
+| A torch cursor on the landing page only; the app keeps the normal cursor | Learner (prompt) | [Forest Homepage](workflows/forest-homepage.md#torch-cursor) |
+| One green and gold palette for Admin, Manager and Trainer, made by mapping the zinc and emerald scales inside `staff-ui` (no page changes); the trainee pages keep their own look | Learner (palette), mapping by Claude | [Management Workspace](workflows/management-workspace.md#11-design) |
+| The trainee pages continue the landing page: the forest palette from the old token names, Fraunces headings, the landing forest behind the pages | Learner (prompt), token mapping by Claude | [Trainee Learning](workflows/trainee-learning.md#design) |
+| The lesson and quiz pages stop and cover the forest | Learner (prompt: no 3D while answering), details by Claude | [Trainee Learning](workflows/trainee-learning.md#lesson-page) |
+| The gold trail grows after a saved completion; the serpent only looks out from behind at most two trees (replaced in 4.47: the original snake is back and explores) | Learner (prompt), details by Claude | [Trainee Learning](workflows/trainee-learning.md#the-snake-on-the-path) |
+| Staff "My training" pages: a still green background, no 3D, no motion | Claude (prompt: staff stay minimal) | [Trainee Learning](workflows/trainee-learning.md#the-island-world-behind-the-pages) |
+| 4.47: the original island world and path snake come back; only their colours change to the landing palette | Learner (prompt) | [Trainee Learning](workflows/trainee-learning.md#the-island-world-behind-the-pages) |
+| The island snake pauses to look round; the path snake explores a loop off the trail, clear of the cards | Learner (prompt: "wander", "pause, look around"), loop design by Claude | [Trainee Learning](workflows/trainee-learning.md#the-snake-on-the-path) |
+| The lesson and quiz pages keep the covered, stopped world; staff My training pages stay still | Claude (prompt: animations must not interfere with learning; the 4.46 staff rule) | [Trainee Learning](workflows/trainee-learning.md#the-island-world-behind-the-pages) |
+| Phase 2 backend: Express, MongoDB with Mongoose, R2 files, Resend or Brevo email (replaces the planned PostgreSQL, Prisma and Supabase Storage after review) | Learner (prompt), architecture by Claude | [Phase 2 Backend Plan](plans/2026-12-10-phase-2-backend-plan.md) |
 
 ## 7. Current State and Open Items
 
@@ -616,17 +1207,23 @@ The first import test failed because the test script ran from a scratch folder, 
 |------|-------|
 | Steps 0, 1, 2 and 3 | Done |
 | Step 4: Mock data layer | Next. Departments, job roles, courses, learning paths, mandatory assignments, enrolments, quizzes, policy acknowledgements and certificates in `client/src/data/`; services in `client/src/services/`; date-fns |
-| Login session | Kept in `localStorage` and checked with `getCurrentUser()` on start. Step 7 adds the role portals and role-protected routes |
+| Login session | Kept in `localStorage` and checked with `getCurrentUser()` on start. Role portals and `RequireRole` routes since 4.33 |
 | Learning resources | 39 curated links. Added links are kept in this browser only. Video upload waits for Supabase Storage |
 | Code comments | Each line or block in `client/src/` has a comment. Comments must not use bare Tailwind class words |
-| App walkthrough | `docs/SkillForge-App-Walkthrough.pdf`, 30 pages, from `docs/guides/app-walkthrough.md`. Rebuild with `node docs/tools/build-guide-pdf.mjs walkthrough` |
-| Project summary | `docs/SkillForge-Project-Summary.pdf`, 20 pages, from `docs/guides/project-summary.md`. Rebuild with `node docs/tools/build-guide-pdf.mjs summary` |
-| Code explained | `docs/SkillForge-Code-Explained.pdf`, 127 pages, from `docs/guides/code-explained.md`. Rebuild with `node docs/tools/build-guide-pdf.mjs code` |
-| Profiles | Each person has `/profile`. Managers see their team and admins see everyone at `/people`. Progress is per course; lesson progress comes in Step 4 |
-| Accepted invites | Kept only in memory. A page reload resets them |
+| App walkthrough | `docs/SkillForge-App-Walkthrough.pdf`, 37 pages, from `docs/guides/app-walkthrough.md`. Rebuild with `node docs/tools/build-guide-pdf.mjs walkthrough` |
+| Project summary | `docs/SkillForge-Project-Summary.pdf`, 21 pages, from `docs/guides/project-summary.md`. Rebuild with `node docs/tools/build-guide-pdf.mjs summary` |
+| Code explained | `docs/SkillForge-Code-Explained.pdf`, 151 pages, from `docs/guides/code-explained.md`. Rebuild with `node docs/tools/build-guide-pdf.mjs code` |
+| Profiles | Each person has `/profile`. Staff open trainees at `/workspace/trainees` (admin: everyone, manager: the team, trainer: own trainees) and each trainee profile has six tabs. Admins manage accounts at `/workspace/users` |
+| Accepted invites | Saved in `localStorage` with the users, invites, enrollments and certificates tables (since 4.32) |
 | Project folder | `full stack/skillforge/`. Renamed from `edunova/` in Section 4.17 |
-| First Git commit | Not made. The doc-superpowers freshness check needs it |
+| First Git commit | Made and pushed to the GitHub remote. Later work is not committed yet |
+| Roles, teams and assignments | Done in 4.32 to 4.34. The 4.41 Management Workspace replaced the portal pages, and the trainee learning path replaced the course ladder |
+| Homepage | The cinematic 3D forest journey since 4.35. The apple cursor (desktop only) since 4.42. The premium editorial redesign (deep green, Fraunces, the serpent, eight sections) since 4.43. The refined forest (camera rail, serpent cameos, mood of each place, scroll-tied feature transitions, no tour or sound, a restrained cursor) since 4.44. The torch cursor since 4.45. The trainee pages use its colours since 4.46, over their original animated island world again since 4.47. The serpent's eyes follow its movement since 4.48. Storyboard in `docs/workflows/forest-homepage.md`. Open: the four guides do not show the new landing page yet |
+| Craft upgrade | The 4.36 dark redesign is reverted (4.37). The upgrade waits: the staff workspaces (4.38) come first |
+| Staff workspaces | Done: the Management Workspace and the trainee learning flow, all eight parts of the 4.40 plan (4.41). The forest green and champagne gold look since 4.45. Open: the four guides (walkthrough, summary, script, code explained) have an update note but need a full rewrite; no ESLint setup |
+| Library warning | "THREE.Clock" notice of `@react-three/fiber` 9 dropped by `components/world/threeConsole.js`. Remove that file after an update to Fiber 10 |
 | Plugin copies in `.claude/skills/` | Each one has its own `.git` folder. Decide: Git submodules, or add `.claude/skills/` to `.gitignore` |
+| Phase 2 backend | Planned, waiting for review: [Phase 2 Backend Plan](plans/2026-12-10-phase-2-backend-plan.md). `backend/` is empty |
 | Freshness hooks | Not installed. Run `/doc-superpowers hooks install` after the first commit |
 
 ## 8. How to Continue This Log

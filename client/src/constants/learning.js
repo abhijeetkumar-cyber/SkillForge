@@ -9,7 +9,8 @@ export const ACTIVITY_TYPES = Object.freeze({
   LESSON: 'lesson', // a reading: complete after the minimum reading time, scrolled to the end
   VIDEO: 'video', // a video: complete after watching at least VIDEO_WATCH_RATIO of it
   QUIZ: 'quiz', // questions: complete with a score of QUIZ_PASS_PERCENT or more
-  ASSIGNMENT: 'assignment', // a written task: complete when a real answer is submitted
+  ASSIGNMENT: 'assignment', // a written task: complete when a real answer is submitted (the trainer reviews it)
+  PRACTICAL: 'practical', // a hands-on task: hand in a file, a link or a write-up (the trainer reviews it)
 });
 
 // The name of each activity kind.
@@ -18,6 +19,7 @@ export const ACTIVITY_TYPE_LABELS = Object.freeze({
   [ACTIVITY_TYPES.VIDEO]: 'Video',
   [ACTIVITY_TYPES.QUIZ]: 'Quiz',
   [ACTIVITY_TYPES.ASSIGNMENT]: 'Assignment',
+  [ACTIVITY_TYPES.PRACTICAL]: 'Practical task',
 });
 
 /** XP for each activity kind. */
@@ -26,7 +28,14 @@ export const ACTIVITY_XP = Object.freeze({
   [ACTIVITY_TYPES.VIDEO]: 60,
   [ACTIVITY_TYPES.QUIZ]: 100,
   [ACTIVITY_TYPES.ASSIGNMENT]: 150,
+  [ACTIVITY_TYPES.PRACTICAL]: 150,
 });
+
+/** The activity types that are assessments (the course builder lists them under "Assessments"). */
+export const ASSESSMENT_TYPES = Object.freeze([ACTIVITY_TYPES.QUIZ, ACTIVITY_TYPES.ASSIGNMENT, ACTIVITY_TYPES.PRACTICAL]);
+
+/** The activity types a trainer reviews by hand (a quiz too, when it has short-answer questions). */
+export const REVIEWED_TYPES = Object.freeze([ACTIVITY_TYPES.ASSIGNMENT, ACTIVITY_TYPES.PRACTICAL]);
 
 /** Extra XP for a perfect quiz score. */
 export const PERFECT_QUIZ_BONUS_XP = 50;

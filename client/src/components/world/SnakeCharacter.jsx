@@ -9,10 +9,10 @@ import { WORLD_COLORS, getToonGradient } from '@/components/world/toon';
 
 // The most body parts the snake can draw.
 const MAX_PARTS = 120;
-// The snake colours: green body with sunny stripes, a lighter head.
-const BODY = '#7bd444';
-const STRIPE = '#ffd24d';
-const HEAD = '#8fe04f';
+// The snake colours (the landing palette): an emerald body with champagne gold stripes, a lighter head.
+const BODY = '#2f7a56';
+const STRIPE = '#c6a15b';
+const HEAD = '#3f8a68';
 // How thick the ink outline is, as a size factor of each part.
 const OUTLINE = 1.13;
 // The up direction.
@@ -28,6 +28,9 @@ const UP = new Vector3(0, 1, 0);
  *              length body length in world units (it grows after each completed course)
  *              mouth  0 closed to 1 wide open (for eating)
  *              hop    0 to 1, a happy jump of the whole body
+ *              look   optional: the head turns left or right by this angle (radians)
+ *              slither optional, 0 to 1: 0 is the idle wiggle; 1 is a travelling slither, where the
+ *                     S-wave stays fixed on the ground and the body follows it (the forest homepage)
  *            GSAP or a parent changes these numbers; the snake reads them every frame.
  * radius:    body thickness. animate: false stops the idle wiggle, blinking and tongue.
  */
@@ -95,7 +98,11 @@ export default function SnakeCharacter({ curve, motionRef, radius = 0.3, animate
       sample(headDistance - index * spacing, point, tangent);
       // The side direction, for the idle wiggle (a slow S-wave along the body).
       side.crossVectors(tangent, UP).normalize();
-      const wiggle = animate ? Math.sin(time * 2.6 - index * 0.45) * radius * 0.28 * Math.min(1, index / 4) : 0;
+      // The slither: a wave fixed on the ground, so each part follows the S-curve of the part ahead.
+      const slither = motion.slither ?? 0;
+      const idleWave = Math.sin(time * 2.6 - index * 0.45) * radius * 0.28;
+      const groundWave = Math.sin((headDistance - index * spacing) * 2.2) * radius * 0.85;
+      const wiggle = animate ? (idleWave * (1 - slither) + groundWave * slither) * Math.min(1, index / 4) : 0;
       point.addScaledVector(side, wiggle);
       // Thick at the neck, thin at the tail tip.
       const along = count > 1 ? index / (count - 1) : 0;
@@ -110,7 +117,7 @@ export default function SnakeCharacter({ curve, motionRef, radius = 0.3, animate
       helper.scale.setScalar(size * OUTLINE);
       helper.updateMatrix();
       outline.setMatrixAt(index, helper.matrix);
-      // Stripes: every fourth part is sunny yellow.
+      // Stripes: every fourth part is champagne gold.
       body.setColorAt(index, index % 4 === 2 ? tools.stripe : tools.body);
 
       if (index === 0) {
@@ -121,6 +128,8 @@ export default function SnakeCharacter({ curve, motionRef, radius = 0.3, animate
         // It nods a little when idle, and grows a bit when the mouth opens.
         const nod = animate ? Math.sin(time * 2) * 0.06 : 0;
         head.rotateX(nod);
+        // It turns to look at something (the forest homepage turns it toward a lit place).
+        if (motion.look) head.rotateY(motion.look);
         head.scale.setScalar(1 + (motion.mouth ?? 0) * 0.18);
       }
     }
@@ -191,13 +200,13 @@ export default function SnakeCharacter({ curve, motionRef, radius = 0.3, animate
         {[-1, 1].map((cheekSide) => (
           <mesh key={cheekSide} position={[cheekSide * headSize * 0.72, headSize * 0.05, headSize * 0.7]} scale={[1, 0.6, 0.4]}>
             <sphereGeometry args={[headSize * 0.18, 10, 8]} />
-            <meshBasicMaterial color="#ff8fab" />
+            <meshBasicMaterial color="#e0a88c" />
           </mesh>
         ))}
         {/* The mouth: a dark oval on the front that opens (scale y) for eating. */}
         <mesh ref={mouthRef} position={[0, -headSize * 0.18, headSize * 1.12]} scale={[1, 0.08, 0.3]}>
           <sphereGeometry args={[headSize * 0.42, 14, 10]} />
-          <meshBasicMaterial color="#5a1030" />
+          <meshBasicMaterial color="#2a1610" />
         </mesh>
         {/* The forked tongue (two thin red sticks) that flicks out of the mouth. */}
         <group ref={tongueRef} position={[0, -headSize * 0.2, headSize * 1.15]}>

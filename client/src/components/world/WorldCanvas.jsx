@@ -1,5 +1,7 @@
 // Canvas creates the WebGL drawing area, the scene, the camera and the render loop.
 import { Canvas } from '@react-three/fiber';
+// Drops the one known console notice of React Three Fiber 9 (THREE.Clock); see threeConsole.js.
+import '@/components/world/threeConsole';
 // The parts of the world.
 import CameraDirector from '@/components/world/CameraDirector';
 import CloudLayer from '@/components/world/CloudLayer';
@@ -13,8 +15,9 @@ import { WORLD_STATIONS } from '@/components/world/worldStations';
 import { WORLD_COLORS } from '@/components/world/toon';
 
 /**
- * The 3D cartoon world behind every page: floating islands in a bright sky, drifting clouds,
- * pollen, the sun, and the snake mascot on the island on screen. Loaded lazily by WorldBackdrop.
+ * The 3D world behind the trainee pages: floating forest islands in a deep green and gold sky, drifting
+ * clouds, golden pollen, the warm sun, and the snake mascot that wanders on the island on screen.
+ * Loaded lazily by WorldBackdrop. Since 4.47 it has the landing page colours; the movement is the original.
  *
  * station: the island the camera shows. animate: false for less motion.
  */
@@ -33,8 +36,8 @@ export default function WorldCanvas({ station, animate }) {
       {/* Fog in the horizon colour fades far islands softly into the sky (depth). */}
       <fog attach="fog" args={[WORLD_COLORS.skyHorizon, 70, 210]} />
       <SkyDome />
-      {/* Soft sky light from above and green light bounced from the grass below. */}
-      <hemisphereLight args={['#d6efff', '#8bcf6a', 1.25]} />
+      {/* Warm golden sky light from above and emerald light bounced from the grass below. */}
+      <hemisphereLight args={['#f1e3b8', '#286b50', 1.15]} />
       <SunLight station={station} />
       <CameraDirector station={station} animate={animate} />
       <CloudLayer animate={animate} />

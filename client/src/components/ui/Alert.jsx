@@ -6,14 +6,14 @@ import { cn } from '@/lib/cn';
 // One entry per alert style. Each entry holds the box colours, the icon colour
 // and which icon to show. Keeping them in one object makes it easy to add a style.
 const VARIANTS = {
-  // Blue box with an "i" icon, for neutral information.
-  info: { classes: 'bg-sky-50 text-sky-950', iconClasses: 'text-sky-600', icon: Info },
-  // Green box with a check mark, for good news.
-  success: { classes: 'bg-grass-100 text-emerald-950', iconClasses: 'text-emerald-600', icon: CircleCheck },
-  // Yellow box with a triangle, for "be careful" messages.
-  warning: { classes: 'bg-sun-200/70 text-amber-950', iconClasses: 'text-amber-600', icon: TriangleAlert },
+  // Soft sage box with an "i" icon, for neutral information.
+  info: { classes: 'border-forest-700/15 bg-forest-100/70 text-forest-950', iconClasses: 'text-forest-700', icon: Info },
+  // Soft gold box with a check mark, for good news.
+  success: { classes: 'border-gold-500/30 bg-gold-200/40 text-forest-950', iconClasses: 'text-gold-700', icon: CircleCheck },
+  // Amber box with a triangle, for "be careful" messages.
+  warning: { classes: 'border-amber-200 bg-amber-50 text-amber-950', iconClasses: 'text-amber-600', icon: TriangleAlert },
   // Red box with a circle "!", for errors.
-  error: { classes: 'bg-red-50 text-red-950', iconClasses: 'text-red-600', icon: CircleAlert },
+  error: { classes: 'border-red-200 bg-red-50 text-red-950', iconClasses: 'text-red-600', icon: CircleAlert },
 };
 
 /**
@@ -38,7 +38,7 @@ export default function Alert({ variant = 'info', title, children, className }) 
   return (
     <div
       role={variant === 'error' ? 'alert' : 'status'}
-      className={cn('flex gap-3 rounded-2xl border-2 border-ink p-4 text-sm shadow-[0_3px_0_0_var(--color-ink)]', classes, className)}
+      className={cn('flex gap-3 rounded-2xl border p-4 text-sm', classes, className)}
     >
       {/* The icon. It does not get smaller, and mt-px nudges it down 1px to line up with the text. */}
       {/* aria-hidden="true" hides it from screen readers, because it is only decoration. */}

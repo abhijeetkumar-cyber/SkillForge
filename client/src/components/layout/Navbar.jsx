@@ -30,15 +30,14 @@ const NAV_LINKS = [
   // The course world: every course as a checkpoint. Course pages under it keep it active.
   { to: '/courses', label: 'Courses', icon: BookOpen, requiresLogin: true },
   // The career quest: the course path of the learner's role.
-  { to: '/path', label: 'Career quest', icon: Map, requiresLogin: true },
+  { to: '/path', label: 'My path', icon: Map, requiresLogin: true },
   // The learning resources library.
   { to: '/resources', label: 'Resources', icon: Library, requiresLogin: true },
-  // People (admins) and My team (managers).
-  { to: '/people', label: 'People', icon: Users, roles: [ROLES.ADMIN] },
-  { to: '/people', label: 'My team', icon: Users, roles: [ROLES.MANAGER] },
+  // The management workspace of every staff role (admin, manager, trainer).
+  { to: '/workspace', label: 'Workspace', icon: Users, roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.TRAINER] },
 ];
 
-/** One navigation link. The active one gets the sun pill, which slides from link to link. */
+/** One navigation link. The active one gets the soft sage pill, which slides from link to link. */
 function NavItem({ link, pillId, onClick, className }) {
   const Icon = link.icon;
   return (
@@ -49,7 +48,7 @@ function NavItem({ link, pillId, onClick, className }) {
       className={({ isActive }) =>
         cn(
           'focus-ring relative isolate flex items-center gap-2 rounded-xl px-3 py-2 font-display text-[0.9375rem] font-semibold transition-colors duration-150',
-          isActive ? 'text-ink' : 'text-slate-600 hover:bg-ink/5 hover:text-ink',
+          isActive ? 'text-forest-900' : 'text-slate-600 hover:bg-forest-900/5 hover:text-forest-900',
           className,
         )
       }
@@ -57,11 +56,11 @@ function NavItem({ link, pillId, onClick, className }) {
       {({ isActive }) => (
         <>
           {/* The active pill. layoutId: Motion moves the one pill from the old link to the new one.
-              isolate on the link keeps the pill (-z-10) above the toolbar paper, under the text. */}
+              isolate on the link keeps the pill (-z-10) above the toolbar, under the text. */}
           {isActive && (
             <motion.span
               layoutId={pillId}
-              className="absolute inset-0 -z-10 rounded-xl border-2 border-ink bg-sun-300 shadow-[0_2px_0_0_var(--color-ink)]"
+              className="absolute inset-0 -z-10 rounded-xl bg-forest-100 shadow-[inset_0_-2px_0_0_var(--color-gold-500)]"
               transition={{ type: 'spring', duration: 0.45, bounce: 0.2 }}
               aria-hidden="true"
             />
@@ -75,7 +74,7 @@ function NavItem({ link, pillId, onClick, className }) {
 }
 
 /**
- * The site navigation: a floating paper toolbar over the 3D world, with a sun pill on the
+ * The site navigation: a floating ivory toolbar over the 3D forest, with a soft sage pill on the
  * open page. On phones a menu card drops down. Every link is a real link (keyboard and
  * screen readers work as before); only the look and the motion changed.
  */
@@ -126,7 +125,7 @@ export default function Navbar() {
     <MotionConfig reducedMotion="user">
       {/* The header stays at the top. pt-3: the toolbar floats a little below the screen edge. */}
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
-        {/* The toolbar: a paper bar with an ink outline and a solid base. */}
+        {/* The toolbar: an ivory bar with a faint edge and a soft shadow. */}
         <nav className="container-page toon-panel flex h-16 items-center justify-between gap-3 rounded-[1.25rem] !px-3 sm:!px-4" aria-label="Main">
           <Logo onClick={closeMenu} />
 
@@ -148,7 +147,7 @@ export default function Navbar() {
                   to="/profile"
                   aria-label={`My profile: ${user.name}`}
                   className={({ isActive }) =>
-                    cn('focus-ring flex items-center gap-2 rounded-xl p-1 pr-2 hover:bg-ink/5', isActive && 'bg-sun-200')
+                    cn('focus-ring flex items-center gap-2 rounded-xl p-1 pr-2 hover:bg-forest-900/5', isActive && 'bg-forest-100')
                   }
                 >
                   <Avatar name={user.name} size="sm" decorative />
@@ -163,7 +162,8 @@ export default function Navbar() {
                 </Button>
               </>
             ) : (
-              <Link to="/login" className="btn btn-primary">
+              // data-cursor-*: on the landing page the torch cursor shows its "go" sign here.
+              <Link to="/login" data-cursor-cta="" data-cursor-label="Enter SkillForge" className="btn btn-primary">
                 Log in
               </Link>
             )}
@@ -201,13 +201,13 @@ export default function Navbar() {
                 ))}
               </div>
               {/* The account area, under a thin line. */}
-              <div className="mt-3 grid gap-3 border-t-2 border-ink/10 pt-3">
+              <div className="mt-3 grid gap-3 border-t border-line pt-3">
                 {user ? (
                   <>
                     <NavLink
                       to="/profile"
                       onClick={closeMenu}
-                      className={({ isActive }) => cn('focus-ring flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-ink/5', isActive && 'bg-sun-200')}
+                      className={({ isActive }) => cn('focus-ring flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-forest-900/5', isActive && 'bg-forest-100')}
                     >
                       <Avatar name={user.name} size="sm" decorative />
                       <span className="text-sm leading-tight">

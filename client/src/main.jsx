@@ -13,7 +13,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 // AuthProvider keeps track of who is logged in and shares it with the app.
 import AuthProvider from '@/components/auth/AuthProvider';
-// The 3D cartoon world behind every page, and the provider that says which island is on screen.
+// The 3D forest behind the learner pages, and the provider that says which place of the forest is on screen.
 import WorldBackdrop from '@/components/world/WorldBackdrop';
 import WorldProvider from '@/components/world/WorldProvider';
 // The one shared data cache object for TanStack Query.
@@ -21,8 +21,10 @@ import { queryClient } from '@/lib/queryClient';
 // The list of all URLs and the page each one shows.
 import { router } from '@/routes/router';
 // The global CSS file (Tailwind and our own styles). Importing it applies it to the page.
-// The rounded cartoon heading font (Fredoka, self-hosted: no request to Google).
-import '@fontsource-variable/fredoka';
+// The editorial serif of every heading (Fraunces, with its optical sizes) and the text font (Inter),
+// both self-hosted: no request to Google. A font file downloads only when a page uses it.
+import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/inter';
 import '@/index.css';
 
 // Find the <div id="root"> in index.html, make it a React root,
@@ -53,11 +55,10 @@ createRoot(document.getElementById('root')).render(
         className: 'text-sm font-medium',
         // How long a toast stays on screen, in milliseconds.
         duration: 4000,
-        // Brand colour (brand-600) for the success icon.
-        // primary is the icon circle colour, secondary is the tick colour.
-        // The cartoon look: paper, an ink outline and a solid base, in the rounded font.
-        style: { background: '#fffaf0', color: '#261e48', border: '2px solid #261e48', boxShadow: '0 3px 0 0 #261e48', borderRadius: '1rem', fontFamily: 'var(--font-display)' },
-        success: { iconTheme: { primary: '#3f8f34', secondary: '#ffffff' } },
+        // The landing look: warm white, a thin warm border, a soft shadow and deep forest text.
+        style: { background: '#fffdf8', color: '#173d32', border: '1px solid #e6e5dc', boxShadow: '0 18px 40px -24px rgb(16 44 37 / 0.55)', borderRadius: '1rem' },
+        // The success icon: emerald with a white tick.
+        success: { iconTheme: { primary: '#286b50', secondary: '#ffffff' } },
       }}
     />
   </StrictMode>,

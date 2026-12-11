@@ -6,7 +6,8 @@ import { WorldContext } from '@/context/worldContext';
 /**
  * Fly the 3D world camera to this page's island.
  *   useWorldStation('courses');
- * Station ids are listed in components/world/worldStations.js.
+ * Station ids are listed in components/world/worldStations.js ("lesson" shows the course island under a
+ * cover, "office" and "forest" draw no island world).
  */
 export default function useWorldStation(stationId) {
   // null outside the provider (for example in a test): then do nothing.

@@ -18,10 +18,12 @@ import { formatDate, formatRelative } from '@/lib/dates';
 // cn joins CSS class names and skips empty ones (false, null, undefined).
 import { cn } from '@/lib/cn';
 
-// The badge color for each source: mandatory (orange), assigned by a manager (blue), chosen by the person (grey).
+// The badge color for each source: mandatory (orange), assigned by a manager or trainer (blue),
+// and old self-enrolled rows (grey).
 const SOURCE_VARIANTS = {
   [ENROLLMENT_SOURCES.MANDATORY]: 'warning',
   [ENROLLMENT_SOURCES.MANAGER]: 'info',
+  [ENROLLMENT_SOURCES.TRAINER]: 'info',
   [ENROLLMENT_SOURCES.SELF]: 'neutral',
 };
 
@@ -58,12 +60,12 @@ function DateLine({ enrollment }) {
     );
   }
   // No due date: a component may also return plain text.
-  if (!enrollment.dueAt) return 'No due date';
+  if (!enrollment.dueDate) return 'No due date';
   // A due date. cn() adds red text when overdue, or amber text when due soon.
   return (
     <span className={cn(enrollment.isOverdue && 'font-semibold text-red-700', enrollment.isDueSoon && 'font-semibold text-amber-800')}>
       {/* "Was due" for overdue courses, otherwise "Due". Then the relative time and the date. */}
-      {enrollment.isOverdue ? 'Was due' : 'Due'} {formatRelative(enrollment.dueAt)} ({formatDate(enrollment.dueAt)})
+      {enrollment.isOverdue ? 'Was due' : 'Due'} {formatRelative(enrollment.dueDate)} ({formatDate(enrollment.dueDate)})
     </span>
   );
 }
@@ -77,14 +79,14 @@ export default function EnrollmentItem({ enrollment, canOpen = false }) {
   // true when the person finished the course.
   const isCompleted = enrollment.status === ENROLLMENT_STATUS.COMPLETED;
 
-  // An <article> styled as a cartoon card (paper, ink outline, ink base).
-  // An overdue course gets a light red paper and a red band on its left edge, so it stands out.
+  // An <article> styled as a white card (index.css card).
+  // An overdue course gets a light red surface and a red band on its left edge, so it stands out.
   return (
     <article className={cn('card relative overflow-hidden p-4 sm:p-5', enrollment.isOverdue && 'bg-red-50 pl-6 sm:pl-7')}>
-      {/* The red band of an overdue course, with an ink line on its right. Decoration only: */}
+      {/* The red band of an overdue course. Decoration only: */}
       {/* the "Overdue" badge says the same in words. */}
       {enrollment.isOverdue && (
-        <span className="absolute inset-y-0 left-0 w-2 border-r-2 border-ink bg-berry-500" aria-hidden="true" />
+        <span className="absolute inset-y-0 left-0 w-1.5 bg-red-600" aria-hidden="true" />
       )}
       {/* The top row: status badge, source badge and topic. */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -103,8 +105,8 @@ export default function EnrollmentItem({ enrollment, canOpen = false }) {
       <p className="mt-0.5 text-sm text-slate-600">
         {course.lessonCount} lessons · {course.durationMinutes} min
         {course.trainer && ` · ${course.trainer.name}`}
-        {/* "Assigned by" only for courses a manager assigned. */}
-        {enrollment.assignedBy && enrollment.source === ENROLLMENT_SOURCES.MANAGER && ` · Assigned by ${enrollment.assignedBy.name}`}
+        {/* "Assigned by" only for courses a manager or a trainer assigned. */}
+        {enrollment.assignedBy && enrollment.source !== ENROLLMENT_SOURCES.MANDATORY && ` · Assigned by ${enrollment.assignedBy.name}`}
       </p>
 
       {/* The progress bar: lessons done out of all lessons. Green when completed. */}

@@ -19,16 +19,16 @@ const TYPE_ICONS = {
   [RESOURCE_TYPES.VIDEO]: Video,
 };
 
-// The colours of each resource type, so the cards look like books with coloured covers.
-// band: the strong colour of the cover band at the top of the card.
-// tint: the light colour behind the icon when the link has no picture.
-// tag:  the light colour of the type sticker (ink text on it keeps a high contrast).
+// The colours of each resource type, all from the landing palette (deep greens, emerald, gold).
+// band: the thin colour line at the top of the card.
+// tint: the deep green behind the icon when the link has no picture (soft gold icon, ivory text).
+// tag:  the colours of the type label (each keeps a contrast of 4.5:1 or more).
 const TYPE_COLOURS = {
-  [RESOURCE_TYPES.VIDEO_COURSE]: { band: 'bg-berry-500', tint: 'bg-pink-100', tag: 'bg-pink-200' },
-  [RESOURCE_TYPES.ONLINE_COURSE]: { band: 'bg-grass-500', tint: 'bg-grass-100', tag: 'bg-grass-300' },
-  [RESOURCE_TYPES.DOCUMENTATION]: { band: 'bg-sky-400', tint: 'bg-sky-100', tag: 'bg-sky-200' },
-  [RESOURCE_TYPES.ARTICLE]: { band: 'bg-sun-400', tint: 'bg-sand-100', tag: 'bg-sun-300' },
-  [RESOURCE_TYPES.VIDEO]: { band: 'bg-wood-500', tint: 'bg-sand-100', tag: 'bg-wood-300' },
+  [RESOURCE_TYPES.VIDEO_COURSE]: { band: 'bg-gold-500', tint: 'bg-[linear-gradient(135deg,#173d32,#24503f)]', tag: 'border-gold-500/40 bg-gold-200/40 text-gold-700' },
+  [RESOURCE_TYPES.ONLINE_COURSE]: { band: 'bg-forest-700', tint: 'bg-[linear-gradient(135deg,#102c25,#286b50)]', tag: 'border-forest-700/20 bg-forest-100 text-forest-700' },
+  [RESOURCE_TYPES.DOCUMENTATION]: { band: 'bg-forest-900', tint: 'bg-[linear-gradient(135deg,#132f28,#2f4f43)]', tag: 'border-slate-200 bg-slate-100 text-slate-700' },
+  [RESOURCE_TYPES.ARTICLE]: { band: 'bg-gold-200', tint: 'bg-[linear-gradient(135deg,#1b3b30,#41583b)]', tag: 'border-gold-500/30 bg-ivory-50 text-gold-700' },
+  [RESOURCE_TYPES.VIDEO]: { band: 'bg-[#3f8a68]', tint: 'bg-[linear-gradient(135deg,#163a33,#2a5547)]', tag: 'border-forest-700/20 bg-white text-forest-700' },
 };
 
 /**
@@ -55,10 +55,10 @@ export default function ResourceCard({ resource, onRemove }) {
   return (
     <Card as="article" padding="none" interactive className="group relative flex flex-col overflow-hidden">
       {/* The coloured cover band at the top, with an ink line under it. Decoration only. */}
-      <div className={cn('h-3 border-b-2 border-ink', colours.band)} aria-hidden="true" />
+      <div className={cn('h-1', colours.band)} aria-hidden="true" />
       {/* A fixed 16:9 box with an ink line under it. The YouTube image is 4:3 with black bars, so
           "object-cover" crops it to the box instead of making the box taller. */}
-      <div className={cn('relative aspect-video overflow-hidden border-b-2 border-ink', colours.tint)}>
+      <div className={cn('relative aspect-video overflow-hidden', colours.tint)}>
         {/* A YouTube link shows the thumbnail image. Other links show the type icon and the website name. */}
         {videoId ? (
           // The title below says what the video is, so the image is decorative.
@@ -73,20 +73,20 @@ export default function ResourceCard({ resource, onRemove }) {
           />
         ) : (
           // The light type colour (from the box above) with the icon and the website name in the middle.
-          <div className="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-ink">
-            {/* The type icon on a paper tile with an ink outline and a small ink base. */}
-            <span className="grid size-14 place-items-center rounded-2xl border-2 border-ink bg-paper shadow-[0_3px_0_0_var(--color-ink)]">
+          <div className="flex size-full flex-col items-center justify-center gap-2 px-4 text-center text-ivory-50">
+            {/* The type icon on a small light tile. */}
+            <span className="grid size-14 place-items-center rounded-full border border-gold-500/40 bg-black/10 text-gold-200">
               <TypeIcon className="size-7" aria-hidden="true" />
             </span>
             {/* The website name in the rounded display font. */}
-            <span className="font-display text-sm font-semibold">{resource.provider}</span>
+            <span className="text-sm font-medium">{resource.provider}</span>
           </div>
         )}
       </div>
 
       {/* The text part of the card. flex-1 lets it fill the rest of the card height. */}
       <div className="flex flex-1 flex-col p-4">
-        {/* Two labels: the type (a sticker in the cover colour, with its icon) and the audience. */}
+        {/* Two labels: the type (a tag in the cover colour, with its icon) and the audience. */}
         <div className="flex flex-wrap gap-1.5">
           <span className={cn('toon-tag inline-flex items-center gap-1 whitespace-nowrap', colours.tag)}>
             {/* The icon is decoration, the text names the type. */}
@@ -98,11 +98,11 @@ export default function ResourceCard({ resource, onRemove }) {
         </div>
 
         {/* The topic, in small capital letters. */}
-        <p className="mt-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+        <p className="grove-eyebrow mt-3">
           {RESOURCE_TOPIC_LABELS[resource.topicId]}
         </p>
         {/* The title, which is also the link. */}
-        <h3 className="mt-1 text-base font-semibold text-ink">
+        <h3 className="mt-1 text-lg leading-snug">
           {/* "after:absolute after:inset-0" stretches the link over the whole card. */}
           {/* target="_blank" opens a new tab. rel="noopener noreferrer" stops the new page from */}
           {/* controlling this tab and from seeing which page sent the visitor. */}
@@ -111,7 +111,7 @@ export default function ResourceCard({ resource, onRemove }) {
             href={resource.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded after:absolute after:inset-0 hover:text-wood-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="rounded after:absolute after:inset-0 hover:text-forest-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
           >
             {resource.title}
             <span className="sr-only"> (opens in a new tab)</span>

@@ -46,18 +46,20 @@ skillforge/                       # Repository root (Git). First named edunova/
         ├── lib/dates.js          # formatDate, formatRelative, daysFromNow (date-fns)
         ├── context/authContext.js# React context of the login session
         ├── hooks/                # useFieldIds (field ids), useAuth (the session)
-        ├── constants/            # roles.js (ROLES), resources.js (types, topics, statuses), training.js (enrollment and certificate values)
-        ├── data/                 # Mock users (8), invites, departments, resources (39 links), courses, enrollments, certificates
-        ├── services/             # ApiError, mockSession, authService, resourceService, departmentService, fileStorageService, profileService
+        ├── constants/            # roles.js (ROLES), resources.js, training.js, invites.js, portal.js (home page and people list of each role)
+        ├── data/                 # Mock users (10, two teams), invites, departments, resources (39 links), courses, enrollments, certificates
+        ├── services/             # ApiError, mockSession, accessRules, authService, inviteService, userService, enrollmentService, profileService, course and path services
         ├── schemas/              # zod schemas: authSchemas.js, resourceSchemas.js
-        ├── layouts/              # PublicLayout, AuthLayout
+        ├── layouts/              # PublicLayout (home, 404), AppLayout (logged-in pages, role sidebar), AuthLayout
         ├── components/
-        │   ├── auth/             # LoginForm, AcceptInviteForm, InviteDetails, DemoAccounts, AuthProvider, RequireAuth
-        │   ├── layout/           # Logo, Navbar, Footer, PageLoader
+        │   ├── auth/             # LoginForm, AcceptInviteForm, InviteDetails, DemoAccounts, AuthProvider, RequireAuth, RequireRole
+        │   ├── layout/           # Logo, Navbar, Footer, PageLoader, AppSidebar
+        │   ├── portal/           # AssignCourseModal, TraineeRoster, PortalPersonCard, TrainerSelect, InviteForm, InviteList, LoadError, PeopleListRedirect
         │   ├── resources/        # ResourceCard, ResourceFilters, AddResourceForm, RemoveResourceModal
         │   ├── profile/          # ProfileHeader, TrainingSummary, StatTile, EnrollmentItem, CertificateItem, PersonCard
         │   └── ui/               # UI kit: 16 components, FormField, buttonClasses, index.js
-        └── pages/                # HomePage, LoginPage, AcceptInvitePage, ResourcesPage, ProfilePage, PeoplePage, NotFoundPage, ErrorPage, UiKitPage (development only)
+        └── pages/                # Home, Login, AcceptInvite, Dashboard, Courses, CourseDetails, LearningPath, Resources, Profile,
+                                  #   AdminOverview, AdminPeople, AdminInvites, Team, Trainees, NotFound, Error, UiKit (development only)
 ```
 
 Step 3 started `data/`, `services/` and `schemas/` with the authentication files. The profile work added the first course, enrollment and certificate data. Step 4 extends those files with modules, lessons, quizzes and job roles. Other folders that later steps add to `client/src/`: `features/` or role folders for the portals (Steps 7 to 12). The Phase 2 backend goes in `server/` beside `client/`.
@@ -98,6 +100,7 @@ Step 3 started `data/`, `services/` and `schemas/` with the authentication files
 | Styles and design tokens | `client/src/index.css` |
 | Shared components (buttons, fields, cards, modal, tabs) | `client/src/components/ui/`, see [UI Kit](architecture/ui-kit.md) |
 | Mock data and services | `client/src/data/`, `client/src/services/`, see [Authentication](workflows/authentication.md) |
+| Roles, access rules, invites and course assignments | `client/src/services/accessRules.js`, `inviteService.js`, `userService.js`, `enrollmentService.js`, see [Roles, Teams and Course Assignments](workflows/roles-and-assignments.md) |
 | Form validation | `client/src/schemas/` |
 | Component showcase | `http://localhost:5173/ui-kit` while `npm run dev` runs |
 | Tests | None yet. No test runner is configured in Phase 1 |

@@ -20,21 +20,21 @@ export default function EmptyState({ icon: Icon = Inbox, title, description, act
   // Build the tag name, such as "h3". JSX renders it because the variable starts with a capital letter.
   const Heading = `h${headingLevel}`;
 
-  // A centred column inside a dashed, rounded, light grey box with lots of padding.
+  // A centred column inside a dashed, rounded, warm white box with lots of padding.
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-[1.5rem] border-2 border-dashed border-ink/40 bg-paper/90 px-6 py-12 text-center',
+        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-paper px-6 py-12 text-center',
         className,
       )}
     >
-      {/* A 48px brand coloured circle with the icon centred inside (grid + place-items-center). */}
-      <span className="grid size-14 place-items-center rounded-full border-2 border-ink bg-sun-200 text-ink shadow-[0_3px_0_0_var(--color-ink)]">
+      {/* A 56px soft sage circle with a thin gold edge and the icon centred inside (grid + place-items-center). */}
+      <span className="grid size-14 place-items-center rounded-full bg-forest-100 text-forest-700 shadow-[inset_0_0_0_1px_rgb(198_161_91/0.4)]">
         {/* The icon is decoration only, so it is hidden from screen readers. */}
         <Icon className="size-6" aria-hidden="true" />
       </span>
       {/* The title, in the heading tag chosen above. */}
-      <Heading className="mt-4 text-base font-semibold text-slate-900">{title}</Heading>
+      <Heading className="mt-4 text-lg text-slate-900">{title}</Heading>
       {/* The optional description. max-w-sm keeps lines short and easy to read. */}
       {description && <p className="mt-1 max-w-sm text-sm text-slate-600">{description}</p>}
       {/* The optional action, with space above it. */}

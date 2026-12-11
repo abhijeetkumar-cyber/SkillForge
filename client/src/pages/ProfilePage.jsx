@@ -14,13 +14,13 @@ import ProfileHeader from '@/components/profile/ProfileHeader';
 import TrainingSummary from '@/components/profile/TrainingSummary';
 // UI kit parts: alert box, button, empty state, spinner, tabs, and the button class helper.
 import { Alert, Button, EmptyState, Spinner, Tabs, buttonClasses } from '@/components/ui';
-// ROLES holds the role names, so we never type them as strings.
-import { ROLES } from '@/constants/roles';
+// The people list of each staff role (path and name); trainees have none.
+import { PEOPLE_LIST } from '@/constants/portal';
 // ENROLLMENT_STATUS holds the status names of an enrollment (for example COMPLETED).
 import { ENROLLMENT_STATUS } from '@/constants/training';
 // useAuth gives the logged-in user.
 import { useAuth } from '@/hooks/useAuth';
-// useWorldStation flies the 3D world camera to this page's island (the cosy cottage).
+// useWorldStation glides the 3D forest camera to this page's place on the path.
 import useWorldStation from '@/hooks/useWorldStation';
 // queryKeys holds the cache keys used by useQuery.
 import { queryKeys } from '@/lib/queryClient';
@@ -50,7 +50,7 @@ function ItemList({ items, empty, renderItem }) {
 export default function ProfilePage() {
   // The logged-in user. This page is inside RequireAuth, so user is never null here.
   const { user } = useAuth();
-  // Fly the world camera to the cottage island behind this page. Hooks run before any early return.
+  // Glide the forest camera to the profile's place. Hooks run before any early return.
   useWorldStation('profile');
   // Read :userId from the URL. On /profile there is no :userId, so the
   // default value "= user.id" gives the logged-in user's own id.
@@ -62,15 +62,16 @@ export default function ProfilePage() {
   // The loaded profile, or undefined while it is loading.
   const profile = profileQuery.data;
 
-  // Admins and managers can open the People page.
-  const canListPeople = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
+  // Admins, managers and trainers have a people list; trainees do not.
+  const peopleList = PEOPLE_LIST[user.role];
+  const canListPeople = Boolean(peopleList);
   // The name of the People page link for this role.
-  const peopleLabel = user.role === ROLES.ADMIN ? 'People' : 'My team';
+  const peopleLabel = peopleList?.label ?? '';
   // true when the URL points to the logged-in user (known before the data loads).
   const isOwn = userId === user.id;
 
   // Loading state: return early with a spinner. The code below runs only when not loading.
-  // world-page lets the 3D world show around the page; the spinner sits on a paper panel.
+  // world-page lets the 3D forest show around the page; the spinner sits on an ivory panel.
   if (profileQuery.isPending) {
     return (
       <div className="world-page container-page pt-8">
@@ -90,7 +91,7 @@ export default function ProfilePage() {
     return (
       <div className="world-page container-page pt-8">
         <title>Profile | SkillForge</title>
-        {/* A paper panel holds the message, so it reads well over the 3D world. */}
+        {/* An ivory panel holds the message, so it reads well over the 3D forest. */}
         <div className="toon-panel p-3 sm:p-4">
           {/* 404 means the profile does not exist (or you may not see it): show an empty state. */}
           {/* headingLevel={1} makes its title the page <h1>. The action is a link back: */}
@@ -103,7 +104,7 @@ export default function ProfilePage() {
               title="Profile not found"
               description={error.message}
               action={
-                <Link to={canListPeople ? '/people' : '/profile'} className={buttonClasses({ variant: 'outline' })}>
+                <Link to={canListPeople ? peopleList.path : '/profile'} className={buttonClasses({ variant: 'outline' })}>
                   {canListPeople ? `Back to ${peopleLabel.toLowerCase()}` : 'Go to my profile'}
                 </Link>
               }
@@ -190,17 +191,17 @@ export default function ProfilePage() {
     },
   ];
 
-  // Success state: the full profile page, like the person's cottage in the world.
-  // world-page lets the 3D world show around the page. grid-cols-1 stops long text from overflowing on small screens.
+  // Success state: the full profile page.
+  // world-page lets the 3D forest show around the page. grid-cols-1 stops long text from overflowing on small screens.
   return (
-    <div className="world-page container-page grid grid-cols-1 gap-6 pt-8">
+    <div className="world-page container-page grid grid-cols-1 gap-6 pt-6 lg:pt-10">
       {/* Tab text: "My profile" for your own profile, else the person's name. */}
       <title>{isOwnProfile ? 'My profile | SkillForge' : `${profile.user.name} | SkillForge`}</title>
 
       {/* A "Back to people" link, only when you look at someone else and you can open the People page. */}
-      {/* It looks like a small paper button (buttonClasses); w-fit makes it only as wide as its text. */}
+      {/* It looks like a small light button (buttonClasses); w-fit makes it only as wide as its text. */}
       {!isOwnProfile && canListPeople && (
-        <Link to="/people" className={buttonClasses({ variant: 'outline', size: 'sm', className: 'w-fit' })}>
+        <Link to={peopleList.path} className={buttonClasses({ variant: 'outline', size: 'sm', className: 'w-fit' })}>
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to {peopleLabel.toLowerCase()}
         </Link>
@@ -211,10 +212,10 @@ export default function ProfilePage() {
       {/* The training numbers. isOwnProfile changes the wording ("you" or the person). */}
       <TrainingSummary summary={profile.summary} isOwnProfile={isOwnProfile} />
 
-      {/* The training section with the three tabs, on a big paper panel of the world. */}
-      <section aria-labelledby="training-heading" className="toon-panel p-4 sm:p-6">
+      {/* The training section with the three tabs, on a big ivory panel. */}
+      <section aria-labelledby="training-heading" className="toon-panel p-5 sm:p-7">
         {/* The heading: "My training" or, for example, "Meera's training". Headings use the ink colour. */}
-        <h2 id="training-heading" className="text-xl font-semibold">
+        <h2 id="training-heading" className="text-2xl">
           {isOwnProfile ? 'My training' : `${firstName}’s training`}
         </h2>
         {/* key: a new person starts on the first tab again. */}

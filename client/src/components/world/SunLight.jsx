@@ -27,7 +27,7 @@ export default function SunLight({ station }) {
       ref={lightRef}
       position={[14, 24, 12]}
       intensity={2.1}
-      color="#fff3dc"
+      color="#ffe2a8"
       castShadow
       shadow-mapSize={[1024, 1024]}
       shadow-camera-left={-12}

@@ -3,7 +3,9 @@
 
 This document is the short version of `docs/SkillForge-Project-Documentation.pdf` (about 260 pages). It gives the main facts of each chapter on about 20 pages. The full PDF also holds the complete source code, every test result and the full prompt log. Each section ends with the name of the full document, so you can read more.
 
-The state is the state of 2026-12-07: Phase 1 Steps 0 to 3c are done, and Step 4 is next.
+The state is the state of 2026-12-09: Phase 1 Steps 0 to 3c are done, and Parts 1 and 2 of the roles step (data and services, then the portal) are done. Part 3 is next.
+
+> **Update 4.41 (2026-12-09): the Management Workspace.** Admins, managers and trainers now work in one plain workspace at `/workspace` (no 3D world, no animation, a role sidebar and breadcrumbs). The staff pages that this guide names (`/admin`, `/admin/people`, `/admin/invites`, `/team`, `/trainees`, `/trainer/...`) redirect to the workspace. The new pages are in [Management Workspace](../workflows/management-workspace.md). The trainee pages changed too (the top-to-bottom learning path, the course outline, one lesson layout and the final assessment); see the trainee learning document. This guide is not rewritten yet for 4.41.
 
 ## 1. What SkillForge Is
 
@@ -12,15 +14,15 @@ SkillForge is a training platform for every role in a company. It holds training
 Three rules make it a company product and not a public course shop:
 
 - **Invite-only accounts.** There is no public sign-up. An admin invites each employee, and the employee only sets a password.
-- **Four roles.** Employee, Manager, Trainer and Admin. Each role gets its own portal from Step 7.
+- **Four roles.** Trainee, Manager, Trainer and Admin. The stored value of the trainee role is `employee`. Each role starts on its own home page after the login. The admin, the manager and the trainer have portal pages.
 - **Compliance reports instead of payments.** There are no prices. Admins see who completed the mandatory training.
 
 | Role | Who | What the role does (full product) |
 |------|-----|-----------------------------------|
-| Employee | Every person in the company | Takes assigned and chosen training, quizzes and certificates |
-| Manager | A person who leads a team | Sees team progress, assigns training with due dates |
-| Trainer | A subject expert | Builds courses, grades work, reads feedback |
-| Admin | HR or Learning and Development | Invites users, sets mandatory training, reads compliance reports |
+| Trainee | Every person in the company who takes training | Takes mandatory training and the courses that their manager or trainer assigns, quizzes and certificates. Cannot enroll in a course alone |
+| Manager | A person who leads a team | Sees team progress, picks a trainer for each trainee, assigns training with due dates |
+| Trainer | A subject expert | Sees their trainees, assigns courses to them, builds courses, grades work |
+| Admin | HR or Learning and Development | Sees every user, invites users, sets mandatory training, reads compliance reports |
 
 ### Two phases
 
@@ -44,18 +46,22 @@ The mock data and the service functions of Phase 1 have the same shape as the re
 | 3b | Learning resources: 39 checked links, **Add document**, the login session | Done |
 | 3c | Profiles and training progress: `/profile`, `/people`, courses, enrollments, certificates | Done |
 | Extra | A comment on each line or block of the source, and a 30-page walkthrough PDF | Done |
-| 4 | Mock data layer: modules, lessons, quizzes, learning paths, job roles | Next |
-| 5 to 12 | Training library, course detail, portals, course player, quizzes, course builder, manager and admin pages | Not started |
+| Extra | The dashboard, the course pages, the career quest and the 3D world interface | Done |
+| Roles 1 | Roles, teams and assignments, Part 1: access rules, invite, trainer and course services, saved tables | Done |
+| Roles 2 | Part 2, the portal: sidebar layout, role guard, admin overview, people and invites, manager team, trainer trainees | Done |
+| Roles 3 and 4 | The trainee side, then animation and interface quality | Next |
+| Later | The course builder, compliance reports and charts | Not started |
 
 What works today:
 
 - the home page, the 404 page and the error page
 - login with four demo accounts, and the accept-invite page
+- the dashboard, the course pages and the career quest in the 3D world
 - the learning resources page with filters, **Add document** and remove
 - each person's profile with all their training progress
-- the **My team** page for a manager and the **People** page for an admin
+- the portal: **Overview**, **People** and **Invites** for an admin, **My team** for a manager (pick a trainer, assign a course) and **My trainees** for a trainer (assign a course)
 
-What does not exist yet: the training library (`/courses` shows the 404 page), the role portals, the course player, quizzes and the backend.
+What does not exist yet: the course builder, compliance reports and the backend.
 
 **Full documents:** Phase 1 Frontend Plan, Project History section 7.
 
@@ -98,7 +104,7 @@ The app has four layers. Each layer talks only to the layer below it:
 1. **Pages and components** show the data and take the user's input.
 2. **TanStack Query** loads data, keeps it in a cache, and loads it again after a change.
 3. **Services** (`client/src/services/`) are the mock API. Each function waits 300 to 800 milliseconds, checks the session and the access rules, and returns a Promise.
-4. **Mock data** (`client/src/data/`) is the mock database: JavaScript arrays with the columns of the future tables.
+4. **Mock data** (`client/src/data/`) is the mock database: JavaScript arrays with the columns of the future tables. `lib/mockDb.js` saves the users, invites, enrollments and certificates tables in `localStorage`, so changes stay after a reload.
 
 A page never imports mock data. It always calls a service. In Phase 2 a service function sends an HTTP request in place of its mock body, and the pages do not change.
 
@@ -108,14 +114,14 @@ A page never imports mock data. It always calls a service. In Phase 2 a service 
 |--------|---------------|
 | `main.jsx` | Starts React and puts the providers around the app |
 | `routes/router.jsx` | The one route table |
-| `layouts/` | `PublicLayout` and `AuthLayout` |
+| `layouts/` | `PublicLayout`, `AppLayout` and `AuthLayout` |
 | `pages/` | One file for each page |
 | `components/ui/` | The UI kit |
-| `components/layout/`, `auth/`, `resources/`, `profile/` | Components of one area |
+| `components/layout/`, `auth/`, `portal/`, `resources/`, `profile/` | Components of one area |
 | `services/` | The mock API and `ApiError` |
 | `data/` | Mock users, invites, departments, resources, courses, enrollments, certificates |
 | `schemas/` | zod validation rules |
-| `constants/`, `lib/`, `hooks/`, `context/` | Role values, helpers, `useAuth()`, the session context |
+| `constants/`, `lib/`, `hooks/`, `context/` | Role values, role home pages (`portal.js`), helpers, `useAuth()`, the session context |
 
 **Full documents:** System Overview, Codebase Guide.
 
@@ -136,60 +142,56 @@ The order is important. `AuthProvider` is inside `QueryClientProvider`, so a log
 
 ## 6. Routes and Pages
 
-![The route tree: two layouts, the login guard and the pages](diagrams/walkthrough-routes.png)
+![The route tree: three layouts, the login guard and the role guard](diagrams/walkthrough-routes.png)
 
 | URL | Page | Layout | Login | Who can use it |
 |-----|------|--------|-------|----------------|
 | `/` | `HomePage` | `PublicLayout` | No | Everyone |
-| `/login` | `LoginPage` | `AuthLayout` | No | Everyone. A logged-in person goes on to `/resources` |
+| `/login` | `LoginPage` | `AuthLayout` | No | Everyone. A logged-in person goes on to the home page of their role |
 | `/invite/:token` | `AcceptInvitePage` | `AuthLayout` | No | A person with an invite link |
-| `/resources` | `ResourcesPage` | `PublicLayout` + `RequireAuth` | Yes | Every role |
-| `/profile` | `ProfilePage` | `PublicLayout` + `RequireAuth` | Yes | Every role (own profile) |
-| `/people` | `PeoplePage` | `PublicLayout` + `RequireAuth` | Yes | Managers (their team) and admins (everyone) |
-| `/people/:userId` | `ProfilePage` | `PublicLayout` + `RequireAuth` | Yes | The person, their manager, or an admin |
+| `/dashboard`, `/courses`, `/courses/:courseId`, `/path` | The training pages | `AppLayout` | Yes | Every role |
+| `/resources`, `/profile` | `ResourcesPage`, `ProfilePage` | `AppLayout` | Yes | Every role |
+| `/people/:userId` | `ProfilePage` | `AppLayout` | Yes | Every role. The service answers `404` for a person the viewer may not see |
+| `/admin`, `/admin/people`, `/admin/invites` | `AdminOverviewPage`, `AdminPeoplePage`, `AdminInvitesPage` | `AppLayout` + `RequireRole` | Yes | Admin |
+| `/team` | `TeamPage` | `AppLayout` + `RequireRole` | Yes | Manager |
+| `/trainees` | `TraineesPage` | `AppLayout` + `RequireRole` | Yes | Trainer |
+| `/people` | `PeopleListRedirect` | `AppLayout` + `RequireRole` | Yes | Admin, manager and trainer: a redirect to their own list |
 | `/ui-kit` | `UiKitPage` | `PublicLayout` | No | Developers. Only in `npm run dev` |
 | Any other path | `NotFoundPage` | `PublicLayout` | No | Everyone |
 
 Important facts about the routes:
 
-- **Layout routes** have no path. They put a frame around their child pages with `<Outlet />`.
+- **Layout routes** have no path. They put a frame around their child pages with `<Outlet />`, or they check something first.
+- **Role home pages** (`ROLE_HOME` in `constants/portal.js`): trainee `/dashboard`, manager `/team`, trainer `/trainees`, admin `/admin`. The login, the sidebar logo, the home page and the 404 page use `homePathOf(user)`.
 - **Lazy routes.** Each page except the home page and the 404 page downloads only when a user opens it. `PageLoader` shows a spinner while it downloads.
-- **Error page.** Both layouts have `errorElement: <ErrorPage />`. A crash in a page shows this page and not a blank screen.
+- **Error page.** Each branch has `errorElement: <ErrorPage />`. A crash in a page shows this page and not a blank screen.
 - **Page titles.** Each page renders its own `<title>`, for example "Log in | SkillForge". React 19 moves it into the `<head>`.
 
 ### How the pages connect
 
 | From | Link or action | Goes to |
 |------|----------------|---------|
-| Navbar | Logo | `/` |
-| Navbar (logged out) | **Training library**, **Log in** | `/courses` (404 until Step 5), `/login` |
-| Navbar (logged in) | **Learning resources** | `/resources` |
-| Navbar (manager, admin) | **My team**, **People** | `/people` |
-| Navbar (logged in) | Avatar and name, or **My profile** on a phone | `/profile` |
-| Navbar | **Log out** | `/` |
-| Login form | Successful login | The page that asked for the login, or `/resources` |
+| Sidebar, Portal group | **Overview**, **People**, **Invites** (admin); **My team** (manager); **My trainees** (trainer) | `/admin`, `/admin/people`, `/admin/invites`; `/team`; `/trainees` |
+| Sidebar, My training group | **Dashboard**, **Courses**, **Career quest**, **Resources**, **My profile** | `/dashboard`, `/courses`, `/path`, `/resources`, `/profile` |
+| Sidebar | Logo; **Log out** | The role's home page; `/` |
+| Navbar (public pages) | Logo; **Log in** (logged out) | `/`; `/login` |
+| Login form | Successful login | The page that asked for the login, or the role's home page |
 | Accept-invite form | Account activated | `/login` with the email filled in |
-| People page | A person's card | `/people/:userId` |
-| Profile header | The manager's name (when the viewer may open it) | `/people/:managerId` |
+| A people list | A person's name or card | `/people/:userId` |
+| Profile of another person | **Back to people**, **my team** or **my trainees** | The viewer's list (`PEOPLE_LIST`) |
+| 403 panel, 404 page | **Go to my home page**, **Open my work page** | The role's home page |
 
 **Full documents:** App Walkthrough sections 3 and 4, App Shell, Page Navigation.
 
-## 7. Layouts, Navbar and the Login Guard
+## 7. Layouts, Sidebar and the Guards
 
-**PublicLayout** is the frame of most pages: a "Skip to main content" link, the sticky `Navbar`, `<main>` with the page, the `Footer` and `ScrollRestoration`.
+**PublicLayout** is the frame of the home page, the 404 page and the UI kit page: a "Skip to main content" link, the `Navbar`, `<main>` with the page, the `Footer` and `ScrollRestoration`.
+
+**AppLayout** is the frame of every page that needs a login. It has the `AppSidebar` and the page, and no navbar or footer. From 1024 pixels the sidebar is a sticky column of 256 pixels. Below 1024 pixels it is a top bar with a menu button, the logo and the avatar. The menu button opens a drawer (`role="dialog"`, `aria-modal`). The page behind it is `inert`. Escape or a new page closes it, and the focus returns to the menu button.
 
 **AuthLayout** is the frame of `/login` and `/invite/:token`. It has the form on the left and a brand panel on the right. Below 1024 pixels the brand panel is hidden.
 
-**The navbar** changes with the session and the role:
-
-| State | Links |
-|-------|-------|
-| Logged out | **Training library**, **Log in** |
-| Employee or trainer | **Learning resources**, avatar and name, **Log out** |
-| Manager | The same, plus **My team** |
-| Admin | The same, plus **People** |
-
-On a phone the links move into a menu. The menu button has `aria-expanded`, and the Escape key closes the menu.
+**The sidebar links** change with the role (see the table in section 6). A trainee has no **Portal** group. Under the links, the account box shows the avatar, the name, the role and **Log out**.
 
 **RequireAuth** is a layout route with no frame. It reads the session status:
 
@@ -197,9 +199,11 @@ On a phone the links move into a menu. The menu button has `aria-expanded`, and 
 |--------|---------------|
 | `checking` | A spinner, while a stored token is checked after a reload |
 | `anonymous` | A redirect to `/login`. It keeps the page you asked for, so the login can send you back |
-| `authenticated` | The child page |
+| `authenticated` | The child route |
 
-`RequireAuth` only decides what the browser shows. The real protection is in the services: each service that needs a login calls `requireRequestUser()`, which throws a `401` error without a valid session.
+**RequireRole** is a layout route inside `AppLayout`. It gets the roles that may see its pages. Any other role sees a `403` panel: "You cannot see this page" and a **Go to my home page** button. A trainee sees this panel on every portal page and on `/people`.
+
+The guards only decide what the browser shows. The real protection is in the services: each service that needs a login calls `requireRequestUser()` (`401`), and each portal service checks the role again (`403`) or hides the person (`404`).
 
 **Full documents:** App Shell, App Walkthrough section 5.
 
@@ -249,7 +253,7 @@ A headless Chrome test checked the `/ui-kit` page and passed 15 of 15 checks.
 
 ### Accept an invite
 
-1. The admin sends an invite. The email holds a link to `/invite/<token>`.
+1. The admin creates an invite on `/admin/invites`, copies its link (`/invite/<token>`) and sends it to the new person.
 2. `AcceptInvitePage` calls `getInvite(token)` and shows "Checking your invite".
 3. A valid invite shows "Welcome, *first name*", the invite details and the password form. The admin set the role, job title and department. The employee cannot change them.
 4. The employee types a password two times and accepts the policy.
@@ -263,7 +267,7 @@ An unknown token, an expired invite and a used invite each show their own messag
 1. The user types an email and a password, or selects a demo account button.
 2. zod checks the fields. A wrong field shows its message and gets the focus.
 3. `login()` returns `{ user, token }`. `signIn()` keeps the session.
-4. A toast says "Welcome back, *first name*!". The app opens the page that asked for the login, or `/resources`.
+4. A toast says "Welcome back, *first name*!". The app opens the page that asked for the login, or the home page of the role: `/dashboard`, `/team`, `/trainees` or `/admin`.
 
 A wrong email and a wrong password give the same message, so the form does not tell an attacker which emails have accounts.
 
@@ -282,14 +286,14 @@ All demo accounts use the password `Password123`. The login page shows it.
 
 | Role | Email | Person |
 |------|-------|--------|
-| Employee | `employee@skillforge.dev` | Rahul Mehta, Software Engineer |
+| Trainee | `employee@skillforge.dev` | Rahul Mehta, Software Engineer |
 | Manager | `manager@skillforge.dev` | Vikram Shah, Engineering Manager |
 | Trainer | `trainer@skillforge.dev` | Asha Verma, Senior Full Stack Engineer |
 | Admin | `admin@skillforge.dev` | Priya Nair, Learning and Development Lead |
 
-Four more people are in the data: Meera Iyer, Karan Malhotra, Sneha Pillai and Deepak Joshi. The invite `/invite/welcome-neha` is valid. The invite `/invite/expired-demo` shows the expired error.
+The data has 10 users in two teams. Vikram leads Rahul, Meera, Karan and Asha. Asha is the trainer of Rahul and Meera. Karan has no trainer yet. Anita Desai (`anita.desai@skillforge.dev`) leads Sneha Pillai, Deepak Joshi and the trainer Rohan Gupta (`rohan.gupta@skillforge.dev`). Rohan is the trainer of Sneha and Deepak. The invite `/invite/welcome-neha` is valid. The invite `/invite/expired-demo` shows the expired error.
 
-The mock data is in memory. A page reload resets accepted invites and new users.
+The users, invites, enrollments and certificates tables are saved in `localStorage`. New accounts, used invites and assigned courses stay after a page reload.
 
 **Full documents:** Authentication, ADR-005, ADR-007.
 
@@ -313,7 +317,7 @@ In Phase 2 the API keeps the session in an httpOnly cookie, and `GET /api/auth/m
 
 ## 11. Learning Resources
 
-![Learning resources for the employee](images/resources.jpg)
+![Learning resources for the trainee](images/resources.jpg)
 
 The page `/resources` shows 39 checked links to courses, videos and documents for every department. The sources are freeCodeCamp on YouTube, Udemy, Coursera, MDN Web Docs, GeeksforGeeks, Khan Academy, HubSpot Academy and others.
 
@@ -321,9 +325,9 @@ The page `/resources` shows 39 checked links to courses, videos and documents fo
 
 | Role | Sees | Can remove |
 |------|------|------------|
-| Employee | Links for everyone and links for their own department | Only the links they added |
+| Trainee | Links for everyone and links for their own department | Only the links they added |
 | Manager | The same, plus the departments of their team | Only the links they added |
-| Trainer | The same as an employee, plus every link they added | Only the links they added |
+| Trainer | The same as a trainee, plus every link they added | Only the links they added |
 | Admin | Every link | Every link |
 
 The service applies these rules. Each resource carries `permissions.canRemove`, so the page shows the remove button without its own copy of the rules. With the demo accounts, the Engineering people see 32 links and the admin sees all 39.
@@ -345,7 +349,7 @@ Links come first. Files come later in private Supabase Storage buckets. The Expr
 
 ## 12. Profiles and Training Progress
 
-![The profile of the employee, with an overdue mandatory course](images/profile.jpg)
+![The profile of the trainee, with an overdue mandatory course](images/profile.jpg)
 
 Each person has a profile with all their training progress:
 
@@ -356,13 +360,36 @@ Each person has a profile with all their training progress:
 
 ### Who sees which profile
 
-| Viewer | `/profile` | `/people` | `/people/:userId` |
-|--------|------------|-----------|-------------------|
-| Employee, Trainer | Own profile | "You cannot see this page" (`403`) | Own profile only; other people get "Profile not found" (`404`) |
-| Manager | Own profile | The people who report to them | Own profile and the profiles of the team |
-| Admin | Own profile | Every active person | Every profile |
+| Viewer | `/profile` | People list | `/people/:userId` |
+|--------|------------|-------------|-------------------|
+| Trainee | Own profile | None. The portal pages and `/people` show the `403` panel | Own profile only; other people get "Profile not found" (`404`) |
+| Trainer | Own profile | `/trainees`: their trainees | Own profile and the profiles of their trainees |
+| Manager | Own profile | `/team`: the trainees who report to them | Own profile and the profiles of the team |
+| Admin | Own profile | `/admin/people`: every other user, of every role | Every profile |
 
-A person that the viewer may not see gets `404`, the same as a person who does not exist.
+A person that the viewer may not see gets `404`, the same as a person who does not exist. The rules are in `services/accessRules.js`, and every service calls them.
+
+### Who assigns what
+
+- Nobody enrolls themselves. Each course is mandatory, or the trainee's manager or trainer assigns it.
+- Only the trainee's manager picks the trainer.
+- The trainee's manager or trainer assigns a course, with an optional due date.
+- Only an admin invites people. An admin does not assign trainers or courses.
+- A role that cannot do an action gets `403 FORBIDDEN`.
+- A course that nobody assigned is "Browse only": "Ask your trainer or manager to assign this course".
+- A completed course is locked. Its activities do not open again (`403 COURSE_COMPLETED`).
+
+### The portal pages (Part 2)
+
+| Page | What it does |
+|------|--------------|
+| **Overview** `/admin` | Number tiles from `getAdminOverview()`: active users, overall completion, overdue courses, pending invites. Users by role and a company completion bar |
+| **People** `/admin/people` | Every other user (9 of the 10 demo users) as cards. Role, department and search filters. The search waits 300 milliseconds. The old list stays on screen while a new one loads (`keepPreviousData`) |
+| **Invites** `/admin/invites` | The invite form (react-hook-form, `createInviteSchema`, field errors such as `409` under the email). The list with **Pending**, **Used** and **Expired** badges, **Copy link** and **Revoke** (with a confirm dialog) |
+| **My team** `/team` | The manager's trainees. Each card has a **Trainer** select that saves at once, a progress bar, an overdue badge and **Assign course** |
+| **My trainees** `/trainees` | The trainer's trainees, with progress and **Assign course** |
+
+The **Assign course** dialog loads `listAssignableCourses(userId)`. It has a search box and one radio card for each course. A course that the trainee has is disabled, with **Already assigned** or **Already completed**. The due date is optional and cannot be in the past. A toast says "*Course* is assigned to *name*." The cards show buttons only from the `permissions` flags of the service.
 
 ### Progress rules
 
@@ -377,11 +404,11 @@ A person that the viewer may not see gets `404`, the same as a person who does n
 | Mandatory progress | Completed mandatory courses divided by all mandatory courses |
 | Certificate status | **Valid**, **Expires soon** (30 days or less) or **Expired**. Compliance certificates last 12 months |
 
-The data has 12 courses, 43 enrollments and the certificates of the completed courses. The dates are counted from today with `daysFromNow()`, so the demo always shows overdue, due-soon, expiring and expired items. Rahul has one overdue mandatory course. Karan has two. Vikram has a certificate that expires soon. Priya has an expired certificate.
+The data has 12 courses, 43 enrollments and the certificates of the completed courses. Each enrollment has `source` (`mandatory`, `manager` or `trainer`), `assignedById`, `assignedAt` and `dueDate`. The API sends the assigner as `assignedBy: { id, name, role }`. The dates are counted from today with `daysFromNow()`, so the demo always shows overdue, due-soon, expiring and expired items. Rahul has one overdue mandatory course. Karan has two. Vikram has a certificate that expires soon. Priya has an expired certificate.
 
 A browser test passed 42 of 42 checks for these pages ([ADR-009](../adr/ADR-009-profiles-and-training-progress-data-first.md)).
 
-**Full documents:** Profiles and Training Progress, ADR-009.
+**Full documents:** Profiles and Training Progress, Roles and Assignments, App Walkthrough sections 11 and 12, ADR-009.
 
 ## 13. Data, Services and the Mock API
 
@@ -395,7 +422,7 @@ Every page that shows data follows the same pattern:
 4. A problem becomes an `ApiError` with an HTTP status, a code, a message and an optional `field`.
 5. The page shows a spinner, an error, an empty state or the data.
 
-A change uses `useMutation()`. After the change, the page updates the cache at once with `setQueryData()`, then loads the list again with `invalidateQueries()`.
+A change uses `useMutation()`. A new resource goes into the cache at once with `setQueryData()`, then the list loads again with `invalidateQueries()`. The portal changes refresh by key prefix: a new trainer or course refreshes every `['users']` key (lists, profiles, trainer counts, assignable courses). A new or revoked invite refreshes `['invites']` and `['users', 'overview']`.
 
 ### The mock API
 
@@ -411,7 +438,16 @@ A change uses `useMutation()`. After the change, the page updates the cache at o
 | `listDepartments()` | `GET /api/departments` | `401` |
 | `getStorageStatus()` | `GET /api/storage/status` | `401` |
 | `getUserProfile()` | `GET /api/users/:userId/profile` | `404 USER_NOT_FOUND` |
-| `listPeople()` | `GET /api/users` | `403 FORBIDDEN` |
+| `listPeople(filters)` | `GET /api/users?role=&departmentId=&search=` | `403 FORBIDDEN` (trainees) |
+| `getAdminOverview()` | `GET /api/admin/overview` | `403` (not an admin) |
+| `listInvites()` | `GET /api/invites` | `403` (not an admin) |
+| `createInvite()` | `POST /api/invites` | `403`, `409 USER_EXISTS`, `409 INVITE_EXISTS`, `422` |
+| `revokeInvite()` | `DELETE /api/invites/:id` | `403`, `404`, `409 INVITE_ALREADY_USED` |
+| `listTrainers()` | `GET /api/users?role=trainer` | `403` (not a manager or an admin) |
+| `listManagers()` | `GET /api/users?role=manager` | `403` (not an admin) |
+| `assignTrainer()` | `PATCH /api/users/:userId/trainer` | `403` (not the trainee's manager), `404`, `422` |
+| `listAssignableCourses()` | `GET /api/users/:userId/assignable-courses` | `403`, `404` |
+| `assignCourse()` | `POST /api/users/:userId/enrollments` | `403` (not the trainee's manager or trainer), `404`, `409 ALREADY_ASSIGNED`, `409 COURSE_COMPLETED`, `422` |
 
 The API will send each error with this JSON body. `ApiError` has the same fields:
 
@@ -443,7 +479,7 @@ A service never returns a password. `toPublicUser()` removes it.
 **Data and forms**
 
 - Pages get data only through services and TanStack Query. Each page shows loading, empty and error states.
-- Access rules and training numbers live in the services, never in pages.
+- Access rules and training numbers live in the services, never in pages. The shared role rules are in `services/accessRules.js`.
 - Forms use react-hook-form with `zodResolver(schema)`, `mode: 'onTouched'` and `noValidate`. An `ApiError` with a `field` shows under that field. Other errors show in an `Alert`.
 
 **Process**
@@ -494,6 +530,8 @@ There is no test runner in Phase 1. Each step is checked with `npm run build`, a
 | Login and invite | 21 of 21 checks |
 | Learning resources | 34 of 34 checks |
 | Profiles and People | 42 of 42 checks |
+| Roles Part 1: data and services | 102 of 102 checks |
+| Roles Part 2: the portal, at 1440 and 360 pixels | 81 of 81 checks |
 | Comments changed no code | The production build has the same 13 file hashes as before |
 
 ### Documentation tools
@@ -539,16 +577,11 @@ The whole project was built on 2026-12-06 in about 24 prompts to Claude Code.
 
 ## 18. Next Steps
 
-| Step | Work |
-|------|------|
-| 4 | Mock data layer: categories, courses with modules and lessons, learning paths for job roles, mandatory assignments, quizzes, policy acknowledgements, Q&A |
-| 5 | Training library: search, filters, sort, course cards |
-| 6 | Course detail: curriculum, trainer, target roles, start or continue |
-| 7 | Dashboard layout for the four portals and role-protected routes |
-| 8 and 9 | Employee: My Training, course player, quizzes, certificates, Q&A |
-| 10 | Trainer: multi-step course builder with drag and drop |
-| 11 | Manager: assign training, team progress. Trainer: grading and charts |
-| 12 | Admin: users and invites, departments, mandatory rules, course review, compliance reports |
+| Work | What it adds |
+|------|--------------|
+| Roles, Part 3 | The trainee side of the assignments |
+| Roles, Part 4 | Animation and interface quality across the portal |
+| Later Phase 1 steps | Trainer course builder with drag and drop, compliance reports and charts for the admin |
 
 ### Phase 2 backend
 

@@ -1,365 +1,220 @@
-// useState holds the open activity, the frozen pathway and the reset question.
-import { useState } from 'react';
-// Link goes back to the course list; useParams reads the course id from the address.
+// The address parts and links.
 import { Link, useParams } from 'react-router';
-// useQuery loads the course and the learning state; useQueryClient updates the cache after work is saved.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-// react-hot-toast shows small messages.
-import toast from 'react-hot-toast';
+// useQuery loads the course and the learner's progress.
+import { useQuery } from '@tanstack/react-query';
 // Icons.
-import { ArrowLeft, BookOpenCheck, Footprints, Lock, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react';
-// The learning parts: the activity dialog, the chapter locations, the badges and the progress meter.
-import ActivityModal from '@/components/learning/ActivityModal';
-import BadgeGrid from '@/components/learning/BadgeGrid';
-import ChapterLocation from '@/components/learning/ChapterLocation';
-import ProgressRing from '@/components/learning/ProgressRing';
-import { ACTIVITY_LOOKS } from '@/components/learning/learningIcons';
-// The topic look (the course picture).
-import { topicLook } from '@/components/courses/topicLooks';
-// The 3D pathway.
-import CoursePathway from '@/components/pathway/CoursePathway';
-// The title sign.
-import WorldSignboard from '@/components/world/WorldSignboard';
+import { ArrowRight, Award, Check, CircleCheck, Clock, Flag, Lock, Route, Target, UserRound } from 'lucide-react';
+// The course artwork.
+import CourseArt from '@/components/courses/CourseArt';
+// The course outline list (modules, lessons, final quiz, final assignment, completed).
+import CourseOutlineList from '@/components/learn/CourseOutlineList';
+// The activity icons.
+import { ACTIVITY_ICONS } from '@/components/learning/learningIcons';
+// The page title over the forest, and the scroll entrance of the side panels.
+import GroveHeader from '@/components/grove/GroveHeader';
+import Reveal from '@/components/grove/Reveal';
 // UI kit parts.
-import { Alert, Button, EmptyState, ProgressBar, Spinner, buttonClasses } from '@/components/ui';
-// The activity statuses and kind names.
-import { ACTIVITY_STATUS, ACTIVITY_TYPE_LABELS } from '@/constants/learning';
-// The login session.
-import { useAuth } from '@/hooks/useAuth';
-// Fly the world camera to the course island.
+import { Alert, Avatar, Badge, ProgressBar, Spinner, buttonClasses } from '@/components/ui';
+// The activity words.
+import { ACTIVITY_TYPE_LABELS } from '@/constants/learning';
+// Glide the forest camera to the course's place.
 import useWorldStation from '@/hooks/useWorldStation';
-// Date text.
-import { formatDate } from '@/lib/dates';
-// The cache keys.
+// The cache keys and the date text.
 import { queryKeys } from '@/lib/queryClient';
-// The requests.
+import { formatDate } from '@/lib/dates';
+// The course outline (everyone) and the learner's progress (assigned courses).
 import { getCourseDetails } from '@/services/courseService';
-import { getCourseLearning, resetCourseProgress } from '@/services/courseLearningService';
+import { getCourseLearning } from '@/services/courseLearningService';
 
-// The pathway place of each activity status. Activities that wait for earlier ones show as
-// "upcoming" markers ahead of the snake; gates are only for courses the learner is not enrolled in.
-const PATH_STATUS = {
-  [ACTIVITY_STATUS.COMPLETED]: 'completed',
-  [ACTIVITY_STATUS.CURRENT]: 'current',
-  [ACTIVITY_STATUS.LOCKED]: 'upcoming',
-};
-
-/** The pathway checkpoints of an enrolled learner, one per activity. */
-function learningCheckpoints(learning, onOpen) {
-  return learning.chapters.flatMap((chapter) =>
-    chapter.activities.map((activity) => {
-      const status = PATH_STATUS[activity.status];
-      const canOpen = activity.status !== ACTIVITY_STATUS.LOCKED;
-      return {
-        id: activity.id,
-        title: activity.title,
-        subtitle: `${ACTIVITY_TYPE_LABELS[activity.type]} · ${activity.minutes} min`,
-        status,
-        accent: ACTIVITY_LOOKS[activity.type].accent,
-        // Completed and current stops open the dialog; the others explain why they wait.
-        onSelect: canOpen
-          ? () => onOpen(activity.id)
-          : () => toast('Finish the activities before this one first.', { icon: '🔒', id: 'activity-locked' }),
-      };
-    }),
-  );
+/** Minutes as "3 h 20 min" or "45 min". */
+function durationText(minutes) {
+  if (!minutes) return '—';
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
 }
 
-/** The pathway checkpoints in outline mode (not enrolled): every stop behind a gate. */
-function outlineCheckpoints(details) {
-  return details.chapters.flatMap((chapter) =>
-    chapter.activities.map((activity) => ({
-      id: activity.id,
-      title: activity.title,
-      subtitle: `${ACTIVITY_TYPE_LABELS[activity.type]} · ${activity.minutes} min`,
-      status: 'locked',
-      accent: ACTIVITY_LOOKS[activity.type].accent,
-      onSelect: () => toast('Ask your manager or an admin to assign this course.', { icon: '🔒', id: 'course-locked' }),
-    })),
+/** The outline of a course the person does not have: titles only, no links. */
+function BrowseOutline({ chapters }) {
+  return (
+    <ol className="flex flex-col gap-2">
+      {chapters.map((chapter, index) => (
+        <li key={chapter.id} className="rounded-2xl border border-line bg-white p-4">
+          <p className="flex items-center gap-3 text-[0.9375rem] font-medium text-slate-900">
+            {chapter.isFinal ? <Flag className="size-4 text-gold-700" aria-hidden="true" /> : <span className="grid size-7 place-items-center rounded-full bg-forest-100 font-serif text-sm text-forest-700" aria-hidden="true">{index + 1}</span>}
+            {chapter.title}
+          </p>
+          <ul className="mt-3 flex flex-col gap-1.5 pl-1">
+            {chapter.activities.map((activity) => {
+              const Icon = ACTIVITY_ICONS[activity.type];
+              return (
+                <li key={activity.id} className="flex items-center gap-2 text-sm text-slate-700">
+                  <Icon className="size-4 shrink-0 text-forest-700/70" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{activity.title}</span>
+                  <span className="text-xs text-slate-500">{ACTIVITY_TYPE_LABELS[activity.type]}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </li>
+      ))}
+    </ol>
   );
 }
 
 /**
- * /courses/:courseId: one course as an island. The title sign shows the course, the trainer and
- * the progress; the 3D path has one checkpoint per lesson, video, quiz and assignment; the
- * chapters are locations below it. Clicking the current checkpoint opens the activity dialog,
- * and only when the service accepts the work (reading time, watch time, quiz grade, a real
- * answer) does the progress change. The snake eats its apple after that, never before.
+ * The course page: /courses/:courseId. The title over the forest (topic, title, short description, trainer,
+ * duration, due date, progress and the Start or Continue button), then the outline: modules with their
+ * lessons (each module opens and closes), the final quiz, the final assignment and "Completed". Beside it:
+ * the course artwork, what you will learn (when the course has objectives), the trainer and the facts.
+ * The button goes to the next unfinished item. A course of the path that is still locked says which course
+ * opens it. People without the course see the outline only.
  */
 export default function CourseDetailsPage() {
   useWorldStation('course');
   const { courseId } = useParams();
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  // The open activity, or null.
-  const [activityId, setActivityId] = useState(null);
-  // The pathway checkpoints while the dialog is open. They wait, so the snake eats the apple
-  // after the dialog closes, where the learner can see it.
-  const [frozenCheckpoints, setFrozenCheckpoints] = useState(null);
-  // true while the "reset the demo" question shows.
-  const [confirmReset, setConfirmReset] = useState(false);
+  const detailsQuery = useQuery({ queryKey: queryKeys.courseDetails(courseId), queryFn: () => getCourseDetails(courseId), retry: false });
+  const canLearn = Boolean(detailsQuery.data?.permissions.canLearn);
+  const learningQuery = useQuery({ queryKey: queryKeys.courseLearning(courseId), queryFn: () => getCourseLearning(courseId), enabled: canLearn, retry: false });
 
-  // The course and its outline (everyone who is logged in).
-  const detailsQuery = useQuery({ queryKey: queryKeys.courseDetails(courseId), queryFn: () => getCourseDetails(courseId) });
-  const details = detailsQuery.data;
-  const canLearn = Boolean(details?.permissions.canLearn);
-  // The learner's activities and progress (enrolled learners only).
-  const learningQuery = useQuery({
-    queryKey: queryKeys.courseLearning(courseId),
-    queryFn: () => getCourseLearning(courseId),
-    enabled: canLearn,
-  });
-  const learning = learningQuery.data;
-
-  /** Refresh every page that shows training numbers. */
-  function refreshTrainingNumbers() {
-    // The course pages, the course list, the dashboard and the profiles (they start with 'users').
-    queryClient.invalidateQueries({ queryKey: queryKeys.courseCatalog });
-    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
-    queryClient.invalidateQueries({ queryKey: queryKeys.people });
+  if (detailsQuery.isPending || (canLearn && learningQuery.isPending)) {
+    return (
+      <div className="world-page container-page pt-10">
+        <div className="toon-panel grid place-items-center p-10"><Spinner label="Loading the course" /></div>
+      </div>
+    );
   }
-
-  // The demo reset: back to the seeded progress.
-  const resetMutation = useMutation({
-    mutationFn: () => resetCourseProgress(courseId),
-    onSuccess: (fresh) => {
-      queryClient.setQueryData(queryKeys.courseLearning(courseId), fresh);
-      refreshTrainingNumbers();
-      setConfirmReset(false);
-      toast.success('Demo progress reset.');
-    },
-    onError: (error) => toast.error(error.message),
-  });
-
-  /** Open an activity, and hold the pathway as it is until the dialog closes. */
-  function openActivity(id) {
-    if (!learning) return;
-    setFrozenCheckpoints(learningCheckpoints(learning, openActivity));
-    setActivityId(id);
-  }
-
-  /** The service accepted the work: save its answer in the cache and refresh the other pages. */
-  function handleCompleted(result) {
-    queryClient.setQueryData(queryKeys.courseLearning(courseId), result.learning);
-    refreshTrainingNumbers();
-    if (result.courseCompleted) toast.success('Course complete! Your certificate record is updated.');
-  }
-
-  /** Close the dialog. The native dialog can call this twice, so the second call does nothing. */
-  function closeActivity() {
-    if (activityId === null) return;
-    setActivityId(null);
-    // Let the pathway see the new progress: the snake now eats the apple of the finished stop.
-    setFrozenCheckpoints(null);
-  }
-
-  // The checkpoints the pathway shows now.
-  let checkpoints = [];
-  if (frozenCheckpoints) checkpoints = frozenCheckpoints;
-  else if (learning) checkpoints = learningCheckpoints(learning, openActivity);
-  else if (details && !canLearn) checkpoints = outlineCheckpoints(details);
-
-  // The chapters for the locations: with statuses when enrolled, the outline otherwise.
-  const chapters = learning?.chapters ?? (details && !canLearn ? details.chapters : []);
-  // The current activity (the "Continue" button opens it).
-  const currentActivity = learning?.chapters.flatMap((chapter) => chapter.activities).find((activity) => activity.id === learning.currentActivityId) ?? null;
-  const course = details?.course;
-  const CourseIcon = course ? topicLook(course.categoryId).icon : BookOpenCheck;
-
-  // A missing course or another error.
+  // A locked course of the path (403 COURSE_LOCKED) names the course that opens it; other errors say what went wrong.
   const error = detailsQuery.error ?? learningQuery.error;
   if (error) {
+    const isLocked = error.code === 'COURSE_LOCKED';
     return (
-      <div className="world-page container-page pt-8">
+      <div className="world-page container-page pt-10">
         <title>Course | SkillForge</title>
-        <div className="toon-panel flex flex-col gap-4 p-6">
-          <Alert variant="error" title={error.status === 404 ? 'Course not found' : 'This course could not load'}>
-            {error.message}
-          </Alert>
-          <div className="flex flex-wrap gap-2">
-            {error.status !== 404 && (
-              <Button variant="outline" onClick={() => (detailsQuery.isError ? detailsQuery.refetch() : learningQuery.refetch())}>
-                Try again
-              </Button>
-            )}
-            <Link to="/courses" className={buttonClasses({ variant: 'primary' })}>
-              <ArrowLeft className="size-4" aria-hidden="true" /> All courses
-            </Link>
+        <div className="toon-panel max-w-2xl p-6 sm:p-8">
+          <h1 className="flex items-center gap-3 text-3xl">
+            {isLocked && <Lock className="size-6 text-gold-700" aria-hidden="true" />}
+            {isLocked ? 'This course is locked' : 'This course cannot open'}
+          </h1>
+          <Alert variant={isLocked ? 'warning' : 'error'} className="mt-3">{error.message}</Alert>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link to="/path" className={buttonClasses({ variant: 'primary' })}><Route className="size-4" aria-hidden="true" /> My learning path</Link>
+            <Link to="/courses" className={buttonClasses({ variant: 'outline' })}>All courses</Link>
           </div>
         </div>
       </div>
     );
   }
 
-  // Loading (the course, or the learning state of an enrolled learner).
-  if (!details || (canLearn && !learning)) {
-    return (
-      <div className="world-page container-page pt-8">
-        <title>Course | SkillForge</title>
-        <div className="toon-panel grid place-items-center py-20">
-          <Spinner size="lg" label="Loading the course" />
-        </div>
-      </div>
-    );
-  }
-
-  const progress = learning?.progress;
+  const { course, chapters, enrollment, certificate, permissions } = detailsQuery.data;
+  const learning = learningQuery.data ?? null;
+  const progress = learning?.progress ?? null;
+  const isCompleted = permissions.isCompleted;
+  // The next item to open, and the button text.
+  const nextId = learning?.currentActivityId ?? null;
+  const started = (progress?.completedCount ?? 0) > 0;
 
   return (
-    <div className="world-page container-page pt-8">
+    <div className="world-page container-page pt-6 lg:pt-10">
       <title>{`${course.title} | SkillForge`}</title>
 
-      {/* Back to the course world. */}
-      <Link to="/courses" className={buttonClasses({ variant: 'outline', size: 'sm', className: 'mb-4' })}>
-        <ArrowLeft className="size-4" aria-hidden="true" /> All courses
-      </Link>
-
-      <WorldSignboard
-        icon={CourseIcon}
+      <GroveHeader
         eyebrow={course.categoryLabel}
         title={course.title}
-        description={`${course.trainer ? `Trainer ${course.trainer.name} · ` : ''}${course.lessonCount} activities in ${course.chapterCount} chapters · about ${course.durationMinutes} min`}
+        description={course.description}
         actions={
-          currentActivity && (
-            <Button variant="game" leftIcon={Footprints} onClick={() => openActivity(currentActivity.id)}>
-              {progress.completedCount === 0 ? 'Start the course' : 'Continue'}
-            </Button>
+          canLearn && !isCompleted && nextId ? (
+            <Link to={`/courses/${course.id}/learn/${nextId}`} className={buttonClasses({ variant: 'game' })}>
+              {started ? 'Continue' : 'Start course'} <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          ) : (
+            <Link to="/path" className="lux-btn-ghost min-h-11 px-5 text-sm"><Route className="size-4" aria-hidden="true" /> My learning path</Link>
           )
         }
       >
+        {/* The facts and the progress under the title. */}
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ivory-50/80">
+          {course.trainer && <li className="flex items-center gap-1.5"><UserRound className="size-4 text-gold-200" aria-hidden="true" /> {course.trainer.name}</li>}
+          <li className="flex items-center gap-1.5"><Clock className="size-4 text-gold-200" aria-hidden="true" /> {durationText(course.durationMinutes)}</li>
+          {enrollment?.dueDate && !isCompleted && <li className="flex items-center gap-1.5"><Target className="size-4 text-gold-200" aria-hidden="true" /> Due {formatDate(enrollment.dueDate)}</li>}
+        </ul>
         {progress && (
-          // The progress on the sign. The bar sits on a paper strip, so its label stays readable.
-          <div className="rounded-xl bg-paper/95 p-3 text-ink">
-            <ProgressBar
-              size="md"
-              variant={progress.isCompleted ? 'success' : 'brand'}
-              label={`${progress.completedCount} of ${progress.totalCount} activities done`}
-              value={progress.completedCount}
-              max={progress.totalCount}
-              showValue
-            />
+          <div className="mt-4 max-w-md">
+            <ProgressBar tone="dark" value={progress.completedCount} max={progress.totalCount} label={`${progress.completedCount} of ${progress.totalCount} items done`} showValue variant={isCompleted ? 'success' : 'brand'} />
           </div>
         )}
-      </WorldSignboard>
+      </GroveHeader>
 
-      {/* Not enrolled: the outline only. */}
-      {!canLearn && (
-        <Alert variant="info" title="You are not enrolled in this course" className="mt-6">
-          You can look at the outline. Ask your manager or an admin to assign it, and every stop opens.
-        </Alert>
-      )}
-
-      {/* The course is complete: the celebration panel, from the saved completion date. */}
-      {progress?.isCompleted && (
-        <section className="toon-panel enter mt-6 flex flex-col items-center gap-3 bg-sun-200 p-6 text-center sm:flex-row sm:text-left" aria-labelledby="complete-title">
-          <span className="float-bob grid size-16 shrink-0 place-items-center rounded-2xl border-[3px] border-ink bg-sun-400 shadow-[0_3px_0_0_var(--color-ink)]" aria-hidden="true">
-            <Trophy className="size-8" />
-          </span>
-          <div>
-            <h2 id="complete-title" className="text-2xl font-bold">
-              Course complete!
-            </h2>
-            <p className="text-sm font-medium text-ink">
-              Finished {progress.completedAt ? formatDate(progress.completedAt) : ''} · {progress.xp} XP earned. Your snake has eaten every apple on this island.
-            </p>
-          </div>
-        </section>
-      )}
-
-      <div className="mt-6 flex flex-col gap-6">
-        {/* The pathway of the activities. */}
-        <section className="toon-panel overflow-hidden bg-sky-100/90" aria-labelledby="course-path-title">
-          <div className="px-5 pt-5">
-            <h2 id="course-path-title" className="text-2xl font-bold">
-              The course path
-            </h2>
-            <p className="text-sm text-slate-600">
-              {canLearn
-                ? 'Each stop is one activity. Select the shining stop to do it, or a flag to review it.'
-                : 'Each stop is one activity of the course.'}
-            </p>
-          </div>
-          {checkpoints.length > 0 ? (
-            <CoursePathway checkpoints={checkpoints} storageKey={`${user?.id}.course.${courseId}`} label={`The activities of ${course.title}`} />
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <section className="toon-panel p-5 sm:p-7" aria-labelledby="outline-title">
+          <p className="grove-eyebrow">Modules and lessons</p>
+          <h2 id="outline-title" className="mt-1 mb-5 text-2xl">Course outline</h2>
+          {/* The completed course: said clearly, and locked (its items do not open again). */}
+          {isCompleted && (
+            <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-gold-500/40 bg-gold-200/30 p-4">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gold-500 text-forest-950" aria-hidden="true"><Check className="size-4" /></span>
+              <p className="text-sm text-slate-700">
+                <span className="block font-medium text-slate-900">You completed this course{enrollment?.completedAt ? ` on ${formatDate(enrollment.completedAt)}` : ''}.</span>
+                Its items are locked now. Your next course is on <Link to="/path" className="font-medium text-forest-700 underline decoration-gold-500/60 underline-offset-4">your path</Link>.
+              </p>
+            </div>
+          )}
+          {progress?.awaitingReview && (
+            <Alert variant="info" title="Waiting for your trainer" className="mb-4">Everything is handed in. The course is completed when your trainer passes all of your work.</Alert>
+          )}
+          {learning ? (
+            <CourseOutlineList courseId={course.id} learning={learning} canOpen={!isCompleted} />
           ) : (
-            <EmptyState className="m-5" title="No activities yet" description="The trainer has not added activities to this course." headingLevel={3} />
+            <>
+              {!canLearn && <Alert variant="info" className="mb-4">This course is not assigned to you. Your manager or trainer can add it to your path.</Alert>}
+              <BrowseOutline chapters={chapters} />
+            </>
           )}
         </section>
 
-        {/* The side panel: progress, level and badges (enrolled learners only). */}
-        {progress ? (
-          <aside className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-[18rem_minmax(0,1fr)_16rem]" aria-label="Your progress in this course">
-            <section className="toon-panel flex flex-col items-center gap-3 p-5 text-center">
-              <ProgressRing percent={progress.percent} />
-              <p className="flex items-center gap-1.5 font-display text-lg font-bold text-wood-700">
-                <Zap className="size-5" aria-hidden="true" /> {progress.xp} / {progress.totalXp} XP
-              </p>
-              <p className="toon-tag bg-sky-200">
-                Level {progress.stage.level} · {progress.stage.name}
-              </p>
-              {progress.nextStage && (
-                <p className="text-xs text-slate-600">
-                  {progress.nextStage.activitiesNeeded} more {progress.nextStage.activitiesNeeded === 1 ? 'activity' : 'activities'} to reach {progress.nextStage.name}
+        <aside className="flex flex-col gap-5">
+          {/* The course artwork with the trainer under it. */}
+          <Reveal className="toon-panel overflow-hidden">
+            <CourseArt course={course} className="h-32" />
+            {course.trainer && (
+              <div className="flex items-center gap-3 p-5">
+                <Avatar name={course.trainer.name} src={course.trainer.avatarUrl} size="md" decorative />
+                <p className="min-w-0 text-sm leading-tight">
+                  <span className="block text-xs text-slate-600">Your trainer</span>
+                  <span className="block truncate font-medium text-slate-900">{course.trainer.name}</span>
+                  {course.trainer.jobTitle && <span className="block truncate text-xs text-slate-500">{course.trainer.jobTitle}</span>}
                 </p>
-              )}
-            </section>
-            <section className="toon-panel p-5" aria-labelledby="badges-title">
-              <h2 id="badges-title" className="mb-3 flex items-center gap-2 text-lg font-bold">
-                <Sparkles className="size-5" aria-hidden="true" /> Badges
-              </h2>
-              <BadgeGrid achievements={learning.achievements} />
-              {learning.nextAchievement && (
-                <p className="mt-3 text-xs text-slate-600">
-                  Next: <span className="font-semibold text-ink">{learning.nextAchievement.name}</span> · {learning.nextAchievement.description}
-                </p>
-              )}
-            </section>
-            {/* The demo reset, with a second step so one click does not throw progress away. */}
-            <section className="card self-start p-4" aria-label="Demo tools">
-              {confirmReset ? (
-                <div className="flex flex-col gap-2">
-                  <p className="text-sm font-medium">Go back to the starting progress of this course? This is for the demo only.</p>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="danger" isLoading={resetMutation.isPending} loadingText="Resetting..." onClick={() => resetMutation.mutate()}>
-                      Yes, reset
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => setConfirmReset(false)}>
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Button size="sm" variant="ghost" leftIcon={RotateCcw} onClick={() => setConfirmReset(true)}>
-                  Reset demo progress
-                </Button>
-              )}
-            </section>
-          </aside>
-        ) : (
-          <aside className="toon-panel flex flex-col items-center gap-3 p-5 text-center" aria-label="Enrollment">
-            <span className="grid size-14 place-items-center rounded-2xl border-[3px] border-ink bg-slate-200" aria-hidden="true">
-              <Lock className="size-6" />
-            </span>
-            <p className="font-display text-lg font-bold">Behind the gate</p>
-            <p className="text-sm text-slate-600">Courses open when your manager or an admin assigns them. Your progress then shows here.</p>
-          </aside>
-        )}
+              </div>
+            )}
+          </Reveal>
+          {course.objectives.length > 0 && (
+            <Reveal as="section" delay={0.06} className="toon-panel p-5 sm:p-6" aria-labelledby="objectives-title">
+              <p className="grove-eyebrow">Objectives</p>
+              <h2 id="objectives-title" className="mt-1 text-xl">What you will learn</h2>
+              <ul className="mt-4 flex flex-col gap-2.5 text-sm text-slate-700">
+                {course.objectives.map((objective) => (
+                  <li key={objective} className="flex items-start gap-2.5"><CircleCheck className="mt-0.5 size-4 shrink-0 text-gold-700" aria-hidden="true" />{objective}</li>
+                ))}
+              </ul>
+            </Reveal>
+          )}
+          <Reveal as="section" delay={0.12} className="toon-panel p-5 sm:p-6" aria-labelledby="facts-title">
+            <p className="grove-eyebrow">Details</p>
+            <h2 id="facts-title" className="mt-1 text-xl">About this course</h2>
+            <dl className="mt-4 grid grid-cols-1 gap-3 text-sm">
+              {course.levelLabel && <div className="flex justify-between gap-3 border-b border-line pb-3"><dt className="text-slate-600">Level</dt><dd className="font-medium text-slate-900">{course.levelLabel}</dd></div>}
+              <div className="flex justify-between gap-3 border-b border-line pb-3"><dt className="text-slate-600">Items</dt><dd className="font-medium text-slate-900">{course.lessonCount}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-600">To complete</dt><dd className="text-right font-medium text-slate-900">Pass the final quiz and the final assignment</dd></div>
+              {course.prerequisites && <div className="border-t border-line pt-3"><dt className="text-slate-600">Before you start</dt><dd className="mt-0.5 font-medium text-slate-900">{course.prerequisites}</dd></div>}
+            </dl>
+            {certificate && (
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-medium text-gold-700">
+                <Award className="size-4" aria-hidden="true" /> Certificate issued {formatDate(certificate.issuedAt)}
+                {certificate.expiresAt && <Badge variant="neutral">valid to {formatDate(certificate.expiresAt)}</Badge>}
+              </p>
+            )}
+          </Reveal>
+        </aside>
       </div>
-
-      {/* The chapters as locations of the island. The large row gap leaves room for each location sign that sticks out above its panel. */}
-      <section className="mt-10" aria-labelledby="chapters-title">
-        <h2 id="chapters-title" className="mb-8 text-2xl font-bold">
-          Locations on this island
-        </h2>
-        <div className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
-          {chapters.map((chapter) => (
-            <ChapterLocation key={chapter.id} chapter={chapter} onOpen={canLearn ? openActivity : null} />
-          ))}
-        </div>
-      </section>
-
-      {/* The activity dialog (enrolled learners only). */}
-      {canLearn && <ActivityModal activityId={activityId} onCompleted={handleCompleted} onClose={closeActivity} />}
     </div>
   );
 }

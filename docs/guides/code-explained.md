@@ -6,14 +6,16 @@ This guide explains all the code of the SkillForge Phase 1 app in simple words. 
 It has three kinds of chapters:
 
 - **The big picture** (chapters 1 to 5): the build order, the folders, how the app starts, and which page connects to which page.
-- **The code, step by step** (chapters 6 to 11): every file in `client/src/`, block by block, in the order it was built.
-- **The workflows** (chapter 12): what happens, file by file, when a person does something in the app. Chapter 13 explains the words.
+- **The code, step by step** (chapters 6 to 12): every file in `client/src/`, block by block, in the order it was built.
+- **The workflows** (chapter 13): what happens, file by file, when a person does something in the app. Chapter 14 explains the words.
 
 The code itself also has a comment on each line or block. Open a file next to this guide to see every line.
 
+> **Update 4.41 (2026-12-09): the Management Workspace.** Admins, managers and trainers now work in one plain workspace at `/workspace` (no 3D world, no animation, a role sidebar and breadcrumbs). The staff pages that this guide names (`/admin`, `/admin/people`, `/admin/invites`, `/team`, `/trainees`, `/trainer/...`) redirect to the workspace. The new pages are in [Management Workspace](../workflows/management-workspace.md). The trainee pages changed too (the top-to-bottom learning path, the course outline, one lesson layout and the final assessment); see the trainee learning document. This guide is not rewritten yet for 4.41.
+
 ## 1. How to Read This Guide
 
-Each file in chapters 6 to 11 has the same parts:
+Each file in chapters 6 to 12 has the same parts:
 
 | Part | What it tells you |
 |------|-------------------|
@@ -24,7 +26,7 @@ Each file in chapters 6 to 11 has the same parts:
 
 Paths start at `client/`. For example, `src/main.jsx` is the file `client/src/main.jsx`. In the code, `@/` means `client/src/`. For example, `@/components/ui` is the folder `client/src/components/ui`.
 
-If a word is new to you, look for it in [chapter 13](#13-words-to-know).
+If a word is new to you, look for it in [chapter 14](#14-words-to-know).
 
 ## 2. The Build Order and Why
 
@@ -40,7 +42,9 @@ The app was built from the outside in. First the frame that every page shares, t
 | 6 | Step 3b: Session and learning resources | The login session (`AuthProvider`, `RequireAuth`, the token), TanStack Query, and the learning resources page with **Add document** and remove | The project owner asked for links to courses and documents. These need a logged-in person, so the session moved forward from Step 7 |
 | 7 | Step 3c: Profiles and progress | `/profile` for each person, `/people` for managers and admins, and the first course, enrollment and certificate data | The project owner asked for a profile page with all the training progress. It reuses the session and the UI kit |
 | 8 | Comments and guides | A comment on each line of `client/src/`, the walkthrough, the summary, the presentation script and this guide | The learner must be able to read and present every line |
-| 9 | Next: Step 4 | The full mock data layer: categories, learning paths, quizzes, policy acknowledgements and more | It starts when the learner writes "Next" |
+| 9 | Roles, Part 1: data and services | The access rules, the invite, trainer and course services, and the saved tables (chapter 11) | Every role page needs the rules first. The rules live in the services, so the pages only read `permissions` flags |
+| 10 | Roles, Part 2: the portal | The sidebar frame, the role guard, the role home pages, and the admin, manager and trainer pages (chapter 12) | The services of Part 1 were ready, so each role could get its own pages on top of them |
+| 11 | Next: Roles, Part 3 | The trainee side of the assignments | It starts when the learner writes "Next" |
 
 **Why this order works:**
 
@@ -57,15 +61,15 @@ All the app code is in `client/src/`. Each folder has one kind of file:
 |--------|---------------|---------|
 | `main.jsx`, `index.css` | The start of the app and the global styles | `main.jsx` puts the app on the screen |
 | `routes/` | The one route table | `router.jsx` |
-| `layouts/` | Frames around pages | `PublicLayout.jsx`, `AuthLayout.jsx` |
+| `layouts/` | Frames around pages | `PublicLayout.jsx`, `AppLayout.jsx`, `AuthLayout.jsx` |
 | `pages/` | One component for each screen | `ResourcesPage.jsx` |
 | `components/ui/` | The UI kit: small parts that any page can use | `Button.jsx`, `Modal.jsx` |
-| `components/layout/` | Parts of the frame | `Navbar.jsx`, `Footer.jsx` |
-| `components/auth/`, `resources/`, `profile/` | Parts of one feature | `LoginForm.jsx`, `ResourceCard.jsx` |
+| `components/layout/` | Parts of the frame | `Navbar.jsx`, `AppSidebar.jsx` |
+| `components/auth/`, `portal/`, `resources/`, `profile/` | Parts of one feature | `LoginForm.jsx`, `TraineeRoster.jsx` |
 | `services/` | The mock API: functions that return Promises | `resourceService.js` |
 | `data/` | The mock database tables | `users.js`, `resources.js` |
 | `schemas/` | The rules for form values (zod) | `authSchemas.js` |
-| `constants/` | Fixed lists and names | `roles.js` |
+| `constants/` | Fixed lists and names | `roles.js`, `portal.js` |
 | `hooks/`, `context/` | Shared React logic | `useAuth.js` |
 | `lib/` | Small helper functions | `cn.js`, `wait.js` |
 
@@ -98,50 +102,54 @@ Because of these layers, Phase 2 only has to change the services. They will call
 
 A **route** says: "when the address bar shows this path, show this page". All routes are in one file: `src/routes/router.jsx`.
 
-![The route tree: two layouts, the login guard and the pages](diagrams/walkthrough-routes.png)
+![The route tree: three layouts, the login guard and the role guard](diagrams/walkthrough-routes.png)
 
 **The routes, one by one:**
 
 | When you go to | You see | In which frame | Do you need to log in? |
 |----------------|---------|----------------|------------------------|
 | `/` | The home page | Navbar and footer | No |
-| `/login` | The login form | Two columns, no navbar | No. If you are logged in already, it sends you on to `/resources` |
+| `/login` | The login form | Two columns, no navbar | No. If you are logged in already, it sends you on to the home page of your role |
 | `/invite/welcome-neha` | The accept-invite form for that invite | Two columns, no navbar | No. The part after `/invite/` is the invite token |
-| `/resources` | The learning resources | Navbar and footer | Yes |
-| `/profile` | Your own profile | Navbar and footer | Yes |
-| `/people` | My team (manager) or People (admin) | Navbar and footer | Yes. Employees and trainers get a "not allowed" message |
-| `/people/usr_employee_01` | The profile of that person | Navbar and footer | Yes, and you must be allowed to see that person |
+| `/dashboard`, `/courses`, `/path`, `/resources`, `/profile` | Your own training pages | Sidebar | Yes. Every role |
+| `/people/usr_employee_01` | The profile of that person | Sidebar | Yes, and you must be allowed to see that person: yourself, your team (manager), your trainees (trainer), or anyone (admin) |
+| `/admin`, `/admin/people`, `/admin/invites` | The admin's overview, people and invites | Sidebar | Yes, as an admin. Other roles see a "403" panel |
+| `/team` | My team | Sidebar | Yes, as a manager. Other roles see a "403" panel |
+| `/trainees` | My trainees | Sidebar | Yes, as a trainer. Other roles see a "403" panel |
+| `/people` | A redirect to `/admin/people`, `/team` or `/trainees` | Sidebar | Yes. Trainees see a "403" panel |
 | `/ui-kit` | All UI kit parts | Navbar and footer | No. It exists only while you develop |
 | Any other path | "Page not found" | Navbar and footer | No |
 
-**Three ideas in the route table:**
+**Four ideas in the route table:**
 
-- **Layout routes.** `PublicLayout` and `AuthLayout` are routes with no path of their own. They draw the frame. The child route's page shows inside the frame, in the place of `<Outlet />`.
-- **The guard.** `RequireAuth` is also a route with no path. It sits around `/resources`, `/profile` and `/people`. If nobody is logged in, it sends you to `/login` and remembers where you wanted to go.
+- **Layout routes.** `PublicLayout`, `AppLayout` and `AuthLayout` are routes with no path of their own. They draw the frame. The child route's page shows inside the frame, in the place of `<Outlet />`.
+- **The login guard.** `RequireAuth` is also a route with no path. It sits around `AppLayout` and every logged-in page. If nobody is logged in, it sends you to `/login` and remembers where you wanted to go.
+- **The role guard.** `RequireRole` sits inside `AppLayout`, around the pages of some roles. Other roles see a "403" panel with a link to their own home page.
 - **Lazy pages.** Only the home page and the 404 page load at the start. The other pages download when someone opens them for the first time. The spinner `PageLoader` shows while a page downloads.
 
 ![Navigation between pages: links (solid) and automatic redirects (dashed)](diagrams/walkthrough-navigation.png)
 
 **Which page connects to which page:**
 
-- **Home (`/`).** The button **Log in to your training** goes to `/login`. **Browse the training library** goes to `/courses`, which shows "Page not found" until Step 5 builds it.
-- **Log in (`/login`).** The link **Try a demo invite** goes to `/invite/welcome-neha`. After a good login, the app sends you to the page you asked for before. If there was none, it sends you to `/resources`.
+- **Home (`/`).** Logged out: **Log in** goes to `/login`. Logged in: **Go to my home page** goes to the home page of the role.
+- **Log in (`/login`).** The link **Try a demo invite** goes to `/invite/welcome-neha`. After a good login, the app sends you to the page you asked for before. If there was none, it sends you to the home page of your role: `/dashboard` (trainee), `/team` (manager), `/trainees` (trainer) or `/admin` (admin).
 - **Accept invite (`/invite/:token`).** **Activate account** saves the password and sends you to `/login` with your email filled in. A bad or old link shows **Go to log in**.
-- **Learning resources (`/resources`).** The navbar avatar goes to `/profile`. Managers see **My team** and admins see **People**. Both go to `/people`.
-- **People (`/people`).** Each person's card goes to `/people/<their id>`.
-- **Another person's profile (`/people/:userId`).** **Back to people** goes to `/people`. The manager's name goes to the manager's profile, if you are allowed to see it.
-- **Any page.** The logo goes to `/`. **Log out** clears the session and goes to `/`.
-- **Page not found.** **Go to home page** goes to `/`.
+- **The sidebar (every logged-in page).** The **Portal** group has the pages of the role: **Overview**, **People** and **Invites** (admin), **My team** (manager) or **My trainees** (trainer). The **My training** group has **Dashboard**, **Courses**, **Career quest**, **Resources** and **My profile**. The logo goes to the home page of the role.
+- **The people lists.** A person's name or card goes to `/people/<their id>`.
+- **Another person's profile (`/people/:userId`).** **Back to people**, **Back to my team** or **Back to my trainees** goes to the list of your role.
+- **Log out.** It clears the session and goes to `/`.
+- **Page not found.** **Go to home page** goes to `/`. **Open my work page** goes to the home page of the role.
 
 **The redirects the app does for you:**
 
 | From | When | To | Which file does it |
 |------|------|----|--------------------|
-| `/resources`, `/profile`, `/people` | Nobody is logged in | `/login`, and it remembers the page | `RequireAuth.jsx` |
-| `/login` | The login works | The remembered page, or `/resources` | `LoginForm.jsx` |
-| `/login` | You are logged in already | The remembered page, or `/resources` | `LoginPage.jsx` |
+| Any logged-in page | Nobody is logged in | `/login`, and it remembers the page | `RequireAuth.jsx` |
+| `/login` | The login works | The remembered page, or the home page of the role | `LoginForm.jsx` |
+| `/login` | You are logged in already | The remembered page, or the home page of the role | `LoginPage.jsx` |
+| `/people` | An admin, a manager or a trainer opens it | `/admin/people`, `/team` or `/trainees` | `PeopleListRedirect.jsx` |
 | `/invite/:token` | The account is activated | `/login`, with the email filled in | `AcceptInviteForm.jsx` |
-| Any page | You select **Log out** | `/` | `Navbar.jsx` |
+| Any page | You select **Log out** | `/` | `AppSidebar.jsx` or `Navbar.jsx` |
 
 ## 6. Step 1: The Project Shell
 
@@ -390,24 +398,27 @@ The code finds the empty `div` with the id `root` in `index.html` and draws the 
 
 **Used by:** `main.jsx`, which gives the router to `RouterProvider`.
 
-**Block 1: The imports**
+**Block 1: The imports and the staff roles**
 
 ```jsx
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, redirect } from 'react-router';
 import RequireAuth from '@/components/auth/RequireAuth';
+import RequireRole from '@/components/auth/RequireRole';
+import PeopleListRedirect from '@/components/portal/PeopleListRedirect';
 import PageLoader from '@/components/layout/PageLoader';
+import AppLayout from '@/layouts/AppLayout';
 import AuthLayout from '@/layouts/AuthLayout';
 import PublicLayout from '@/layouts/PublicLayout';
-import ErrorPage from '@/pages/ErrorPage';
-import HomePage from '@/pages/HomePage';
-import NotFoundPage from '@/pages/NotFoundPage';
-import UiKitPage from '@/pages/UiKitPage';
+// ... ErrorPage, HomePage, NotFoundPage, UiKitPage
+import { ROLES } from '@/constants/roles';
+
+const STAFF_ROLES = [ROLES.MANAGER, ROLES.TRAINER, ROLES.ADMIN];
 ```
 
-- `createBrowserRouter` builds a router that reads the real address bar of the browser.
-- The other lines import the layouts and pages that the table uses. A layout is the frame around a page.
+- `createBrowserRouter` builds a router that reads the real address bar of the browser. `redirect` sends an old address to a new one.
+- The other lines import the guards, the three layouts and the pages that load at once. A layout is the frame around a page.
 - `HomePage`, `NotFoundPage` and `ErrorPage` load at once, because most visitors start at the home page.
-- `RequireAuth`, `AuthLayout`, `PageLoader` and `UiKitPage` came in later steps.
+- `STAFF_ROLES` lists every role except the trainee. These roles have a people list.
 
 **Block 2: The lazyPage helper and the dev-only routes**
 
@@ -425,7 +436,6 @@ const devOnlyRoutes = import.meta.env.DEV ? [{ path: 'ui-kit', element: <UiKitPa
 - `lazyPage` loads the code of a page only when someone opens that page. This is called code splitting.
 - `import()` with brackets downloads a file later, when the code runs. Vite puts each such file in its own small bundle.
 - `async` and `await` mean "wait for the download, then go on". The function then returns the page component as `{ Component }`, the shape React Router wants.
-- With this helper, the home page does not download the form libraries that only the login pages use.
 - `devOnlyRoutes` adds the `/ui-kit` page during `npm run dev` only. In a production build the list is empty, and Vite leaves `UiKitPage` out.
 
 **Block 3: The public branch (Navbar and Footer)**
@@ -439,12 +449,6 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <PageLoader />,
     children: [
       { index: true, element: <HomePage /> },
-      {
-        element: <RequireAuth />,
-        children: [
-          // ... resources, profile, people and people/:userId, each with lazyPage()
-        ],
-      },
       ...devOnlyRoutes,
       { path: '*', element: <NotFoundPage /> },
     ],
@@ -453,15 +457,49 @@ export const router = createBrowserRouter([
 
 The table is a list of route objects. A route can have child routes. The parent shows the child page in the place of its `Outlet`.
 
-- `element: <PublicLayout />`: every child page gets the Navbar and the Footer.
+- `element: <PublicLayout />`: the child pages get the Navbar and the Footer. Only three pages use this frame now: the home page, the UI kit and the 404 page.
 - `errorElement`: if a page throws an error, the router shows `ErrorPage`. `hydrateFallbackElement` shows the spinner while a lazy page downloads on the first load.
 - `index: true`: this child matches the parent URL exactly, so `/` shows `HomePage`.
-- `RequireAuth` has no `path`, so it adds nothing to the URL. It only checks the login.
-- For a logged-in user, `RequireAuth` shows `/resources`, `/profile`, `/people` and `/people/:userId`. Other visitors go to `/login`.
-- `:userId` is a URL parameter. For `/people/usr_employee_01`, `userId` is `usr_employee_01`.
-- `...devOnlyRoutes` spreads the dev list into this list. The `*` route matches any URL that no other route matched, and shows the 404 page.
+- The `*` route matches any URL that no other route matched, and shows the 404 page.
 
-**Block 4: The auth branch (login and invite)**
+**Block 4: The logged-in branch (sidebar and role groups)**
+
+```jsx
+  {
+    element: <RequireAuth />,
+    // ... errorElement, hydrateFallbackElement
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          {
+            element: <RequireRole roles={[ROLES.ADMIN]} />,
+            children: [
+              { path: 'admin', lazy: lazyPage(() => import('@/pages/AdminOverviewPage')) },
+              // ... admin/people and admin/invites
+            ],
+          },
+          // ... RequireRole MANAGER: team; RequireRole TRAINER: trainees
+          { element: <RequireRole roles={STAFF_ROLES} />, children: [{ path: 'people', element: <PeopleListRedirect /> }] },
+          { path: 'dashboard', lazy: lazyPage(() => import('@/pages/DashboardPage')) },
+          // ... courses, courses/:courseId, path, resources, profile, people/:userId; play redirects
+        ],
+      },
+    ],
+  },
+```
+
+Three layout routes sit inside each other. None of them has a `path`, so they add nothing to the URL.
+
+- `RequireAuth` checks the login. A visitor who is not logged in goes to `/login`.
+- `AppLayout` draws the sidebar frame around every logged-in page.
+- Each `RequireRole` group lets only its roles through. Other roles see a `403` panel in the same frame. The admin group holds three pages, the manager group `/team`, and the trainer group `/trainees`.
+- `/people` is the old list address. For staff, `PeopleListRedirect` sends each role to its own list. A trainee gets the `403` panel.
+- The pages after the groups are for every role: each person's own training, resources and profile.
+- `/people/:userId` stays open to every role. `:userId` is a URL parameter: for `/people/usr_employee_01`, `userId` is `usr_employee_01`. The service answers `404` for a person the viewer may not see.
+- The `play` routes only redirect old links. `loader` runs before anything renders.
+
+**Block 5: The auth branch (login and invite)**
 
 ```jsx
   {
@@ -476,17 +514,13 @@ The table is a list of route objects. A route can have child routes. The parent 
 ]);
 ```
 
-The second branch is a layout route with no path. It puts the two-column `AuthLayout` around its pages and adds nothing to the URL.
+The third branch puts the two-column `AuthLayout` around the login page and the invite page. These pages have no Navbar and no sidebar.
 
-- `/login` shows the login page.
-- `/invite/:token` shows the page that accepts an invite. The token comes from the link in the invite email.
-- These pages have no Navbar and no Footer. Both are lazy pages from later steps.
-
-**In short:** The router has two branches: public pages with the Navbar and Footer, and login pages in the auth frame. It also has lazy loading, a login guard and a 404 page.
+**In short:** The router has three branches: public pages with the Navbar and the Footer, logged-in pages in the sidebar frame with role groups, and the login pages in the auth frame.
 
 ### `src/layouts/PublicLayout.jsx`
 
-**What it is:** The frame of every page that has the Navbar and the Footer. The router draws this layout, then puts the current page inside it.
+**What it is:** The frame of the public pages: the home page, the UI kit and the 404 page. It has the Navbar and the Footer. The logged-in pages use `AppLayout` (chapter 12) instead.
 
 **Used by:** The router.
 
@@ -535,9 +569,9 @@ The component returns JSX. JSX looks like HTML, but it lives inside JavaScript, 
 
 ### `src/components/layout/Logo.jsx`
 
-**What it is:** The SkillForge logo: an anvil icon and the name. A click on it goes to the home page.
+**What it is:** The SkillForge logo: an anvil icon and the name. A click on it goes to the home page, or to the address in the `to` prop.
 
-**Used by:** `Navbar.jsx`, `Footer.jsx` and `AuthLayout.jsx`.
+**Used by:** `Navbar.jsx`, `Footer.jsx`, `AuthLayout.jsx` and `AppSidebar.jsx`.
 
 **Block 1: The imports and the props**
 
@@ -545,21 +579,22 @@ The component returns JSX. JSX looks like HTML, but it lives inside JavaScript, 
 import { Link } from 'react-router';
 import { Anvil } from 'lucide-react';
 
-export default function Logo({ className = '', onClick }) {
+export default function Logo({ className, onClick, to = '/' }) {
   // ...
 ```
 
 - `Link` is a router link. It changes the page without a full page reload.
 - `Anvil` is an icon from the lucide-react icon set. Each icon is a small component that draws an SVG picture.
-- The component takes two props, that is, two inputs from its parent.
-- `className` adds extra classes and is empty by default. `onClick` is an optional function, and the Navbar uses it to close the mobile menu.
+- The component takes three props, that is, three inputs from its parent.
+- `className` adds extra classes. `onClick` is an optional function, and the Navbar and the sidebar drawer use it to close their menu.
+- `to` is the address of the link, `/` by default. `AppSidebar` passes the home page of the role, for example `/team` for a manager.
 
 **Block 2: The logo link**
 
 ```jsx
   return (
     <Link
-      to="/"
+      to={to}
       onClick={onClick}
       className={`inline-flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600 ${className}`}
       aria-label="SkillForge home"
@@ -575,16 +610,16 @@ export default function Logo({ className = '', onClick }) {
 }
 ```
 
-- The whole logo is one `Link` to the home page `/`.
+- The whole logo is one `Link` to the `to` address.
 - The backtick string (a template string) puts the parent's classes after the default classes.
 - `aria-label` gives screen readers a clear name for the link. `aria-hidden` hides the icon from them, because it is only decoration.
 - The inner `span` colors the word "Forge" in the brand blue.
 
-**In short:** `Logo` is a reusable home link that shows the anvil icon and the name SkillForge.
+**In short:** `Logo` is a reusable home link that shows the anvil icon and the name SkillForge. Its `to` prop picks where it goes.
 
 ### `src/components/layout/Navbar.jsx`
 
-**What it is:** The navigation bar at the top of every public page. It shows the links that the current user may see, and a log in or log out area.
+**What it is:** The navigation bar at the top of the public pages (home, UI kit, 404). It shows the links that the current user may see, and a log in or log out area. The logged-in pages use `AppSidebar` instead.
 
 **Used by:** `PublicLayout.jsx`.
 
@@ -611,10 +646,11 @@ import { useAuth } from '@/hooks/useAuth';
 
 ```jsx
 const NAV_LINKS = [
-  { to: '/resources', label: 'Learning resources', requiresLogin: true },
-  { to: '/people', label: 'People', roles: [ROLES.ADMIN] },
-  { to: '/people', label: 'My team', roles: [ROLES.MANAGER] },
-  { to: '/courses', label: 'Training library' },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, requiresLogin: true },
+  // ... Courses, Career quest and Resources, each with requiresLogin: true
+  { to: '/admin/people', label: 'People', icon: Users, roles: [ROLES.ADMIN] },
+  { to: '/team', label: 'My team', icon: Users, roles: [ROLES.MANAGER] },
+  { to: '/trainees', label: 'My trainees', icon: Users, roles: [ROLES.TRAINER] },
 ];
 
 function navLinkClass({ isActive }) {
@@ -629,7 +665,7 @@ function navLinkClass({ isActive }) {
 `NAV_LINKS` holds every possible link. It lives outside the component, so JavaScript creates it only once.
 
 - `requiresLogin: true`: only logged-in people see the link.
-- `roles`: only these roles see the link. An admin sees "People" and a manager sees "My team", and both links go to `/people`.
+- `roles`: only these roles see the link. Each staff role gets the link to its own list: **People** (`/admin/people`) for an admin, **My team** (`/team`) for a manager and **My trainees** (`/trainees`) for a trainer.
 - A link with neither field is for everybody.
 - `navLinkClass` gets `isActive` from `NavLink`. The active link gets a light brand background, and the others turn grey on hover.
 - `condition ? a : b` is a ternary. It gives `a` when the condition is true, and `b` when it is false.
@@ -915,7 +951,7 @@ The page returns four sections inside a Fragment. The hero is the big first sect
 
 - It has one column on small screens, and two columns from 1024px (`lg:grid-cols-2`).
 - The left column has the heading "Training for every role, in one place", a short text and two button links.
-- "Log in to your training" goes to `/login`. "Browse the training library" goes to `/courses`, which has no route yet, so it shows the 404 page.
+- Logged out, the buttons are **Log in** (`/login`) and **Take the tour**. Logged in, they are **Go to my home page** and **Browse courses**. **Go to my home page** uses `homePathOf(user)` from `constants/portal.js`, so each role goes to its own home page.
 - The stats use a `dl` (description list). `order-first` shows the number above its label.
 - The right column is a fake course card, only a picture of the product. `aria-hidden` hides it from screen readers.
 
@@ -970,7 +1006,7 @@ The page returns four sections inside a Fragment. The hero is the big first sect
 ```
 
 - The features section has a light grey background, so it stands apart from the section above. It makes its cards the same way as the topic cards.
-- The last section is a call to action: a dark brand box that asks the visitor to log in.
+- The last section is a call to action: a dark box that asks the visitor to log in. A logged-in person sees **Go to my home page** there instead.
 - Its button is white on the dark box. `focus-visible:outline-white` keeps the keyboard outline easy to see there.
 - Each section uses `aria-labelledby` to take its name from its own heading.
 
@@ -1011,7 +1047,7 @@ export default function NotFoundPage() {
         moved, or the link may be wrong.
       </p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        {/* "Go to home page" (btn btn-primary, to "/") and "Browse courses" (btn btn-outline, to "/courses") */}
+        {/* waysBackFor(user).map(...): "Go to home page", "Open my work page" and "Browse courses" */}
       </div>
     </section>
   );
@@ -1020,10 +1056,10 @@ export default function NotFoundPage() {
 
 - The page shows a compass icon, the code 404 and the heading "Page not found".
 - It shows the wrong path inside a `code` element. `break-all` lets a long path wrap to the next line.
-- Two button links go to the home page and to `/courses`. The router has no `/courses` route yet, so the second link opens this 404 page again.
+- Three button links follow: **Go to home page** (`/`), **Open my work page** and **Browse courses** (`/courses`). **Open my work page** goes to `homePathOf(user)`, the home page of the role. Without a login it is `/dashboard`, which asks for a login first.
 - The page shows inside `PublicLayout`, so the Navbar and the Footer stay on screen.
 
-**In short:** The NotFoundPage tells the user which path does not exist and gives two links to go on.
+**In short:** The NotFoundPage tells the user which path does not exist and gives three links to go on, one of them to the home page of the role.
 
 ### `src/pages/ErrorPage.jsx`
 
@@ -1135,7 +1171,7 @@ export function cn(...inputs) {
 
 **What it is:** A function that returns the full class list for a button. It lives in its own file so a link can look exactly like a button.
 
-**Used by:** `Button.jsx`, `index.js`, and through `index.js` the pages `AcceptInvitePage.jsx`, `PeoplePage.jsx`, `ProfilePage.jsx`, `ResourcesPage.jsx` and `UiKitPage.jsx`.
+**Used by:** `Button.jsx`, `index.js`, and through `index.js` the pages `AcceptInvitePage.jsx`, `ProfilePage.jsx`, `ResourcesPage.jsx`, `UiKitPage.jsx`, the admin pages, `RequireRole.jsx` and `LoadError.jsx`.
 
 **Block 1: The colour and size tables**
 
@@ -1182,7 +1218,7 @@ export function buttonClasses({ variant = 'primary', size = 'md', fullWidth = fa
 
 **What it is:** The app's button component. It supports colours, sizes, icons and a loading state with a spinner.
 
-**Used by:** `index.js`, and through it `LoginForm.jsx`, `AcceptInviteForm.jsx`, `DemoAccounts.jsx`, `Navbar.jsx`, `AddResourceForm.jsx`, `RemoveResourceModal.jsx`, `ResourceCard.jsx`, `ResourceFilters.jsx`, `PeoplePage.jsx`, `ProfilePage.jsx`, `ResourcesPage.jsx` and `UiKitPage.jsx`.
+**Used by:** `index.js`, and through it `LoginForm.jsx`, `AcceptInviteForm.jsx`, `DemoAccounts.jsx`, `Navbar.jsx`, `AddResourceForm.jsx`, `RemoveResourceModal.jsx`, `ResourceCard.jsx`, `ResourceFilters.jsx`, `AppSidebar.jsx`, the portal components, `AdminPeoplePage.jsx`, `ProfilePage.jsx`, `ResourcesPage.jsx` and `UiKitPage.jsx`.
 
 **Block 1: The imports**
 
@@ -1874,7 +1910,7 @@ export default function Modal({
 
 **What it is:** A spinning circle that shows that something is loading.
 
-**Used by:** `Button.jsx` and `index.js`, and through `index.js` `RequireAuth.jsx`, `PageLoader.jsx`, `AddResourceForm.jsx`, `AcceptInvitePage.jsx`, `PeoplePage.jsx`, `ProfilePage.jsx`, `ResourcesPage.jsx` and `UiKitPage.jsx`.
+**Used by:** `Button.jsx` and `index.js`, and through `index.js` `RequireAuth.jsx`, `PageLoader.jsx`, `AddResourceForm.jsx`, `AcceptInvitePage.jsx`, `TraineeRoster.jsx`, `AssignCourseModal.jsx`, `InviteList.jsx`, the admin pages, `ProfilePage.jsx`, `ResourcesPage.jsx` and `UiKitPage.jsx`.
 
 **Block 1: The sizes**
 
@@ -1921,7 +1957,7 @@ export default function Spinner({ size = 'md', label = 'Loading', className }) {
 
 **What it is:** The message a list shows when it is empty. It has an icon, a title, an optional text and an optional button.
 
-**Used by:** `index.js`, and through it `PeoplePage.jsx`, `ProfilePage.jsx`, `ResourcesPage.jsx` and `UiKitPage.jsx`.
+**Used by:** `index.js`, and through it `TraineeRoster.jsx`, `AssignCourseModal.jsx`, `InviteList.jsx`, `AdminPeoplePage.jsx`, `ProfilePage.jsx`, `ResourcesPage.jsx` and `UiKitPage.jsx`.
 
 **Block 1: The props and the heading tag**
 
@@ -2158,7 +2194,7 @@ Only the chosen tab's content is drawn. `aria-labelledby` names the panel with i
 
 **What it is:** A coloured message box inside the page, for information, success, a warning or an error. It was added in Step 3.
 
-**Used by:** `index.js`, and through it `LoginForm.jsx`, `AcceptInviteForm.jsx`, `AddResourceForm.jsx`, `TrainingSummary.jsx`, `AcceptInvitePage.jsx`, `PeoplePage.jsx`, `ProfilePage.jsx` and `ResourcesPage.jsx`.
+**Used by:** `index.js`, and through it `LoginForm.jsx`, `AcceptInviteForm.jsx`, `AddResourceForm.jsx`, `TrainingSummary.jsx`, `AcceptInvitePage.jsx`, `RequireRole.jsx`, `LoadError.jsx`, `InviteForm.jsx`, `InviteList.jsx`, `AssignCourseModal.jsx`, `ProfilePage.jsx` and `ResourcesPage.jsx`.
 
 **Block 1: The style table**
 
@@ -2479,7 +2515,7 @@ The files go from the bottom layer to the top: the fixed names, the helpers, the
 
 **What it is:** The list of the four user roles, and the text the screen shows for each role.
 
-**Used by:** `data/users.js`, `data/invites.js`, `DemoAccounts.jsx`, `InviteDetails.jsx`, `Navbar.jsx`, `PersonCard.jsx`, `ProfileHeader.jsx`, `PeoplePage.jsx`, `ProfilePage.jsx`, `ResourcesPage.jsx`, `profileService.js` and `resourceService.js`.
+**Used by:** `data/users.js`, `data/invites.js`, `schemas/inviteSchemas.js`, `DemoAccounts.jsx`, `InviteDetails.jsx`, `Navbar.jsx`, `PersonCard.jsx`, `ProfileHeader.jsx`, `constants/portal.js`, `router.jsx`, `AppSidebar.jsx`, `InviteForm.jsx`, `TraineeRoster.jsx`, the admin pages, `ProfilePage.jsx`, `ResourcesPage.jsx`, `accessRules.js`, `inviteService.js`, `userService.js`, `enrollmentService.js` and `resourceService.js`.
 
 **Block 1: The four roles**
 
@@ -2496,28 +2532,61 @@ export const ROLES = Object.freeze({
 - `Object.freeze()` makes the object read-only, so no code can change a role by mistake.
 - Code writes `user.role === ROLES.ADMIN`, not the text `'admin'`. A typo such as `ROLES.ADMN` gives `undefined`, which is easy to spot.
 
-An employee takes training. A manager also sees the training of their own team. A trainer makes and teaches courses. An admin (HR or L&D) invites people and sees everything.
+The role value `employee` is a **trainee**: the person who does the courses that their manager or trainer assigns. A manager sees the training of their own team, picks a trainer for each trainee and assigns courses. A trainer teaches courses and assigns courses to their own trainees. An admin (HR or L&D) invites people and sees everything.
 
 **Block 2: The labels**
 
 ```js
 export const ROLE_LABELS = Object.freeze({
-  [ROLES.EMPLOYEE]: 'Employee',
+  [ROLES.EMPLOYEE]: 'Trainee',
   [ROLES.MANAGER]: 'Manager',
   [ROLES.TRAINER]: 'Trainer',
   [ROLES.ADMIN]: 'Admin',
 });
 ```
 
-The square brackets make a computed key: `[ROLES.EMPLOYEE]` becomes the key `'employee'`. Code writes `ROLE_LABELS[user.role]` to get the text to show, for example `'Employee'`.
+The square brackets make a computed key: `[ROLES.EMPLOYEE]` becomes the key `'employee'`. Code writes `ROLE_LABELS[user.role]` to get the text to show, for example `'Trainee'`.
+
+The screen says "Trainee", but the stored value stays `'employee'`. Because of this, saved data and session tokens keep working, and no code has to change its role checks.
 
 **In short:** This file names the four roles once, so every other file uses the same spelling.
+
+### `src/constants/invites.js`
+
+**What it is:** The fixed values for the invites that an admin sends: the three invite states, their labels and how long a new link works. A later step (roles, teams and assignments, Part 1) added this file.
+
+**Used by:** `inviteService.js`.
+
+**Block 1: States, labels and the time limit**
+
+```js
+export const INVITE_STATUS = Object.freeze({
+  PENDING: 'pending',
+  ACCEPTED: 'accepted',
+  EXPIRED: 'expired',
+});
+
+export const INVITE_STATUS_LABELS = Object.freeze({
+  [INVITE_STATUS.PENDING]: 'Pending',
+  [INVITE_STATUS.ACCEPTED]: 'Used',
+  [INVITE_STATUS.EXPIRED]: 'Expired',
+});
+
+export const INVITE_VALID_DAYS = 7;
+```
+
+- `pending`: the admin sent the invite, nobody used it, and the link still works.
+- `accepted`: the person set a password, so the account exists. The screen shows "Used".
+- `expired`: nobody used the invite before its expiry date. The table does not store this value. `inviteService` works it out from `expiresAt`.
+- A new invite link works for 7 days.
+
+**In short:** `invites.js` names the invite states and the 7-day limit once, so the service and the later admin page use the same words.
 
 ### `src/lib/wait.js`
 
 **What it is:** A tiny helper that waits for a number of milliseconds. The mock services use it to act like a slow network.
 
-**Used by:** `authService.js`, `departmentService.js`, `fileStorageService.js`, `profileService.js` and `resourceService.js`.
+**Used by:** `authService.js`, `departmentService.js`, `fileStorageService.js`, `profileService.js`, `resourceService.js`, `inviteService.js`, `userService.js`, `enrollmentService.js` and the other services.
 
 **Block 1: The wait function**
 
@@ -2539,7 +2608,7 @@ export function wait(ms) {
 
 **What it is:** The error that every mock service throws when a request fails. It has the same fields as the error JSON of the future API, plus the HTTP status.
 
-**Used by:** `authService.js`, `mockSession.js`, `profileService.js`, `resourceService.js`, `AuthProvider.jsx`, `LoginForm.jsx`, `AcceptInviteForm.jsx`, `AcceptInvitePage.jsx`, `AddResourceForm.jsx` and `RemoveResourceModal.jsx`.
+**Used by:** `authService.js`, `mockSession.js`, `profileService.js`, `resourceService.js`, `accessRules.js`, `inviteService.js`, `userService.js`, `enrollmentService.js`, `AuthProvider.jsx`, `LoginForm.jsx`, `AcceptInviteForm.jsx`, `AcceptInvitePage.jsx`, `AddResourceForm.jsx` and `RemoveResourceModal.jsx`.
 
 **Block 1: The ApiError class**
 
@@ -2565,24 +2634,27 @@ export class ApiError extends Error {
 
 ### `src/data/users.js`
 
-**What it is:** The mock "users" table. It is an array of 8 user objects, and each object is like one row of the future PostgreSQL users table.
+**What it is:** The mock "users" table. It is an array of 10 user objects, and each object is like one row of the future PostgreSQL users table. The table is saved in `localStorage`, so new accounts and trainer changes stay after a page reload.
 
-**Used by:** `authService.js`, `mockSession.js`, `profileService.js`, `resourceService.js` and `DemoAccounts.jsx`.
+**Used by:** `authService.js`, `mockSession.js`, `accessRules.js`, `profileService.js`, `userService.js`, `inviteService.js`, `resourceService.js` and `DemoAccounts.jsx`.
 
-**Block 1: The import and the demo password**
+**Block 1: The imports and the demo password**
 
 ```js
 import { ROLES } from '@/constants/roles';
+import { loadTable, saveTable } from '@/lib/mockDb';
 
 export const DEMO_PASSWORD = 'Password123';
 ```
 
 The `@` in the path means the `client/src` folder. Every demo account uses this one password, and the demo buttons on the login page fill it in.
 
+`lib/mockDb.js` is a tiny "database" for the mock services. `loadTable(name, fallback)` reads a table from `localStorage`, or gives `fallback` when no saved table exists. `saveTable(name, value)` writes the table back as JSON. Each key starts with `skillforge.mockdb.`.
+
 **Block 2: One user record**
 
 ```js
-export const users = [
+const SEED_USERS = [
   {
     id: 'usr_employee_01',
     name: 'Rahul Mehta',
@@ -2593,12 +2665,15 @@ export const users = [
     departmentId: 'dep_engineering',
     jobTitle: 'Software Engineer',
     managerId: 'usr_manager_01',
+    trainerId: 'usr_trainer_01',
     avatarUrl: null,
     createdAt: '2026-03-01T08:15:00.000Z',
   },
   // ...
 ];
 ```
+
+`SEED_USERS` holds the rows as they are the first time the app runs in a browser. It is not exported: other files use the `users` array from Block 3.
 
 - `id`: a unique key. The `usr_` start shows that it is a user id.
 - `name`: the full name that the screen shows.
@@ -2608,34 +2683,59 @@ export const users = [
 - `status`: `'active'` can log in. `'deactivated'` cannot, for example a person who left.
 - `departmentId`: the id of a row in `src/data/departments.js`.
 - `jobTitle`: the job title that the profile shows.
-- `managerId`: the id of the manager of this user, or `null`. Managers use it to see their team.
+- `managerId`: the id of the manager of this user, or `null`. Managers use it to see their team. Every trainee has one.
+- `trainerId`: the id of the trainer of a trainee, or `null`. The trainer sees the trainees whose `trainerId` points to them, and assigns courses to them. The manager sets it with `userService.assignTrainer()`. Other roles always have `null`.
 - `avatarUrl`: a link to a profile picture, or `null` to show initials.
 - `createdAt`: when the account was made, as an ISO 8601 date text.
 
-The array holds 8 users. The first four are the demo accounts: Rahul (employee), Vikram (manager), Asha (trainer) and Priya (admin). Meera and Karan are also in the team of Vikram. Sneha and Deepak have no manager, so only the admin sees their training. All 8 can log in with the demo password. When someone accepts an invite, the auth service pushes a new row into this array.
+The seed holds 10 users in two teams. The first four are the demo accounts: Rahul (trainee), Vikram (manager), Asha (trainer) and Priya (admin).
 
-**In short:** `users.js` is the fake users table, with 8 people across the four roles and one shared demo password.
+| Team | Manager | People in the team | Trainer of the trainees |
+|------|---------|--------------------|-------------------------|
+| Engineering | Vikram Shah (`usr_manager_01`) | Rahul, Meera, Karan and the trainer Asha | Asha for Rahul and Meera. Karan has no trainer, so the manager can show the "assign a trainer" step |
+| Sales and Finance | Anita Desai (`usr_manager_02`) | Sneha, Deepak and the trainer Rohan Gupta (`usr_trainer_02`) | Rohan for Sneha and Deepak |
+
+The second team shows that a manager or a trainer cannot see the people of another team. All 10 can log in with the demo password.
+
+**Block 3: The saved table**
+
+```js
+const USERS_TABLE = 'users.v2';
+
+export const users = loadTable(USERS_TABLE, SEED_USERS);
+
+export function saveUsers() {
+  saveTable(USERS_TABLE, users);
+}
+```
+
+- `users` is the saved table, or the seed rows the first time. Every module gets this same array, so a change is seen everywhere.
+- A service that changes the array calls `saveUsers()`. For example, `acceptInvite()` pushes a new row, and `assignTrainer()` changes `trainerId`. Then the change stays after a reload.
+- The `v2` in the name changes when the seed rows change. A browser with an older copy then starts again from the new seed.
+
+**In short:** `users.js` is the fake users table, with 10 people in two teams, one shared demo password and a copy in `localStorage`.
 
 ### `src/data/invites.js`
 
-**What it is:** The mock "invites" table. SkillForge has no public sign-up: an admin invites each employee, and the invite email holds a link to `/invite/<token>`.
+**What it is:** The mock "invites" table. SkillForge has no public sign-up: an admin invites each employee, and the invite email holds a link to `/invite/<token>`. The table is saved in `localStorage`, so a new or used invite stays after a reload.
 
-**Used by:** `authService.js` and `DemoAccounts.jsx`.
+**Used by:** `authService.js`, `inviteService.js` and `DemoAccounts.jsx`.
 
 **Block 1: The demo token**
 
 ```js
 import { ROLES } from '@/constants/roles';
+import { loadTable, saveTable } from '@/lib/mockDb';
 
 export const DEMO_INVITE_TOKEN = 'welcome-neha';
 ```
 
-The "Try a demo invite" link on the login page uses this token. A real token is long and random. The demo tokens are short, so you can type the links by hand.
+The "Try a demo invite" link on the login page uses this token. A real token is long and random. The demo tokens are short, so you can type the links by hand. `loadTable` and `saveTable` come from `lib/mockDb.js` (see `data/users.js`).
 
 **Block 2: The invite records**
 
 ```js
-export const invites = [
+const SEED_INVITES = [
   {
     id: 'inv_01',
     token: DEMO_INVITE_TOKEN,
@@ -2644,7 +2744,7 @@ export const invites = [
     role: ROLES.EMPLOYEE,
     departmentId: 'dep_sales',
     jobTitle: 'Account Executive',
-    managerId: null,
+    managerId: 'usr_manager_02',
     invitedById: 'usr_admin_01',
     status: 'pending',
     expiresAt: '2030-12-31T23:59:59.000Z',
@@ -2657,16 +2757,30 @@ export const invites = [
 
 - `id`: a unique key that starts with `inv_`.
 - `token`: the secret part of the invite link. Whoever has it can accept the invite.
-- `email`, `name`, `role`, `departmentId`, `jobTitle`, `managerId`: the details the admin chose. The service copies them into the new user row.
+- `email`, `name`, `role`, `departmentId`, `jobTitle`, `managerId`: the details the admin chose. The service copies them into the new user row. Every trainee has a manager: both seed invites go to Anita (`usr_manager_02`).
 - `invitedById`: the id of the admin who sent the invite.
-- `status`: `'pending'` until the person sets a password, then `'accepted'`.
+- `status`: `'pending'` until the person sets a password, then `'accepted'`. "Expired" is not stored: `inviteService` works it out from `expiresAt`. An admin can revoke (delete) an invite that nobody used.
 - `expiresAt`: after this time the link does not work any more.
 - `acceptedAt`: when the person set a password, or `null` while the invite is pending.
 - `createdAt`: when the admin sent the invite.
 
-There are 2 invites. `/invite/welcome-neha` is valid until 2030. `/invite/expired-demo` expired in June 2026, so it shows the error state.
+There are 2 seed invites. `/invite/welcome-neha` is valid until 2030. `/invite/expired-demo` expired in June 2026, so it shows the error state.
 
-**In short:** `invites.js` holds one good invite and one expired invite, so you can demo both paths of the invite page.
+**Block 3: The saved table**
+
+```js
+const INVITES_TABLE = 'invites.v2';
+
+export const invites = loadTable(INVITES_TABLE, SEED_INVITES);
+
+export function saveInvites() {
+  saveTable(INVITES_TABLE, invites);
+}
+```
+
+`invites` is the saved table, or the seed rows the first time. A service that changes the array calls `saveInvites()`. Because of this, an invite link that the admin copies still works when it opens in a new tab.
+
+**In short:** `invites.js` holds one good invite and one expired invite, so you can demo both paths of the invite page, and it keeps new invites in `localStorage`.
 
 ### `src/schemas/authSchemas.js`
 
@@ -2743,6 +2857,52 @@ export const acceptInviteSchema = acceptInviteFields.refine(
 
 **In short:** `authSchemas.js` holds the zod rules that check the login and invite forms before anything goes to the service.
 
+### `src/schemas/inviteSchemas.js`
+
+**What it is:** The rules for the admin's "Invite user" form. A later step (roles, teams and assignments, Part 1) added this file. `InviteForm.jsx` on the Invites page uses it (chapter 12). `inviteService.createInvite()` checks the same schema again, because a server must not trust the browser.
+
+**Used by:** `inviteService.js`.
+
+**Block 1: The fields**
+
+```js
+import { z } from 'zod';
+import { ROLES } from '@/constants/roles';
+
+const optionalId = z.preprocess((value) => (value === '' || value === undefined ? null : value), z.string().nullable());
+
+const inviteFields = z.object({
+  name: z.string().trim().min(2, 'Enter the full name.').max(80, 'Use 80 characters or fewer.'),
+  email: z.string().trim().toLowerCase().min(1, 'Enter the email address.')
+    .pipe(z.email('Enter a valid email address, like name@example.com.')),
+  role: z.enum(Object.values(ROLES), { error: 'Choose a role.' }),
+  departmentId: z.string().min(1, 'Choose a department.'),
+  jobTitle: z.string().trim().min(2, 'Enter the job title.').max(80, 'Use 80 characters or fewer.'),
+  managerId: optionalId,
+});
+```
+
+- `optionalId` is for a `<select>` with an empty option. `preprocess()` runs before the check, so `''` and `undefined` both become `null`.
+- The email rule is the same as the login email rule in `authSchemas.js`.
+- `z.enum()` accepts only the listed strings. `Object.values(ROLES)` gives the four role values.
+- The service checks that the department exists and that `managerId` is an active manager.
+
+**Block 2: Every trainee needs a manager**
+
+```js
+export const createInviteSchema = inviteFields.refine((values) => values.role !== ROLES.EMPLOYEE || Boolean(values.managerId), {
+  error: 'Choose the trainee’s manager.',
+  path: ['managerId'],
+  when: (payload) => inviteFields.pick({ role: true, managerId: true }).safeParse(payload.value).success,
+});
+```
+
+- `refine()` adds a rule across two fields: a trainee (role `employee`) must have a manager. Other roles may have no manager.
+- `path` puts the message under the manager field.
+- `when` runs the rule as soon as the role and the manager fields are valid. It is the same trick as in `acceptInviteSchema`.
+
+**In short:** `inviteSchemas.js` holds the zod rules for a new invite, and the service checks them again before it saves the invite.
+
 ### `src/services/authService.js`
 
 **What it is:** The mock auth service. It has four functions shaped like REST endpoints: `login`, `getCurrentUser`, `getInvite` and `acceptInvite`.
@@ -2753,8 +2913,8 @@ export const acceptInviteSchema = acceptInviteFields.refine(
 
 ```js
 import { departments } from '@/data/departments';
-import { invites } from '@/data/invites';
-import { users } from '@/data/users';
+import { invites, saveInvites } from '@/data/invites';
+import { saveUsers, users } from '@/data/users';
 import { wait } from '@/lib/wait';
 import { ApiError } from '@/services/apiError';
 import { createMockToken, requireRequestUser } from '@/services/mockSession';
@@ -2763,7 +2923,7 @@ const LATENCY_MS = 800;
 const SESSION_CHECK_LATENCY_MS = 300;
 ```
 
-The service reads three mock tables. Login and invite requests wait 800 ms, long enough to see the loading state of the forms. The quick "who is logged in?" check at start-up waits 300 ms.
+The service reads three mock tables. `saveInvites()` and `saveUsers()` store the changed tables in `localStorage`. Login and invite requests wait 800 ms, long enough to see the loading state of the forms. The quick "who is logged in?" check at start-up waits 300 ms.
 
 **Block 2: Helpers that hide private data**
 
@@ -2902,6 +3062,7 @@ export async function acceptInvite({ token, password }) {
     role: invite.role,
     status: 'active',
     // ... departmentId, jobTitle and managerId come from the invite
+    trainerId: null,
     avatarUrl: null,
     createdAt: new Date().toISOString(),
   };
@@ -2909,14 +3070,18 @@ export async function acceptInvite({ token, password }) {
 
   invite.status = 'accepted';
   invite.acceptedAt = user.createdAt;
+  saveUsers();
+  saveInvites();
 
   return { user: toPublicUser(user), token: createMockToken(user) };
 }
 ```
 
 - The function builds a new user row. Most fields come from the invite, and `crypto.randomUUID()` makes a unique id.
-- `users.push(user)` adds the row to the mock table. It lives in memory only, so a page reload removes it.
+- `trainerId` starts as `null`. The manager picks a trainer later.
+- `users.push(user)` adds the row to the mock table.
 - The invite becomes `'accepted'`, so the same link cannot make a second account.
+- `saveUsers()` and `saveInvites()` store both tables in `localStorage`. The new account still exists after a page reload, and the used link stays used.
 - The function returns the public user and a token, like `login` does.
 
 **In short:** `authService.js` acts like the future auth API: it checks emails, passwords and invite tokens, and throws an `ApiError` with the right HTTP status.
@@ -3022,6 +3187,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { loginSchema } from '@/schemas/authSchemas';
 import { ApiError } from '@/services/apiError';
 import { login } from '@/services/authService';
+import { homePathOf } from '@/constants/portal';
 
 const UNKNOWN_ERROR = 'Something went wrong. Check your connection and try again.';
 ```
@@ -3066,7 +3232,7 @@ export default function LoginForm() {
       const { user, token } = await login(values);
       signIn(user, token);
       toast.success(`Welcome back, ${user.name.split(' ')[0]}!`);
-      navigate(location.state?.from ?? '/resources', { replace: true });
+      navigate(location.state?.from ?? homePathOf(user), { replace: true });
     } catch (error) {
       setError('root.server', { message: error instanceof ApiError ? error.message : UNKNOWN_ERROR });
     }
@@ -3081,7 +3247,7 @@ export default function LoginForm() {
 
 - `onSubmit` runs only after both fields pass the zod checks. `try/catch` means: if the code in `try` fails, the code in `catch` runs.
 - On success, `signIn` saves the user and the token. A toast greets the person by first name.
-- `navigate` goes back to the page that asked for the login (`state.from`), or to `/resources`. `replace: true` removes the login page from history, so Back does not return to it.
+- `navigate` goes back to the page that asked for the login (`state.from`). Without it, `homePathOf(user)` gives the home page of the role: `/dashboard`, `/team`, `/trainees` or `/admin`. `replace: true` removes the login page from history, so Back does not return to it.
 - On failure, the `ApiError` message shows at the top of the form. `'root.server'` is an error for the whole form, not one field.
 - `fillDemoAccount` puts a demo email and password into the fields. It does not log in by itself.
 
@@ -3348,16 +3514,16 @@ import LoginForm from '@/components/auth/LoginForm';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function LoginPage() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const location = useLocation();
 
   if (status === 'authenticated') {
-    return <Navigate to={location.state?.from ?? '/resources'} replace />;
+    return <Navigate to={location.state?.from ?? homePathOf(user)} replace />;
   }
 ```
 
 - `Navigate` is a component that sends the user to another URL when it renders.
-- A person who is already logged in has nothing to do here. The page sends them to the page they wanted, or to `/resources`.
+- A person who is already logged in has nothing to do here. The page sends them to the page they wanted, or to the home page of their role (`homePathOf(user)`).
 - `replace` puts the new URL in place of `/login` in the history, so Back does not return here.
 
 **Block 2: The JSX**
@@ -3556,7 +3722,7 @@ export const AuthContext = createContext(null);
 
 **What it is:** A custom hook that reads the login session from `AuthContext`.
 
-**Used by:** `LoginForm.jsx`, `LoginPage.jsx`, `RequireAuth.jsx`, `Navbar.jsx`, `AddResourceForm.jsx`, `PeoplePage.jsx`, `ProfilePage.jsx` and `ResourcesPage.jsx`.
+**Used by:** `LoginForm.jsx`, `LoginPage.jsx`, `RequireAuth.jsx`, `RequireRole.jsx`, `Navbar.jsx`, `AppSidebar.jsx`, `PeopleListRedirect.jsx`, `HomePage.jsx`, `NotFoundPage.jsx`, `AddResourceForm.jsx`, `ProfilePage.jsx` and `ResourcesPage.jsx`.
 
 **Block 1: The hook**
 
@@ -3681,7 +3847,7 @@ export default function AuthProvider({ children }) {
 
 **What it is:** A layout route that lets only logged-in people through. Anyone else goes to `/login`.
 
-**Used by:** The router (`routes/router.jsx`), around `/resources`, `/profile`, `/people` and `/people/:userId`.
+**Used by:** The router (`routes/router.jsx`), around `AppLayout` and every logged-in page.
 
 **Block 1: The imports and the session**
 
@@ -3719,7 +3885,7 @@ The component reads the session status and the page the person tried to open.
 - `'checking'`: the stored token is still being checked, so the component shows a spinner. A redirect now could send a logged-in person to the login page by mistake.
 - `'anonymous'`: the component goes to `/login`. `state.from` holds the path and query of the wanted page, so the login form can send the person back.
 - `replace` keeps the protected page out of history, so Back does not loop.
-- `'authenticated'`: `<Outlet />` shows the protected child page.
+- `'authenticated'`: `<Outlet />` shows the child route. Here that is `AppLayout`, with the page and the `RequireRole` groups inside it.
 
 This only decides what the browser shows. The real protection is the API, which answers 401 to every request without a valid session.
 
@@ -3779,7 +3945,7 @@ export function requireRequestUser() {
 
 **What it is:** The one TanStack Query cache of the app, and the list of keys that name each kind of data in it.
 
-**Used by:** `main.jsx`, `AddResourceForm.jsx`, `RemoveResourceModal.jsx`, `PeoplePage.jsx`, `ProfilePage.jsx` and `ResourcesPage.jsx`.
+**Used by:** `main.jsx`, `AddResourceForm.jsx`, `RemoveResourceModal.jsx`, the portal components, the admin pages, `ProfilePage.jsx` and `ResourcesPage.jsx`.
 
 **Block 1: The cache and its options**
 
@@ -3814,12 +3980,21 @@ export const queryKeys = {
   storageStatus: ['storage-status'],
   people: ['users'],
   profile: (userId) => ['users', userId, 'profile'],
+  // ... the keys of the course and career quest pages
+  peopleList: (filters) => ['users', 'list', filters],
+  adminOverview: ['users', 'overview'],
+  invites: ['invites'],
+  trainers: ['users', 'role', 'trainer'],
+  managers: ['users', 'role', 'manager'],
+  assignableCourses: (userId) => ['users', userId, 'assignable-courses'],
 };
 ```
 
 - A query key is an array that names one kind of data in the cache. Keeping all keys here avoids typos.
 - `profile` is a function, because the key depends on the user, for example `['users', 'usr_employee_01', 'profile']`.
 - Each profile key starts with `'users'`. When code refreshes `queryKeys.people`, every profile refreshes too.
+- The portal keys (chapter 12): `peopleList(filters)` is one filtered people list, for example `['users', 'list', { role: 'employee' }]`. `adminOverview` holds the admin's numbers. `invites` is the admin's invite list. `trainers` and `managers` are the lists that a form picks from. `assignableCourses` is the course list of the "Assign course" dialog for one trainee.
+- Every portal key except `invites` starts with `'users'`. After a trainer or a course is assigned, one refresh of `queryKeys.people` refreshes every list, profile, trainer count and course list.
 
 **In short:** `queryClient.js` sets up the shared data cache, and `AuthProvider` clears it whenever the logged-in user changes.
 
@@ -4849,11 +5024,13 @@ The add dialog is open while `isAddOpen` is true. The form closes it on Cancel a
 
 **Why here:** the project owner asked for a profile page with all of each person's training progress. It needs the session (who is asking), the UI kit (tabs, progress bars, badges) and the first training data: courses, enrollments and certificates. All training numbers are made in the service, so the pages only show them. The data has 12 courses, 43 enrollments for 8 people and 25 certificates. Every date is counted from today with `daysFromNow()`, so the demo always has overdue, due-soon, expiring and expired items.
 
+A later step (roles, teams and assignments, Part 1) changed this data and added the rules for who sees and changes whom. Nobody enrolls themselves any more: every course is mandatory, or the trainee's manager or trainer assigns it. The users, invites, enrollments and certificates tables are now saved in `localStorage`. The new files of that step are in this chapter, next to the profile service: `accessRules.js` comes before it, and `userService.js`, `inviteService.js`, `enrollmentSchemas.js` and `enrollmentService.js` come after it. Their pages are in chapter 12.
+
 ### `src/constants/training.js`
 
-**What it is:** A file of fixed values for training records. It names the reasons a person has a course, the progress states, the certificate states and two day limits.
+**What it is:** A file of fixed values for training records. It names the reasons a person has a course, the progress states, the certificate states, two day limits and the text for a course that nobody assigned.
 
-**Used by:** `profileService.js`, `data/enrollments.js`, `EnrollmentItem.jsx`, `CertificateItem.jsx` and `ProfilePage.jsx`.
+**Used by:** `profileService.js`, `enrollmentService.js`, `data/enrollments.js`, `EnrollmentItem.jsx`, `CertificateItem.jsx`, `ProfilePage.jsx`, and the course and career quest files that show `ASSIGN_REQUEST_TEXT`.
 
 **Block 1: Values and labels**
 
@@ -4861,14 +5038,18 @@ The add dialog is open while `isAddOpen` is true. The form closes it on Cancel a
 export const ENROLLMENT_SOURCES = Object.freeze({
   MANDATORY: 'mandatory',
   MANAGER: 'manager',
+  TRAINER: 'trainer',
   SELF: 'self',
 });
 
 export const ENROLLMENT_SOURCE_LABELS = Object.freeze({
   [ENROLLMENT_SOURCES.MANDATORY]: 'Mandatory',
   [ENROLLMENT_SOURCES.MANAGER]: 'Assigned',
+  [ENROLLMENT_SOURCES.TRAINER]: 'Assigned',
   [ENROLLMENT_SOURCES.SELF]: 'Self-enrolled',
 });
+
+export const ASSIGN_REQUEST_TEXT = 'Ask your trainer or manager to assign this course';
 
 export const ENROLLMENT_STATUS = Object.freeze({
   NOT_STARTED: 'not-started',
@@ -4883,7 +5064,9 @@ Each group has two objects. The values object holds the strings that the code co
 - `export` lets other files import the value.
 - `Object.freeze()` makes an object read-only, so no code can change it by mistake.
 - `[ENROLLMENT_SOURCES.SELF]` in square brackets is a computed key. JavaScript uses the value `'self'` as the key.
-- A course has a source: mandatory (a company rule), manager (assigned) or self (the person chose it).
+- A course has a source: mandatory (a company rule), manager (the person's manager assigned it) or trainer (the person's trainer assigned it). The screen shows "Assigned" for both manager and trainer.
+- `SELF` stays only so that an old saved row still gets a label. Nobody can enroll themselves. A manager or a trainer gives a new course with `enrollmentService.assignCourse()`.
+- `ASSIGN_REQUEST_TEXT` is the text that a learner sees on a course that nobody assigned to them. Such a course is "Browse only".
 - An enrollment has a status: not started, in progress or completed. The database does not store it. The service works it out.
 
 **Block 2: Certificate states and day limits**
@@ -4983,9 +5166,9 @@ The file has 12 records. The first 4 are compliance courses: harassment preventi
 
 ### `src/data/enrollments.js`
 
-**What it is:** The mock "enrollments" table. Each row links one person to one course and stores how far that person is.
+**What it is:** The mock "enrollments" table. Each row links one person to one course and stores how far that person is. The table is saved in `localStorage`, so assigned courses and progress stay after a reload.
 
-**Used by:** `profileService.js` and `data/certificates.js`.
+**Used by:** `profileService.js`, `enrollmentService.js`, `courseService.js`, `activityProgressStore.js` and `data/certificates.js`.
 
 **Block 1: The imports and short names**
 
@@ -4993,15 +5176,18 @@ The file has 12 records. The first 4 are compliance courses: harassment preventi
 import { ENROLLMENT_SOURCES } from '@/constants/training';
 import { courses } from '@/data/courses';
 import { daysFromNow } from '@/lib/dates';
+import { loadTable, saveTable } from '@/lib/mockDb';
 
-const { MANDATORY, MANAGER, SELF } = ENROLLMENT_SOURCES;
+const { MANDATORY, MANAGER, TRAINER } = ENROLLMENT_SOURCES;
 const ADMIN = 'usr_admin_01';
 const MANAGER_VIKRAM = 'usr_manager_01';
+const TRAINER_ASHA = 'usr_trainer_01';
+const TRAINER_ROHAN = 'usr_trainer_02';
 
 let nextNumber = 1;
 ```
 
-The line with curly braces on the left is destructuring: it takes three values out of an object into three short names. `ADMIN` and `MANAGER_VIKRAM` are the user ids that assign training. `let` makes a variable that can change. `nextNumber` counts up to give each row its id.
+The line with curly braces on the left is destructuring: it takes three values out of an object into three short names. `ADMIN`, `MANAGER_VIKRAM`, `TRAINER_ASHA` and `TRAINER_ROHAN` are the user ids that assign training. `let` makes a variable that can change. `nextNumber` counts up to give each row its id. `loadTable` and `saveTable` come from `lib/mockDb.js` (see `data/users.js`).
 
 **Block 2: The row builder function**
 
@@ -5014,9 +5200,9 @@ function enrollment(userId, courseId, source, { done = 0, completed, due, lastAc
   return {
     id: `enr_${String(nextNumber++).padStart(3, '0')}`,
     // ... userId, courseId, source
-    assignedById: source === SELF ? null : (by ?? ADMIN),
+    assignedById: by ?? ADMIN,
     // ... assignedAt
-    dueAt: due === undefined ? null : daysFromNow(due),
+    dueDate: due === undefined ? null : daysFromNow(due),
     completedLessonCount: lessonCount,
     startedAt: lessonCount > 0 ? daysFromNow(-startedDaysAgo) : null,
     completedAt: isCompleted ? daysFromNow(-completed) : null,
@@ -5032,19 +5218,22 @@ The function builds one row from a short call. The last parameter is an options 
 - `??` gives the right side when the left side is `null` or `undefined`.
 - A finished course gets all its lessons done. An open course gets the `done` number.
 - `padStart(3, '0')` turns 7 into "007", so the id becomes `enr_007`.
+- `by ?? ADMIN`: the row gets the assigner from `by`. A mandatory row with no `by` gets the admin who made the company rule.
 
-**Block 3: One record and the table**
+**Block 3: One record and the seed table**
 
 ```js
-export const enrollments = [
+const SEED_ENROLLMENTS = [
   enrollment('usr_employee_01', 'crs_posh', MANDATORY, { completed: 40, score: 90 }),
   // ...
   enrollment('usr_employee_01', 'crs_security_awareness', MANDATORY, { done: 2, due: -5, lastActive: 9 }),
+  // ...
+  enrollment('usr_employee_01', 'crs_git_workflow', TRAINER, { completed: 15, score: 85, by: TRAINER_ASHA }),
   // ... 43 rows in all, grouped by person
 ];
 ```
 
-The table has 43 rows for 8 people. Each person has a small story: Rahul has an overdue course, Vikram has a certificate that expires soon, and Priya has an expired one. Karan, in Vikram's team, has two overdue mandatory courses.
+The seed has 43 rows for 8 people. Anita and Rohan have no rows. Each person has a small story: Rahul has an overdue course, Vikram has a certificate that expires soon, and Priya has an expired one. Karan, in Vikram's team, has two overdue mandatory courses. No row is self-enrolled: each row is mandatory, or a manager or a trainer assigned it. For example, Asha assigned two courses to Rahul, and Rohan assigned one course each to Sneha and Deepak.
 
 The second call above makes a row like this:
 
@@ -5053,67 +5242,187 @@ The second call above makes a row like this:
 | `id` | `enr_003`, made from the counter. |
 | `userId` | The person, here Rahul (`usr_employee_01`). |
 | `courseId` | The course, here security awareness. |
-| `source` | Why the person has it: `mandatory`, `manager` or `self`. |
-| `assignedById` | Who assigned it. `null` for a course the person chose. |
+| `source` | Why the person has it: `mandatory`, `manager` or `trainer`. |
+| `assignedById` | Who assigned it: here the admin, because the row is mandatory. The API sends it as `assignedBy: { id, name, role }`. |
 | `assignedAt` | When it was assigned: 30 days ago for an open course. |
-| `dueAt` | Today minus 5 days, so it is overdue. `null` when there is no due date. |
+| `dueDate` | Today minus 5 days, so it is overdue. `null` when there is no due date. |
 | `completedLessonCount` | 2 lessons done. |
 | `startedAt` | When the person started, or `null` when no lesson is done. |
 | `completedAt` | `null`, because the course is not finished. |
 | `lastActivityAt` | 9 days ago. |
 | `quizScore` | The final quiz score in percent, or `null`. |
 
-**In short:** `enrollments.js` builds 43 fake training rows with dates counted from today, so the demo always shows overdue and due-soon work.
+**Block 4: The saved table**
+
+```js
+const ENROLLMENTS_TABLE = 'enrollments.v2';
+
+export const enrollments = loadTable(ENROLLMENTS_TABLE, SEED_ENROLLMENTS);
+
+export function saveEnrollments() {
+  saveTable(ENROLLMENTS_TABLE, enrollments);
+}
+```
+
+`enrollments` is the saved table, or the seed rows the first time. The dates are counted on the first run in a browser. After that, the saved table keeps them. A service that changes a row calls `saveEnrollments()`: for example `assignCourse()` after it adds a row, and the activity progress store after a learner finishes an activity.
+
+**In short:** `enrollments.js` builds 43 fake training rows with dates counted from today, so the demo always shows overdue and due-soon work, and it keeps every change in `localStorage`.
 
 ### `src/data/certificates.js`
 
-**What it is:** The mock "certificates" table. It makes one certificate for each completed enrollment, the way a Phase 2 seed script would.
+**What it is:** The mock "certificates" table. The first time the app runs, it makes one certificate for each completed enrollment, the way a Phase 2 seed script would. After that, a learner who finishes the last activity of a course gets a new certificate row. The table is saved in `localStorage`.
 
-**Used by:** `profileService.js`.
+**Used by:** `profileService.js`, `courseService.js` and `activityProgressStore.js`.
 
-**Block 1: Build certificates from enrollments**
+**Block 1: One certificate for one completed enrollment**
 
 ```js
 import { addMonths } from 'date-fns';
 import { courses } from '@/data/courses';
 import { enrollments } from '@/data/enrollments';
+import { loadTable, saveTable } from '@/lib/mockDb';
 
-export const certificates = enrollments
-  .filter((enrollment) => enrollment.completedAt)
-  .map((enrollment) => {
-    const course = courses.find((candidate) => candidate.id === enrollment.courseId);
-    const validMonths = course.certificateValidMonths;
-    return {
-      id: enrollment.id.replace('enr_', 'cer_'),
-      enrollmentId: enrollment.id,
-      userId: enrollment.userId,
-      courseId: enrollment.courseId,
-      issuedAt: enrollment.completedAt,
-      expiresAt: validMonths ? addMonths(new Date(enrollment.completedAt), validMonths).toISOString() : null,
-    };
-  });
+export function buildCertificate(enrollment) {
+  const course = courses.find((candidate) => candidate.id === enrollment.courseId);
+  const validMonths = course?.certificateValidMonths ?? null;
+  return {
+    id: enrollment.id.replace('enr_', 'cer_'),
+    enrollmentId: enrollment.id,
+    userId: enrollment.userId,
+    courseId: enrollment.courseId,
+    issuedAt: enrollment.completedAt,
+    expiresAt: validMonths ? addMonths(new Date(enrollment.completedAt), validMonths).toISOString() : null,
+  };
+}
 ```
 
-- `filter()` keeps only the items that pass a test. Here it keeps the enrollments with a completion date.
-- `map()` turns each item into a new item. Here it turns each enrollment into a certificate row.
-- The id reuses the enrollment number: `enr_007` becomes `cer_007`.
+- `buildCertificate` turns one completed enrollment into a certificate row. It is exported, so the activity progress store can use it when a learner finishes a course.
+- The id reuses the enrollment id: `enr_007` becomes `cer_007`.
 - The issue date is the completion date. The expiry date is the issue date plus the valid months, or `null` for "never expires".
 
-The 43 enrollments have 25 completed rows, so the table has 25 certificates. 21 of them are for compliance courses and can expire.
+**Block 2: The seed and the saved table**
 
-**In short:** `certificates.js` does not list certificates by hand: it makes one from each finished course and adds the expiry date.
+```js
+function seedCertificates() {
+  return enrollments.filter((enrollment) => enrollment.completedAt).map(buildCertificate);
+}
+
+const CERTIFICATES_TABLE = 'certificates.v2';
+
+export const certificates = loadTable(CERTIFICATES_TABLE, null) ?? seedCertificates();
+
+export function saveCertificates() {
+  saveTable(CERTIFICATES_TABLE, certificates);
+}
+```
+
+- `filter()` keeps only the enrollments with a completion date. `map(buildCertificate)` turns each one into a certificate row.
+- `seedCertificates` is a function, so the seed rows are built only when no saved table exists. `loadTable(..., null)` gives `null` when nothing is saved, and `?? seedCertificates()` then builds the seed.
+- A change calls `saveCertificates()`: a new certificate, or a demo reset that removes one.
+
+The 43 seed enrollments have 25 completed rows, so the seed table has 25 certificates. 21 of them are for compliance courses and can expire.
+
+**In short:** `certificates.js` does not list certificates by hand: it makes one from each finished course, adds the expiry date and keeps the table in `localStorage`.
+
+### `src/services/accessRules.js`
+
+**What it is:** The rules for who may see and change whom. Every service calls them after `requireRequestUser()`, so the rules hold even when someone calls a service without the page. A later step (roles, teams and assignments, Part 1) moved the rules here from `profileService.js` and added the trainer.
+
+**Used by:** `profileService.js`, `userService.js`, `inviteService.js`, `enrollmentService.js` and `learningPathService.js`.
+
+| Role | Sees | Can change |
+|------|------|------------|
+| Admin | Every user | Invites users. Cannot assign trainers or courses |
+| Manager | Their team (`managerId` is the manager) | Picks a trainer for each trainee of the team, and assigns courses to them |
+| Trainer | Their trainees (`trainerId` is the trainer) | Assigns courses to their trainees |
+| Trainee (role `employee`) | Only their own profile | Nothing for other people |
+
+**Block 1: Small tests for one person**
+
+```js
+export function isTrainee(person) {
+  return person.role === ROLES.EMPLOYEE;
+}
+
+function isInTeamOf(viewer, person) {
+  return viewer.role === ROLES.MANAGER && person.managerId === viewer.id;
+}
+
+function isTraineeOf(viewer, person) {
+  return viewer.role === ROLES.TRAINER && isTrainee(person) && person.trainerId === viewer.id;
+}
+```
+
+- `isTrainee` is true for the stored role `employee`. The label says "Trainee".
+- `isInTeamOf` is true when the viewer is a manager and the person reports to them.
+- `isTraineeOf` is true when the viewer is a trainer and the person is a trainee whose `trainerId` points to them.
+
+**Block 2: Who sees whom**
+
+```js
+export function canViewProfile(viewer, person) {
+  return viewer.id === person.id || viewer.role === ROLES.ADMIN || isInTeamOf(viewer, person) || isTraineeOf(viewer, person);
+}
+
+export function peopleVisibleTo(viewer) {
+  if (viewer.role === ROLES.ADMIN) return users.filter((person) => person.id !== viewer.id);
+  if (viewer.role === ROLES.MANAGER) return users.filter((person) => isInTeamOf(viewer, person));
+  if (viewer.role === ROLES.TRAINER) return users.filter((person) => isTraineeOf(viewer, person));
+  return null;
+}
+```
+
+- `canViewProfile` is true for four cases: your own profile, you are an admin, the person is in your team, or the person is your trainee. `||` means "or".
+- `peopleVisibleTo` gives an admin every other user, of every role and status. It gives a manager their team, which can include a trainer. It gives a trainer their trainees.
+- For a trainee it gives `null`, which means "not allowed".
+
+**Block 3: Who may change what**
+
+```js
+export function canAssignTrainer(viewer, person) {
+  return isTrainee(person) && isInTeamOf(viewer, person);
+}
+
+export function canAssignCourse(viewer, person) {
+  return isTrainee(person) && (isInTeamOf(viewer, person) || isTraineeOf(viewer, person));
+}
+```
+
+- Only the manager of a trainee may set the trainee's trainer. An admin or a trainer gets `false`.
+- Only the manager or the trainer of a trainee may assign the trainee a course.
+- The services send these two answers as `permissions` flags, so a page shows a button only when the action is allowed.
+
+**Block 4: The two errors**
+
+```js
+export function requireRole(viewer, roles, message = 'You do not have permission to do this.') {
+  if (!roles.includes(viewer.role)) throw new ApiError({ status: 403, code: 'FORBIDDEN', message });
+}
+
+export function findVisibleUser(viewer, userId) {
+  const person = users.find((candidate) => candidate.id === userId);
+  if (!person || !canViewProfile(viewer, person)) {
+    throw new ApiError({ status: 404, code: 'USER_NOT_FOUND', message: 'This profile does not exist, or you cannot see it.' });
+  }
+  return person;
+}
+```
+
+- `requireRole` throws 403 `FORBIDDEN` when the viewer's role can never do the action. For example, an admin cannot assign a course.
+- `findVisibleUser` throws 404 `USER_NOT_FOUND` for a person who does not exist, and also for a person that the viewer may not see. One answer for both cases hides who works at the company.
+
+**In short:** `accessRules.js` keeps every role rule in one file: 403 for a role that cannot act, and 404 for a person that the viewer may not see.
 
 ### `src/services/profileService.js`
 
-**What it is:** The mock service for profiles and the people list. It checks who may see what, joins the tables and works out all progress numbers.
+**What it is:** The mock service for profiles and the people list. It uses the access rules, joins the tables and works out all progress numbers.
 
-**Used by:** `ProfilePage.jsx` and `PeoplePage.jsx`.
+**Used by:** `ProfilePage.jsx`, `AdminOverviewPage.jsx`, `AdminPeoplePage.jsx`, `TraineeRoster.jsx`, `courseService.js` and `enrollmentService.js`.
 
 **Block 1: The imports and the fake delay**
 
 ```js
 import { differenceInCalendarDays } from 'date-fns';
-import { ROLES } from '@/constants/roles';
 import {
   CERTIFICATE_STATUS,
   // ... DUE_SOON_DAYS, ENROLLMENT_SOURCES, ENROLLMENT_STATUS, EXPIRING_SOON_DAYS
@@ -5123,41 +5432,42 @@ import { courses } from '@/data/courses';
 import { departments } from '@/data/departments';
 import { enrollments } from '@/data/enrollments';
 import { users } from '@/data/users';
+import { invites } from '@/data/invites';
+import { ROLES } from '@/constants/roles';
 import { wait } from '@/lib/wait';
 import { ApiError } from '@/services/apiError';
 import { requireRequestUser } from '@/services/mockSession';
+import { canAssignCourse, canAssignTrainer, canViewProfile, peopleVisibleTo, requireRole } from '@/services/accessRules';
+import '@/services/activityProgressStore';
 
 const LATENCY_MS = 500;
 ```
 
-The service reads all the mock tables. `differenceInCalendarDays` counts the days between two dates. `wait` pauses for 500 milliseconds to act like a network. `requireRequestUser` gives the logged-in user or throws a 401 error, like the auth middleware of the future API.
+The service reads all the mock tables. `differenceInCalendarDays` counts the days between two dates. `wait` pauses for 500 milliseconds to act like a network. `requireRequestUser` gives the logged-in user or throws a 401 error, like the auth middleware of the future API. The rule functions come from `accessRules.js`. The last import loads the saved activity progress into the enrollments table once.
 
-**Block 2: The access rules**
+**Block 2: Names for the joined rows**
 
 ```js
-function canViewProfile(viewer, person) {
-  return viewer.id === person.id || viewer.role === ROLES.ADMIN || person.managerId === viewer.id;
+function nameOf(userId) {
+  const person = users.find((candidate) => candidate.id === userId);
+  return person ? { id: person.id, name: person.name } : null;
 }
 
-function peopleVisibleTo(viewer) {
-  if (viewer.role === ROLES.ADMIN) return users.filter((person) => person.status === 'active');
-  if (viewer.role === ROLES.MANAGER) {
-    return users.filter((person) => person.managerId === viewer.id && person.status === 'active');
-  }
-  return null;
+function personRefOf(userId) {
+  const person = users.find((candidate) => candidate.id === userId);
+  return person ? { id: person.id, name: person.name, role: person.role } : null;
 }
 ```
 
-These two functions decide access. In Phase 2 the Express API runs the same rules for every request.
+The access rules are not in this file any more. They are in `accessRules.js`, and in Phase 2 the Express API runs them for every request.
 
-- `canViewProfile` is true for three cases: it is your own profile, you are an admin, or the person reports to you. `||` means "or".
-- `peopleVisibleTo` gives an admin every active user. It gives a manager only the active people in their team.
-- For an employee or a trainer it gives `null`, which means "not allowed".
+- `nameOf` gives a small `{ id, name }` for a user id, or `null`. It never sends the email.
+- `personRefOf` adds the role. The enrollment uses it for "assigned by", so a page can tell whether a manager, a trainer or the admin gave the course.
 
 **Block 3: Status, overdue and progress for one enrollment**
 
 ```js
-function toPublicEnrollment(enrollment, now) {
+export function toPublicEnrollment(enrollment, now) {
   const course = courses.find((candidate) => candidate.id === enrollment.courseId);
   const isCompleted = Boolean(enrollment.completedAt);
   const status = isCompleted
@@ -5165,9 +5475,12 @@ function toPublicEnrollment(enrollment, now) {
     : enrollment.completedLessonCount > 0
       ? ENROLLMENT_STATUS.IN_PROGRESS
       : ENROLLMENT_STATUS.NOT_STARTED;
-  const daysLeft = enrollment.dueAt ? differenceInCalendarDays(new Date(enrollment.dueAt), now) : null;
+  const daysLeft = enrollment.dueDate ? differenceInCalendarDays(new Date(enrollment.dueDate), now) : null;
   return {
-    // ... id, course (with trainer: nameOf(course.trainerId)), source, assignedBy, dates
+    // ... id, course (with trainer: nameOf(course.trainerId)), source
+    assignedBy: enrollment.assignedById ? personRefOf(enrollment.assignedById) : null,
+    assignedAt: enrollment.assignedAt,
+    dueDate: enrollment.dueDate,
     status,
     isOverdue: !isCompleted && daysLeft !== null && daysLeft < 0,
     isDueSoon: !isCompleted && daysLeft !== null && daysLeft >= 0 && daysLeft <= DUE_SOON_DAYS,
@@ -5184,6 +5497,8 @@ The service, not the page, works out these numbers. Every page then shows the sa
 - **Due soon:** not done, and the due date is from 0 to 7 days away.
 - **Progress:** lessons done divided by all lessons, as a whole percent. 3 of 8 lessons gives 38.
 - The function also joins the course and the trainer name into the row. `nameOf` sends only `{ id, name }`, never the email.
+- `assignedBy` is `{ id, name, role }` of the person who gave the course. The stored field is `assignedById`. The due date field is `dueDate`.
+- `export` lets `courseService.js` and `enrollmentService.js` send the same enrollment shape.
 
 **Block 4: Certificate status, sort order and summary**
 
@@ -5216,7 +5531,7 @@ function summarize(items, certificateItems) {
 **Block 5: Helpers that collect one person**
 
 ```js
-function trainingOf(person, now) {
+export function trainingOf(person, now) {
   const items = enrollments
     .filter((enrollment) => enrollment.userId === person.id)
     .map((enrollment) => toPublicEnrollment(enrollment, now))
@@ -5253,6 +5568,8 @@ export async function getUserProfile(userId) {
     permissions: {
       isOwnProfile: viewer.id === person.id,
       canViewManagerProfile: Boolean(manager) && canViewProfile(viewer, manager),
+      canAssignTrainer: canAssignTrainer(viewer, person),
+      canAssignCourse: canAssignCourse(viewer, person),
     },
   };
 }
@@ -5261,35 +5578,366 @@ export async function getUserProfile(userId) {
 `async` marks a function that returns a Promise. `await` waits for a Promise to finish.
 
 - The function waits, then gets the viewer, or throws 401 when nobody is logged in.
-- It throws 404 `USER_NOT_FOUND` when the person does not exist. It also throws 404 when the viewer may not see the person. One answer for both cases hides who works at the company.
+- It throws 404 `USER_NOT_FOUND` when the person does not exist. It also throws 404 when the viewer may not see the person (see `canViewProfile` in `accessRules.js`). One answer for both cases hides who works at the company.
 - It uses one `now` for the whole request, so every date check agrees.
-- The `user` part adds the email, the join date and the manager as `{ id, name }` to the public fields.
+- The `user` part adds the email, the join date, the manager as `{ id, name }` and the trainer as `{ id, name }` (or `null`) to the public fields.
 - `permissions` tells the page what the viewer may do. The page reads these flags and does not repeat the rules.
+- `canAssignTrainer` is true only for the trainee's manager. `canAssignCourse` is true for the trainee's manager or trainer.
 
-**Block 7: `listPeople`, the planned `GET /api/users`**
+**Block 7: `listPeople(filters)`, the planned `GET /api/users?role=&departmentId=&search=`**
 
 ```js
-export async function listPeople() {
+export async function listPeople(filters = {}) {
   await wait(LATENCY_MS);
   const viewer = requireRequestUser();
-
   const people = peopleVisibleTo(viewer);
   if (!people) {
-    throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'Only managers and admins can see other people’s training.' });
+    throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'Only admins, managers and trainers can see other people’s training.' });
   }
-
-  const now = new Date();
-  const items = people
-    .map((person) => ({ ...toPublicPerson(person), summary: trainingOf(person, now).summary }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-
+  const role = Object.values(ROLES).includes(filters.role) ? filters.role : null;
+  // ... departmentId, and search: trimmed and in lower case
+  const matching = people.filter(/* role, department, and search in name, email or job title */);
+  // ... each row: toPublicPerson(), status, manager, trainer, summary, permissions; sorted by name
   return { items, total: items.length };
 }
 ```
 
-An admin gets everyone and a manager gets their team. An employee or a trainer gets a 403 `FORBIDDEN` error: they are logged in, but they may not see the list. Each person in the list carries only their summary, not every course. `...toPublicPerson(person)` is the spread syntax: it copies all fields of one object into a new object. `localeCompare` sorts the names from A to Z.
+An admin gets every other user of every role. A manager gets their team, and a trainer gets their trainees. A trainee gets a 403 `FORBIDDEN` error: they are logged in, but they may not see the list.
 
-**In short:** `profileService` is the fake back end: it checks who may see a profile and computes every status and number for the pages.
+- The filters are optional. The service cleans them first: an unknown role is ignored, and the search text is trimmed and put in lower case. The search looks in the name, the email and the job title.
+- The filters run after the access rule, so a filter can never show a person that the viewer may not see.
+- Each row carries the person's status (`active` or `deactivated`), their manager and trainer as `{ id, name }`, and their summary, not every course.
+- Each row also carries `permissions`. The portal cards show the trainer select and **Assign course** from these flags.
+- `...toPublicPerson(person)` is the spread syntax: it copies all fields of one object into a new object. `localeCompare` sorts the names from A to Z.
+
+**Block 8: `getAdminOverview`, the planned `GET /api/admin/overview`**
+
+```js
+export async function getAdminOverview() {
+  await wait(LATENCY_MS);
+  const viewer = requireRequestUser();
+  requireRole(viewer, [ROLES.ADMIN], 'Only an admin can see the company overview.');
+  // ... count the active users by role; trainingOf() for each; flatMap() all enrollments
+  return { users: { total, byRole }, training: { enrollments, completed, completionPercent, overdue, peopleWithOverdue }, invites: { pending } };
+}
+```
+
+`requireRole` throws `403` for every role except the admin. Only active accounts count. `trainingOf` gives the same enrollment shape as the profile, so the numbers agree with every profile. `flatMap` makes one flat list of every enrollment of every person.
+
+**In short:** `profileService` is the fake back end: it uses the shared access rules to decide who may see a profile, and it computes every status and number for the pages.
+
+### `src/services/userService.js`
+
+**What it is:** The mock service for the user lists that a form picks from, and for the trainer of a trainee. It has three functions shaped like REST endpoints: `listTrainers`, `listManagers` and `assignTrainer`.
+
+**Used by:** `TraineeRoster.jsx` and `TrainerSelect.jsx` (the manager's team page), and `InviteForm.jsx` (the manager select of the admin).
+
+**Block 1: The short form of a person**
+
+```js
+function toOption(person) {
+  const department = departments.find((candidate) => candidate.id === person.departmentId);
+  return {
+    id: person.id,
+    name: person.name,
+    jobTitle: person.jobTitle,
+    department: department ? { id: department.id, name: department.name } : null,
+  };
+}
+
+function activeOptionsOf(role) {
+  return users
+    .filter((person) => person.role === role && person.status === 'active')
+    .map(toOption)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+```
+
+A picker needs only the id, the name, the job title and the department. `activeOptionsOf` keeps the active users of one role, turns each into this short form and sorts them from A to Z.
+
+**Block 2: The two lists**
+
+```js
+export async function listTrainers() {
+  const viewer = requireRequestUser();
+  await wait(LATENCY_MS);
+  requireRole(viewer, [ROLES.MANAGER, ROLES.ADMIN], 'Only managers and admins can see the list of trainers.');
+  const items = activeOptionsOf(ROLES.TRAINER).map((trainer) => ({
+    ...trainer,
+    traineeCount: users.filter((person) => person.trainerId === trainer.id).length,
+  }));
+  return { items, total: items.length };
+}
+
+export async function listManagers() {
+  // ... the same steps: only an admin, then activeOptionsOf(ROLES.MANAGER)
+}
+```
+
+- `listTrainers` is the mock of `GET /api/users?role=trainer`. A manager picks a trainer from it, and an admin can see it too. A trainer or a trainee gets 403.
+- Each trainer carries `traineeCount`: the number of trainees who point to them. The service counts it, not the page.
+- `listManagers` is the mock of `GET /api/users?role=manager`. Only an admin gets it, for the manager field of the "Invite user" form.
+
+**Block 3: `assignTrainer`, the planned `PATCH /api/users/:userId/trainer`**
+
+```js
+export async function assignTrainer(userId, trainerId) {
+  const viewer = requireRequestUser();
+  await wait(LATENCY_MS);
+  requireRole(viewer, [ROLES.MANAGER], 'Only the trainee’s manager can choose the trainer.');
+  const person = findVisibleUser(viewer, userId);
+  if (!canAssignTrainer(viewer, person)) {
+    // ... throws 403 FORBIDDEN: only the trainees in your team
+  }
+  const trainer = users.find((candidate) => candidate.id === trainerId);
+  if (!trainer || trainer.role !== ROLES.TRAINER || trainer.status !== 'active') {
+    // ... throws 422 VALIDATION_ERROR, field 'trainerId'
+  }
+  person.trainerId = trainer.id;
+  saveUsers();
+  return { id: person.id, trainer: { id: trainer.id, name: trainer.name } };
+}
+```
+
+The checks run in a fixed order:
+
+1. A role other than manager gets 403 `FORBIDDEN`. An admin or a trainer cannot choose a trainer.
+2. A person outside the manager's team gets 404 `USER_NOT_FOUND`.
+3. A visible person who is not a trainee of the team gets 403. An example is the manager's own profile.
+4. A `trainerId` that is not an active trainer gets 422 with the field `trainerId`.
+
+When all checks pass, the service sets `trainerId`, saves the users table and sends back the new trainer.
+
+**In short:** `userService.js` gives the pickers their lists and lets only a trainee's manager choose the trainer.
+
+### `src/services/inviteService.js`
+
+**What it is:** The mock service for the admin's invites. It has three functions shaped like REST endpoints: `listInvites`, `createInvite` and `revokeInvite`. The person who gets the invite then uses the accept page and `authService.js`, as before.
+
+**Used by:** `InviteForm.jsx` and `InviteList.jsx` on the admin's Invites page.
+
+**Block 1: The status and the admin shape**
+
+```js
+function statusOf(invite, now) {
+  if (invite.status === INVITE_STATUS.ACCEPTED) return INVITE_STATUS.ACCEPTED;
+  if (new Date(invite.expiresAt) <= now) return INVITE_STATUS.EXPIRED;
+  return INVITE_STATUS.PENDING;
+}
+
+function toAdminInvite(invite, now) {
+  // ... the department row
+  const status = statusOf(invite, now);
+  return {
+    // ... id, name, email, role, jobTitle, department, manager, invitedBy
+    status,
+    invitePath: `/invite/${invite.token}`,
+    // ... createdAt, expiresAt, acceptedAt
+    permissions: { canRevoke: status !== INVITE_STATUS.ACCEPTED, canCopyLink: status === INVITE_STATUS.PENDING },
+  };
+}
+```
+
+- `statusOf` works out the status. A used invite stays "accepted". An unused invite whose expiry time has passed is "expired". Otherwise it is "pending".
+- `toAdminInvite` is the row that the admin list shows. Unlike `getInvite()`, it carries the link path, because only the admin may see the token. The page adds the site address in front of the path.
+- `permissions` says what the admin may do: revoke an invite that nobody used, and copy the link of a pending invite.
+
+**Block 2: `listInvites` and the admin check**
+
+```js
+const ADMIN_ONLY = 'Only an admin can invite people.';
+
+export async function listInvites() {
+  const viewer = requireRequestUser();
+  await wait(LATENCY_MS);
+  requireRole(viewer, [ROLES.ADMIN], ADMIN_ONLY);
+  const now = new Date();
+  const items = invites.map((invite) => toAdminInvite(invite, now)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { items, total: items.length };
+}
+```
+
+This is the mock of `GET /api/invites`. Every function of this file starts with the same three lines: the logged-in user (or 401), the fake network time, and `requireRole()` (403 for every role except admin). The list shows the newest invite first.
+
+**Block 3: `createInvite`, the planned `POST /api/invites`**
+
+```js
+export async function createInvite(input) {
+  // ... the login, wait and admin checks
+  const parsed = createInviteSchema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw invalid(String(issue.path[0] ?? ''), issue.message);
+  }
+  const values = parsed.data;
+  // ... 422 when the department does not exist, or managerId is not an active manager
+  if (users.some((person) => person.email === values.email)) {
+    // ... throws 409 USER_EXISTS, field 'email'
+  }
+  // ... throws 409 INVITE_EXISTS when the email has a pending invite
+  const invite = {
+    id: `inv_${crypto.randomUUID()}`,
+    token: crypto.randomUUID().replaceAll('-', ''),
+    // ... the values, invitedById: viewer.id, status: 'pending'
+    expiresAt: daysFromNow(INVITE_VALID_DAYS),
+    acceptedAt: null,
+    createdAt: now.toISOString(),
+  };
+  invites.push(invite);
+  saveInvites();
+  return toAdminInvite(invite, now);
+}
+```
+
+- The body is `{ name, email, role, departmentId, jobTitle, managerId }`. The service checks it with `createInviteSchema`, the same schema as the form. `safeParse()` does not throw: it gives `success` and the errors. The first error becomes a 422 with its field.
+- 409 `USER_EXISTS`: an account already has this email. 409 `INVITE_EXISTS`: a pending invite already has it. An expired or used invite does not block a new one.
+- The new invite gets a random token and works for 7 days. `saveInvites()` keeps it after a reload.
+- The answer is the new invite in the admin shape, like a 201 response.
+
+**Block 4: `revokeInvite`, the planned `DELETE /api/invites/:id`**
+
+```js
+export async function revokeInvite(id) {
+  // ... the login, wait and admin checks
+  const index = invites.findIndex((invite) => invite.id === id);
+  // ... 404 INVITE_NOT_FOUND when index is -1
+  // ... 409 INVITE_ALREADY_USED when the invite is accepted
+  invites.splice(index, 1);
+  saveInvites();
+  return { id };
+}
+```
+
+`findIndex()` gives the place of the invite in the array, or -1. `splice(index, 1)` removes one item at that place. After that, the link answers 404 "This invite link is not valid". A used invite cannot be revoked, because it already made an account.
+
+**In short:** `inviteService.js` lets only an admin list, create and revoke invites, and it checks the same zod rules as the form.
+
+### `src/schemas/enrollmentSchemas.js`
+
+**What it is:** The rules for the "Assign course" form of a manager or a trainer: a course and an optional due date. `AssignCourseModal.jsx` uses it (chapter 12). `enrollmentService.assignCourse()` checks the same schema again.
+
+**Used by:** `enrollmentService.js`.
+
+**Block 1: The schema and the date helper**
+
+```js
+import { z } from 'zod';
+
+export const assignCourseSchema = z.object({
+  courseId: z.string().min(1, 'Choose a course.'),
+  dueDate: z.preprocess(
+    (value) => (value === '' || value === undefined ? null : value),
+    z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid date.')
+      .refine((value) => value >= todayIso(), 'Pick today or a later date.')
+      .nullable(),
+  ),
+});
+
+export function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+```
+
+- `courseId` must not be empty.
+- `dueDate` comes from `<input type="date">` as text like "2026-12-20". An empty field becomes `null`, which means "no due date".
+- The regex checks the form "YYYY-MM-DD". `refine()` refuses a date in the past. Text in this form sorts like a date, so `>=` compares two dates.
+- `todayIso()` gives today in the same form, in local time. `getMonth()` counts from 0, so the code adds 1.
+
+**In short:** `enrollmentSchemas.js` checks that an assignment names a course and has no due date in the past.
+
+### `src/services/enrollmentService.js`
+
+**What it is:** The mock service for course assignment. Only the trainee's manager or trainer assigns courses. Nobody enrolls themselves. It has two functions shaped like REST endpoints: `listAssignableCourses` and `assignCourse`.
+
+**Used by:** `AssignCourseModal.jsx` on the manager's and the trainer's pages.
+
+**Block 1: The trainee check**
+
+```js
+function requireAssignableTrainee(viewer, userId) {
+  requireRole(viewer, [ROLES.MANAGER, ROLES.TRAINER], 'Only a trainee’s manager or trainer can assign courses.');
+  const person = findVisibleUser(viewer, userId);
+  if (!canAssignCourse(viewer, person)) {
+    throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'You can assign courses only to your own trainees.' });
+  }
+  return person;
+}
+```
+
+Both functions start with this check:
+
+- An admin or a trainee gets 403. These roles never assign courses.
+- A person that the viewer may not see gets 404.
+- A visible person who is not the viewer's trainee gets 403. An example is a trainer in the manager's team.
+
+**Block 2: `listAssignableCourses`, the planned `GET /api/users/:userId/assignable-courses`**
+
+```js
+export async function listAssignableCourses(userId) {
+  // ... the login and the wait
+  const trainee = requireAssignableTrainee(viewer, userId);
+  const mine = new Map(enrollments.filter((row) => row.userId === trainee.id).map((row) => [row.courseId, row]));
+  const items = courses
+    .map((course) => {
+      const row = mine.get(course.id);
+      let availability = AVAILABILITY.AVAILABLE;
+      if (row?.completedAt) availability = AVAILABILITY.COMPLETED;
+      else if (row) availability = AVAILABILITY.ASSIGNED;
+      return {
+        // ... id, title, categoryId, categoryLabel, lessonCount, durationMinutes
+        availability,
+        // ... reason: 'Already completed', 'Already assigned' or null
+      };
+    })
+    .sort((a, b) => a.title.localeCompare(b.title));
+  return { trainee: { id: trainee.id, name: trainee.name }, items };
+}
+```
+
+- A `Map` from course id to the trainee's row makes each lookup fast.
+- Each course of the catalogue gets an `availability`: `available`, `assigned` (an open row) or `completed`.
+- `reason` is the text that the dialog shows next to a course that cannot be picked.
+
+**Block 3: `assignCourse`, the planned `POST /api/users/:userId/enrollments`**
+
+```js
+export async function assignCourse(userId, input) {
+  // ... the login, the wait and requireAssignableTrainee()
+  const parsed = assignCourseSchema.safeParse(input ?? {});
+  // ... 422 VALIDATION_ERROR with the field of the first problem
+  const { courseId, dueDate } = parsed.data;
+  // ... 404 COURSE_NOT_FOUND
+  const existing = enrollments.find((row) => row.userId === trainee.id && row.courseId === course.id);
+  // ... 409 COURSE_COMPLETED when existing?.completedAt, 409 ALREADY_ASSIGNED when existing
+  const now = new Date();
+  const row = {
+    id: `enr_${crypto.randomUUID()}`,
+    userId: trainee.id,
+    courseId: course.id,
+    source: viewer.role === ROLES.MANAGER ? ENROLLMENT_SOURCES.MANAGER : ENROLLMENT_SOURCES.TRAINER,
+    assignedById: viewer.id,
+    assignedAt: now.toISOString(),
+    dueDate: endOfDayIso(dueDate),
+    // ... no progress yet: 0 lessons and null dates
+  };
+  enrollments.push(row);
+  saveEnrollments();
+  return toPublicEnrollment(row, now);
+}
+```
+
+- The body is `{ courseId, dueDate }`. The service checks it with `assignCourseSchema`, the same schema as the form.
+- One row for each trainee and course. A completed course gives 409 `COURSE_COMPLETED`, because a completed course is locked. An open row gives 409 `ALREADY_ASSIGNED`.
+- The source is `manager` or `trainer`, from the role of the viewer. `assignedById` is the viewer.
+- `endOfDayIso()` turns "2026-12-20" into the last millisecond of that day in local time. The course is then late only from the next day.
+- `saveEnrollments()` keeps the new row after a reload. The answer is the profile shape from `toPublicEnrollment()`, with `assignedBy: { id, name, role }`.
+
+**In short:** `enrollmentService.js` lets a trainee's manager or trainer assign a course with an optional due date, and refuses a course that the trainee already has or finished.
 
 ### `src/components/profile/StatTile.jsx`
 
@@ -5495,11 +6143,12 @@ import { cn } from '@/lib/cn';
 const SOURCE_VARIANTS = {
   [ENROLLMENT_SOURCES.MANDATORY]: 'warning',
   [ENROLLMENT_SOURCES.MANAGER]: 'info',
+  [ENROLLMENT_SOURCES.TRAINER]: 'info',
   [ENROLLMENT_SOURCES.SELF]: 'neutral',
 };
 ```
 
-`SOURCE_VARIANTS` picks a badge color for each source: orange for mandatory, blue for assigned and grey for self-chosen.
+`SOURCE_VARIANTS` picks a badge color for each source: orange for mandatory, blue for a course that a manager or a trainer assigned, and grey for an old self-enrolled row.
 
 **Block 2: `StatusBadge` and `DateLine`**
 
@@ -5517,10 +6166,10 @@ function DateLine({ enrollment }) {
   if (enrollment.completedAt) {
     // ... return a Fragment: "Completed <date>" and the quiz score
   }
-  if (!enrollment.dueAt) return 'No due date';
+  if (!enrollment.dueDate) return 'No due date';
   return (
     <span className={cn(enrollment.isOverdue && 'font-semibold text-red-700', enrollment.isDueSoon && 'font-semibold text-amber-800')}>
-      {enrollment.isOverdue ? 'Was due' : 'Due'} {formatRelative(enrollment.dueAt)} ({formatDate(enrollment.dueAt)})
+      {enrollment.isOverdue ? 'Was due' : 'Due'} {formatRelative(enrollment.dueDate)} ({formatDate(enrollment.dueDate)})
     </span>
 ```
 
@@ -5542,7 +6191,10 @@ export default function EnrollmentItem({ enrollment }) {
     <article className={cn('card p-4 sm:p-5', enrollment.isOverdue && 'border-red-200 bg-red-50/40')}>
       // ... the top row: StatusBadge, the source Badge and the topic
       <h3 className="mt-2 text-base font-semibold text-slate-900">{course.title}</h3>
-      // ... lessons, minutes, trainer and "Assigned by"
+      <p className="mt-0.5 text-sm text-slate-600">
+        // ... lessons, minutes and trainer
+        {enrollment.assignedBy && enrollment.source !== ENROLLMENT_SOURCES.MANDATORY && ` · Assigned by ${enrollment.assignedBy.name}`}
+      </p>
       <ProgressBar
         // ... className, size, label
         variant={isCompleted ? 'success' : 'brand'}
@@ -5554,7 +6206,7 @@ export default function EnrollmentItem({ enrollment }) {
     </article>
 ```
 
-An overdue course gets a red border and a light red background. The card shows the course title, lesson count, length, trainer and who assigned it. The progress bar shows lessons done out of all lessons, and it turns green when the course is complete. "Last activity" shows only for started courses that are not finished.
+An overdue course gets a red border and a light red background. The card shows the course title, lesson count, length and trainer. "Assigned by" and the name show for every course that is not mandatory, so for a course that a manager or a trainer gave. The progress bar shows lessons done out of all lessons, and it turns green when the course is complete. "Last activity" shows only for started courses that are not finished.
 
 **In short:** `EnrollmentItem` draws one course with its status, progress and dates, and it only reads the flags that the service computed.
 
@@ -5611,9 +6263,9 @@ An expired certificate gets a grey icon, and other certificates get an amber ico
 
 ### `src/components/profile/PersonCard.jsx`
 
-**What it is:** One person card in the People list, with the name, job, role, an overdue or "On track" badge and two progress bars.
+**What it is:** One person card in the admin's People list (`/admin/people`), with the name, job, role, an overdue or "On track" badge and two progress bars.
 
-**Used by:** `PeoplePage.jsx`.
+**Used by:** `AdminPeoplePage.jsx`.
 
 **Block 1: The card**
 
@@ -5665,13 +6317,13 @@ The name is a link to `/people/<id>`. The classes `after:absolute after:inset-0`
 
 A ternary shows a red badge with the overdue count, or a green "On track" badge. The two bars show all courses and the mandatory courses. `mt-auto` pushes the bars to the bottom, so the cards in one row line up.
 
-**In short:** `PersonCard` gives a manager or admin a quick view of one person's training, and the whole card links to the profile.
+**In short:** `PersonCard` gives the admin a quick view of one person's training, and the whole card links to the profile.
 
 ### `src/pages/ProfilePage.jsx`
 
 **What it is:** The profile page. One component serves two routes: `/profile` for your own profile and `/people/:userId` for someone else's.
 
-**Used by:** The router (`routes/router.jsx`), for both `/profile` and `/people/:userId`. Both routes sit inside `RequireAuth`, so only logged-in users reach them.
+**Used by:** The router (`routes/router.jsx`), for both `/profile` and `/people/:userId`. Both routes sit inside `RequireAuth` and `AppLayout`, so only logged-in users reach them, in the sidebar frame.
 
 **Block 1: The `ItemList` helper**
 
@@ -5700,8 +6352,9 @@ export default function ProfilePage() {
   const profileQuery = useQuery({ queryKey: queryKeys.profile(userId), queryFn: () => getUserProfile(userId) });
   const profile = profileQuery.data;
 
-  const canListPeople = user.role === ROLES.ADMIN || user.role === ROLES.MANAGER;
-  const peopleLabel = user.role === ROLES.ADMIN ? 'People' : 'My team';
+  const peopleList = PEOPLE_LIST[user.role];
+  const canListPeople = Boolean(peopleList);
+  const peopleLabel = peopleList?.label ?? '';
   const isOwn = userId === user.id;
 // ...
 ```
@@ -5710,7 +6363,7 @@ export default function ProfilePage() {
 - `useParams` reads the URL parts, like `:userId`. On `/profile` there is no `userId`, so the default `= user.id` uses your own id.
 - `useQuery` (TanStack Query) calls the service, keeps the answer in a cache, and tells you if it is loading or failed.
 - The cache key holds the `userId`, so each person gets their own cache entry.
-- `canListPeople` and `peopleLabel` decide the "Back to" link: "People" for an admin, "My team" for a manager.
+- `PEOPLE_LIST` (from `constants/portal.js`) gives the list page of the role: `/admin/people` "People", `/team` "My team" or `/trainees` "My trainees". A trainee has none, so `canListPeople` is false.
 
 **Block 3: The loading and error states**
 
@@ -5737,7 +6390,7 @@ export default function ProfilePage() {
 
 The page returns early for each state. While loading, it shows a spinner. React 19 moves the `<title>` tag into the browser tab.
 
-- A 404 shows "Profile not found" with a link back to the People page, or to your own profile.
+- A 404 shows "Profile not found" with a link back to the role's list (`peopleList.path`), or to your own profile.
 - A 401 shows a "Log in again" link.
 - Any other error shows "Try again", which calls `refetch()` to run the query again.
 
@@ -5773,7 +6426,7 @@ From here the data is loaded. `isOwnProfile` comes from the `permissions` flags 
     <div className="container-page grid grid-cols-1 gap-6 py-10 sm:py-14">
       <title>{isOwnProfile ? 'My profile | SkillForge' : `${profile.user.name} | SkillForge`}</title>
       {!isOwnProfile && canListPeople && (
-        <Link to="/people" /* ... */>
+        <Link to={peopleList.path} /* ... */>
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to {peopleLabel.toLowerCase()}
         </Link>
@@ -5789,121 +6442,447 @@ From here the data is loaded. `isOwnProfile` comes from the `permissions` flags 
 }
 ```
 
-The page shows a "Back to" link only when you look at someone else and you may open the People page. Then it shows the header, the summary and the three tabs. `key={userId}` makes React build a new `Tabs` for a new person, so the first tab opens again.
+The page shows a "Back to" link (for example "Back to my trainees") only when you look at someone else and your role has a people list. Then it shows the header, the summary and the three tabs. `key={userId}` makes React build a new `Tabs` for a new person, so the first tab opens again.
 
 **In short:** `ProfilePage` reads the user id from the URL, loads that profile with `useQuery`, and shows a header, a summary and three tabs.
 
-### `src/pages/PeoplePage.jsx`
+## 12. Roles, Part 2: The Portal
 
-**What it is:** The `/people` page. An admin sees everyone in the company, and a manager sees their own team.
+**Why now:** Part 1 put every role rule into the services. Part 2 gives the admin, the manager and the trainer their own pages on top of these services. Each role now lands on its own home page after the login, and every logged-in page shows inside a sidebar frame instead of the Navbar.
 
-**Used by:** The router (`routes/router.jsx`), for `/people`, inside `RequireAuth`.
+This step also changed some older files. Their parts above describe the changes: `router.jsx` (the new route tree), `PublicLayout.jsx` (only the public pages), `Logo.jsx` (the `to` prop), `Navbar.jsx` (the people links), `HomePage.jsx` ("Go to my home page"), `NotFoundPage.jsx` ("Open my work page"), `LoginForm.jsx` and `LoginPage.jsx` (the role home), `queryClient.js` (two new keys), `profileService.js` (filters and the overview) and `ProfilePage.jsx` (the back link). The old `PeoplePage.jsx` is deleted. `/people` now sends each staff role to its own list.
 
-**Block 1: Load the list and prepare values**
+### `src/constants/portal.js`
+
+**What it is:** Where each role works in the app: its home page and its people list.
+
+**Used by:** `LoginForm.jsx`, `LoginPage.jsx`, `HomePage.jsx`, `NotFoundPage.jsx`, `ProfilePage.jsx`, `RequireRole.jsx`, `AppSidebar.jsx` and `PeopleListRedirect.jsx`.
+
+**Block 1: The two maps and the helper**
+
+```js
+export const ROLE_HOME = Object.freeze({
+  [ROLES.EMPLOYEE]: '/dashboard',
+  [ROLES.MANAGER]: '/team',
+  [ROLES.TRAINER]: '/trainees',
+  [ROLES.ADMIN]: '/admin',
+});
+
+export const PEOPLE_LIST = Object.freeze({
+  [ROLES.MANAGER]: { path: '/team', label: 'My team' },
+  [ROLES.TRAINER]: { path: '/trainees', label: 'My trainees' },
+  [ROLES.ADMIN]: { path: '/admin/people', label: 'People' },
+});
+
+export function homePathOf(user) {
+  return ROLE_HOME[user?.role] ?? '/dashboard';
+}
+```
+
+- `[ROLES.EMPLOYEE]` in square brackets uses the value of the constant as the key, so the code never types `'employee'` by hand.
+- `Object.freeze` stops other code from changing the maps.
+- A trainee has no entry in `PEOPLE_LIST`, because a trainee has no people list.
+- `homePathOf` gives the home page of a user. `?.` and `??` cover a missing user or an unknown role.
+
+**In short:** `portal.js` is the one place that says where each role starts and where its people list is.
+
+### `src/components/auth/RequireRole.jsx`
+
+**What it is:** A layout route that lets only some roles through. Other roles see a "403" panel.
+
+**Used by:** The router, around the admin pages, `/team`, `/trainees` and `/people`.
+
+**Block 1: The guard and its panel**
 
 ```jsx
-export default function PeoplePage() {
+export default function RequireRole({ roles }) {
   const { user } = useAuth();
-  const peopleQuery = useQuery({ queryKey: queryKeys.people, queryFn: listPeople });
-
-  const isAdmin = user.role === ROLES.ADMIN;
-  const heading = isAdmin ? 'People' : 'My team';
-  const items = peopleQuery.data?.items ?? [];
-  const overdueCount = items.filter((person) => person.summary.overdue > 0).length;
-// ...
+  if (user && roles.includes(user.role)) return <Outlet />;
+  return <Forbidden user={user} />;
+}
 ```
 
-`useQuery` calls `listPeople` and stores the answer under the key `queryKeys.people`. The heading is "People" for an admin and "My team" for a manager. `items` is an empty list until the data arrives. `overdueCount` counts the people with at least one overdue course.
+- `roles` is a prop, for example `[ROLES.ADMIN]`. `RequireAuth` runs first, so the user is known. An allowed role sees the child page in the place of `<Outlet />`.
+- `Forbidden` is the 403 panel: a `WorldSignboard` "You cannot see this page", an `Alert` "Not allowed for your role" and a **Go to my home page** link to `homePathOf(user)`. It is its own component, so `useWorldStation('lost')` runs only when the panel shows.
+- Like `RequireAuth`, this only decides what the browser shows. Every portal service checks the role again and answers `403`.
 
-**Block 2: The header**
+**In short:** `RequireRole` shows the page to the listed roles and a friendly 403 panel to everyone else.
+
+### `src/components/layout/AppSidebar.jsx`
+
+**What it is:** The navigation of the logged-in pages: a sidebar from 1024 pixels, and a top bar with a drawer on smaller screens.
+
+**Used by:** `AppLayout.jsx`.
+
+**Block 1: The link groups**
 
 ```jsx
+const LINK_GROUPS = [
+  {
+    title: 'Portal',
+    links: [
+      { to: '/admin', label: 'Overview', icon: Gauge, roles: [ROLES.ADMIN], end: true },
+      // ... People and Invites (admin), My team (manager), My trainees (trainer)
+    ],
+  },
+  { title: 'My training', links: [/* Dashboard, Courses, Career quest, Resources, My profile */] },
+];
+```
+
+- `roles` limits a link to some roles. A link without `roles` is for every role. `SidebarContent` filters the links by `user.role` and leaves out a group with no links, so a trainee sees no **Portal** group.
+- `end: true` makes **Overview** active only on `/admin` itself, not on `/admin/people`.
+
+**Block 2: One link and the shared content**
+
+`SidebarLink` is a `NavLink` with an icon. `NavLink` gives `isActive`, so the open page gets the sun colour. `min-h-11` makes each link at least 44 pixels high, a good touch size. Its `ref` is a normal prop in React 19, and the drawer uses it to put the focus on the first link. `SidebarContent` draws the logo (to `homePathOf(user)`), each group as a `section` with an `h2`, and the account box with the avatar, the name, the role and **Log out**. The desktop column and the phone drawer both use it.
+
+**Block 3: The drawer state and its effect**
+
+```jsx
+  const [isOpen, setIsOpen] = useState(false);
+  const [lastPath, setLastPath] = useState(location.pathname);
+  if (lastPath !== location.pathname) {
+    setLastPath(location.pathname);
+    setIsOpen(false);
+  }
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const main = document.getElementById(inertTargetId);
+    main?.setAttribute('inert', '');
+    firstLinkRef.current?.focus();
+    // ... handleKeyDown: Escape calls setIsOpen(false); add it with document.addEventListener
+    const menuButton = menuButtonRef.current;
+    return () => {
+      main?.removeAttribute('inert');
+      // ... remove the key listener
+      menuButton?.focus();
+    };
+  }, [isOpen, inertTargetId]);
+```
+
+- A new address closes the drawer. The component compares the address with the last one while it renders. This is the React way to reset state when a value changes.
+- While the drawer is open, the main area is `inert`: it gets no focus and no clicks, so Tab stays in the drawer.
+- The focus moves to the first link. Escape closes the drawer.
+- The cleanup runs when the drawer closes. It removes `inert` and the key listener, and it puts the focus back on the menu button.
+
+**Block 4: The three parts on the screen**
+
+From 1024 pixels (`lg`) only the `aside` shows: a sticky column of 256 pixels (`w-64`) as tall as the screen. Below 1024 pixels a `header` shows instead, with the menu button (`aria-expanded`, `aria-controls="app-drawer"`), the logo and the avatar link. The header is also `inert` while the drawer is open. The drawer (`role="dialog"`, `aria-modal="true"`) slides in from the left, and its backdrop fades. A click on the backdrop closes the drawer. `AnimatePresence` lets both animate out before they leave the page. **Log out** calls `signOut()`, shows "You are logged out." and goes to `/` with `replace`.
+
+**In short:** `AppSidebar` shows each role its own links, and on a phone it turns them into an accessible drawer.
+
+### `src/layouts/AppLayout.jsx`
+
+**What it is:** The frame of every logged-in page: the sidebar and the page.
+
+**Used by:** The router, inside `RequireAuth`.
+
+**Block 1: The frame**
+
+```jsx
+export default function AppLayout() {
+  const location = useLocation();
   return (
-    <div className="container-page py-10 sm:py-14">
-      <title>{`${heading} | SkillForge`}</title>
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{heading}</h1>
-        <p className="mt-2 text-slate-600">
-          {isAdmin
-            ? 'Training progress for everyone in the company. Open a profile to see each course.'
-            : 'Training progress for the people who report to you. Open a profile to see each course.'}
-        </p>
-      </header>
-// ...
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-dvh lg:flex">
+        {/* the "Skip to main content" link to #main-content */}
+        <AppSidebar inertTargetId={MAIN_ID} />
+        <main id={MAIN_ID} className="min-w-0 flex-1 pb-16" tabIndex={-1}>
+          <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} /* ... */>
+            <Outlet />
+          </motion.div>
+        </main>
+        <ScrollRestoration />
+      </div>
+    </MotionConfig>
+  );
+}
 ```
 
-The browser tab text and the description change with the role.
+- On phones the frame is a column (top bar, then the page). From 1024 pixels `lg:flex` makes it a row. `min-w-0` lets the page shrink next to the sidebar.
+- The sidebar gets the id of `main`, so the drawer can make it inert.
+- `key={location.pathname}` builds a new wrapper for each address, so each page fades in and rises 10 pixels. With "less motion" on, only the fade stays. The 3D world stays behind the frame.
 
-**Block 3: Loading and error states**
+**In short:** `AppLayout` puts the role sidebar next to the current page and plays a short entrance for each new page.
+
+### `src/components/portal/LoadError.jsx`
+
+**What it is:** The error box of every portal list and panel.
+
+**Used by:** `TraineeRoster.jsx`, `AssignCourseModal.jsx`, `InviteList.jsx`, `AdminOverviewPage.jsx` and `AdminPeoplePage.jsx`.
+
+**Block 1: The component**
+
+`LoadError({ error, onRetry, title, className })` is an error `Alert` with the message of the service. A `401` (the session ended) adds **Log in again**. A server error or a network error (no status) adds **Try again**, which calls `onRetry` (the query's `refetch`). A `4xx` answer gets no button, because a retry gives the same answer.
+
+**In short:** `LoadError` shows one service error and the right way forward.
+
+### `src/components/portal/PeopleListRedirect.jsx`
+
+**What it is:** The old `/people` address. It sends each staff role to its own list.
+
+**Used by:** The router, inside the staff `RequireRole` group.
 
 ```jsx
-      <div className="mt-8">
-        {peopleQuery.isPending && (
-          <div className="grid place-items-center py-16">
-            <Spinner size="lg" label="Loading people" />
-          </div>
-        )}
-        {peopleQuery.isError && (
-          <Alert variant="error" title={peopleQuery.error.status === 403 ? 'You cannot see this page' : 'The list could not be loaded'}>
-            <p>{peopleQuery.error.message}</p>
-            // ... a "Go to my profile" link for 403 and a "Log in again" link for 401
-            {peopleQuery.error.status >= 500 || !peopleQuery.error.status ? (
-              <Button size="sm" variant="outline" className="mt-3" onClick={() => peopleQuery.refetch()}>
-                Try again
-              </Button>
-            ) : null}
-          </Alert>
-        )}
+export default function PeopleListRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={PEOPLE_LIST[user.role].path} replace />;
+}
 ```
 
-Only one of four states shows at a time. While loading, the page shows a spinner. On an error it shows a red alert.
+`RequireRole` stops trainees first, so `PEOPLE_LIST[user.role]` always exists here. `replace` keeps the old address out of the history, so Back works as expected.
 
-- A 403 means an employee or a trainer opened the page. The alert offers a link to their own profile.
-- A 401 means the session ended. The alert offers a login link.
-- A server error or a network problem offers "Try again".
+**In short:** `PeopleListRedirect` keeps old `/people` links working.
 
-**Block 4: The empty state and the list**
+### `src/components/portal/TrainerSelect.jsx`
+
+**What it is:** The trainer picker of one trainee, for the trainee's manager. A new choice saves at once.
+
+**Used by:** `PortalPersonCard.jsx`.
+
+**Block 1: The save request**
 
 ```jsx
-        {peopleQuery.isSuccess && items.length === 0 && (
-          <EmptyState
-            icon={Users}
-            title={isAdmin ? 'No people yet' : 'Nobody reports to you yet'}
-            // ... a description that also depends on the role
-          />
-        )}
-        {peopleQuery.isSuccess && items.length > 0 && (
-          <>
-            <p className="text-sm text-slate-600">
-              {items.length} {items.length === 1 ? 'person' : 'people'} · {overdueCount} with overdue training
-            </p>
-            <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((person) => (
-                <li key={person.id}>
-                  <PersonCard person={person} />
-                </li>
-              ))}
+  const mutation = useMutation({
+    mutationFn: (trainerId) => assignTrainer(person.id, trainerId),
+    onSuccess: async (result) => {
+      // ... toast "<trainer> is now <first name>’s trainer."
+      await queryClient.invalidateQueries({ queryKey: queryKeys.people });
+    },
+    onError: (error) => toast.error(error.message),
+    onSettled: () => setPendingId(null),
+  });
 ```
 
-An empty list shows a message that depends on the role. A full list shows a count line, like "3 people · 1 with overdue training". Then it shows a grid of `PersonCard` items: one column on phones, two on tablets and three on large screens.
+- `assignTrainer` is the mock `PATCH /api/users/:userId/trainer`. `pendingId` holds the new trainer while the request runs, so the select shows the choice at once.
+- `queryKeys.people` refreshes every key that starts with `'users'`: the lists, the profiles and the trainer counts. `await` keeps the request "pending" until the fresh list is in the cache.
 
-**In short:** `PeoplePage` loads the people that this user may see and shows each person as a card.
+**Block 2: The select**
 
-## 12. The Workflows, Step by Step
+The `Select` is a controlled field: its value is `pendingId ?? person.trainer?.id ?? ''`. Each option shows the trainer's name and the number of their trainees, for example "Asha Verma (2 trainees)". A trainee with no trainer gets the hint "No trainer yet". The select is disabled while the trainers load and while a change saves. Choosing the same trainer again does nothing.
+
+**In short:** `TrainerSelect` saves a new trainer at once and refreshes every list that shows it.
+
+### `src/components/portal/AssignCourseModal.jsx`
+
+**What it is:** The "Assign course" dialog of the manager and the trainer.
+
+**Used by:** `TraineeRoster.jsx`.
+
+**Block 1: The form inside the dialog**
+
+```jsx
+function AssignCourseForm({ trainee, formId, onDone, onPendingChange }) {
+  const coursesQuery = useQuery({ queryKey: queryKeys.assignableCourses(trainee.id), queryFn: () => listAssignableCourses(trainee.id) });
+  const { register, handleSubmit, setError, formState: { errors } } =
+    useForm({ resolver: zodResolver(assignCourseSchema), mode: 'onTouched', defaultValues: { courseId: '', dueDate: '' } });
+  // ... useMutation: assignCourse(trainee.id, values); onSuccess: toast, invalidate queryKeys.people, onDone()
+```
+
+- The form mounts each time the dialog opens, so it starts empty.
+- `listAssignableCourses` gives every course with its state for this trainee: available, assigned or completed.
+- `assignCourseSchema` checks the course and the date, and the service checks it again. An `ApiError` with a `field` shows under that field. Any other error shows in an `Alert`.
+- On success, a toast says "*Course* is assigned to *name*." The refresh of `queryKeys.people` also refreshes this course list, so the next open shows **Already assigned**.
+
+**Block 2: The course list and the date**
+
+Each course is a `RadioCard` with `{...register('courseId')}`. `disabled={course.availability !== 'available'}` turns off a course that the trainee has, and a `Badge` shows the reason from the service: **Already assigned** or **Already completed**. The search box filters the list on the screen by title or topic ("No course matches" when nothing is left). The list scrolls inside the dialog (`max-h-72`), so the date and the buttons stay close. The **Due date** `Input` has `type="date"` and `min={todayIso()}`, so the picker stops at today. The schema also refuses a past date that someone types.
+
+**Block 3: The dialog**
+
+`AssignCourseModal({ trainee, onClose })` renders the UI kit `Modal` (the native `<dialog>`), open when `trainee` is not `null`. Its title is "Assign a course to *name*". The **Assign course** button sits in the footer, outside the form. `form={formId}` connects it to the form, and `useId()` makes the unique id. The form reports its pending state with `onPendingChange`, so the footer button shows "Assigning".
+
+**In short:** `AssignCourseModal` lets a manager or a trainer pick one free course and an optional due date, and refreshes every list after the save.
+
+### `src/components/portal/PortalPersonCard.jsx`
+
+**What it is:** One trainee card on **My team** and **My trainees**.
+
+**Used by:** `TraineeRoster.jsx`.
+
+**Block 1: The card**
+
+`PortalPersonCard({ person, trainers, onAssignCourse })` is a `Card` (`as="article"`) with the avatar, the name as a `Link` to `/people/<id>`, the job and department, and an "N overdue" or "On track" `Badge`. Under it: a `ProgressBar` ("N of M courses done"), then `TrainerSelect` when `permissions.canAssignTrainer` is true (else "Trainer: *name*"), then **Assign course** when `permissions.canAssignCourse` is true.
+
+- The actions come from the `permissions` flags of the service, never from the role on the page.
+- Only the name is a link, because the card also holds a select and a button.
+- Every card has the same button text, so an `sr-only` span adds " to *name*" for screen readers.
+
+**In short:** `PortalPersonCard` shows one trainee's progress and only the actions that the service allows.
+
+### `src/components/portal/TraineeRoster.jsx`
+
+**What it is:** The shared trainee list of **My team** and **My trainees**.
+
+**Used by:** `TeamPage.jsx` and `TraineesPage.jsx`.
+
+**Block 1: The data**
+
+```jsx
+const TRAINEE_FILTER = { role: ROLES.EMPLOYEE };
+
+export default function TraineeRoster({ withTrainers = false, emptyTitle, emptyText }) {
+  const [assignTo, setAssignTo] = useState(null);
+  const peopleQuery = useQuery({ queryKey: queryKeys.peopleList(TRAINEE_FILTER), queryFn: () => listPeople(TRAINEE_FILTER) });
+  const trainersQuery = useQuery({ queryKey: queryKeys.trainers, queryFn: listTrainers, enabled: withTrainers });
+  // ...
+```
+
+- `TRAINEE_FILTER` lives outside the component, so the cache key is the same object on each render.
+- The service decides who is in the list: the manager's team or the trainer's trainees.
+- `enabled: withTrainers` loads the trainers only for the manager.
+- `assignTo` is the trainee whose dialog is open, or `null`.
+
+**Block 2: The states**
+
+One state shows at a time: a spinner, a `LoadError`, an `EmptyState` with the role's text, or the count line and a grid of `PortalPersonCard` items (1, 2 or 3 columns). One `AssignCourseModal` serves the whole page.
+
+**In short:** `TraineeRoster` loads the trainees that the service allows, shows them as cards, and owns the one course dialog.
+
+### `src/components/portal/InviteForm.jsx`
+
+**What it is:** The admin's "Invite user" form.
+
+**Used by:** `AdminInvitesPage.jsx`.
+
+**Block 1: The form and the request**
+
+```jsx
+  const { register, handleSubmit, reset, setError, watch, formState: { errors } } =
+    useForm({ resolver: zodResolver(createInviteSchema), mode: 'onTouched', defaultValues: EMPTY_FORM });
+  const isTrainee = watch('role') === ROLES.EMPLOYEE;
+  const mutation = useMutation({
+    mutationFn: createInvite,
+    onSuccess: (invite) => {
+      // ... toast, invalidate queryKeys.invites and queryKeys.adminOverview
+      reset(EMPTY_FORM);
+    },
+    onError: (error) => { /* error.field: setError(field); else setError('root.server') */ },
+  });
+```
+
+- The fields are name, work email, role, job title, department and manager. The departments and the managers load with `useQuery`.
+- `watch('role')` reads the role as it changes. A trainee must have a manager, so the manager hint changes.
+- A `409` "already has an account" comes with `field: 'email'`, so it shows under the email field and gets the focus.
+- After a new invite, the list and the **Pending invites** number load again, and `reset` empties the form.
+
+**In short:** `InviteForm` checks the invite with zod, sends it, and shows each server error under its own field.
+
+### `src/components/portal/InviteList.jsx`
+
+**What it is:** The admin's list of invites, with **Copy link** and **Revoke**.
+
+**Used by:** `AdminInvitesPage.jsx`.
+
+**Block 1: Copy the link**
+
+```jsx
+async function copyLink(invite) {
+  const url = `${window.location.origin}${invite.invitePath}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success(`Link for ${invite.name} copied.`);
+  } catch {
+    toast.error(`Copy did not work. The link is ${url}`, { duration: 8000 });
+  }
+}
+```
+
+- The service sends only the path, for example `/invite/<token>`. The browser adds its own address.
+- Without clipboard access, the toast shows the link, so the admin can copy it by hand.
+
+**Block 2: The rows and the revoke dialog**
+
+Each row shows the name, a status badge (**Pending**, **Used** or **Expired**), the role, the email, the job, the department and a date line. The buttons come from `invite.permissions` (`canCopyLink`, `canRevoke`). **Revoke** keeps the invite in `toRevoke` state and opens a small `Modal`: "Revoke this invite?". **Revoke invite** calls `revokeInvite(id)`. On success it refreshes `queryKeys.invites` and `queryKeys.adminOverview`. A service error, for example "already used", shows in the dialog.
+
+**In short:** `InviteList` shows every invite and lets the admin copy a link or revoke it after a confirmation.
+
+### `src/pages/AdminOverviewPage.jsx`
+
+**What it is:** The page at `/admin`, the admin's home page.
+
+**Used by:** The router, in the admin `RequireRole` group.
+
+**Block 1: The page**
+
+```jsx
+  useWorldStation('dashboard');
+  const overviewQuery = useQuery({ queryKey: queryKeys.adminOverview, queryFn: getAdminOverview });
+```
+
+- The camera flies to the dashboard island. The signboard has **Invite user** and **See people** links.
+- Four `StatTile` items sit in a `<dl>`, because each tile is a label and a value: **Active users**, **Overall completion**, **Overdue courses** (red only when more than 0) and **Pending invites**. The grid has 1, 2 or 4 columns.
+- Two panels follow: **Users by role** (a `dl` with one row per role) and **Company completion** (a `ProgressBar`).
+- The page shows each number as the service sends it. It calculates nothing.
+
+**In short:** `AdminOverviewPage` shows the company numbers from `getAdminOverview()`.
+
+### `src/pages/AdminPeoplePage.jsx`
+
+**What it is:** The page at `/admin/people`: every other user, with filters.
+
+**Used by:** The router, in the admin `RequireRole` group.
+
+**Block 1: The filters and the search delay**
+
+```jsx
+  const [role, setRole] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
+  const [searchText, setSearchText] = useState('');
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchText.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+
+  const filters = useMemo(() => ({ role, departmentId, search }), [role, departmentId, search]);
+  const peopleQuery = useQuery({
+    queryKey: queryKeys.peopleList(filters),
+    queryFn: () => listPeople(filters),
+    placeholderData: keepPreviousData,
+  });
+```
+
+- `searchText` follows each key. `search` follows it 300 milliseconds after the last key (a "debounce"). The cleanup cancels the old timer, so a fast typist sends one request, not ten.
+- `useMemo` keeps the same `filters` object until a field changes.
+- Each filter set gets its own cache key. `keepPreviousData` keeps the old list on screen while the new one loads, so the page does not jump.
+
+**Block 2: The page**
+
+The filters are a `form` with `role="search"`: a search `Input`, a **Role** `Select` and a **Department** `Select`. The results show one state at a time: a spinner, a `LoadError`, an `EmptyState` ("Nobody matches these filters" with **Clear filters**), or the count line and a grid of `PersonCard` items. While a new filter loads, the grid fades a little and `aria-busy` is true. `aria-live` on the count line reads the new count.
+
+**In short:** `AdminPeoplePage` filters the people in the service, waits for the typist, and keeps the old list on screen while it loads.
+
+### `src/pages/AdminInvitesPage.jsx`, `src/pages/TeamPage.jsx` and `src/pages/TraineesPage.jsx`
+
+**What they are:** Three short pages that put a signboard over a shared component.
+
+**Used by:** The router, in the admin, manager and trainer `RequireRole` groups.
+
+- `TeamPage` (`/team`): `useWorldStation('people')`, a `WorldSignboard` "My team", then `<TraineeRoster withTrainers ... />`. `withTrainers` gives each card the trainer select.
+- `TraineesPage` (`/trainees`) is the same without `withTrainers`. Its empty text is "No trainees yet".
+- `AdminInvitesPage` (`/admin/invites`) shows `InviteForm` and `InviteList`: one column, then side by side from 1280 pixels. Its camera goes to the gate island (`'auth'`).
+- Each page sets its own `<title>`, for example "My team | SkillForge".
+
+**In short:** Each portal page is a title and a world station around one shared component.
+
+## 13. The Workflows, Step by Step
 
 A workflow is what happens when a person does one thing in the app. Each workflow below names the files that do each part.
 
-### 12.1 Open the app
+### 13.1 Open the app
 
 1. The browser loads `index.html`, then `src/main.jsx`.
 2. `main.jsx` draws the providers and the router.
 3. `AuthProvider` reads `skillforge.token` from `localStorage` with `readToken()` (`lib/sessionToken.js`).
-4. No token: the status is `anonymous`. The navbar shows **Log in**.
+4. No token: the status is `anonymous`. The navbar of the home page shows **Log in**.
 5. A token: the status is `checking`. `AuthProvider` calls `getCurrentUser()` in `authService.js`.
-6. The service finds the user for the token. The status becomes `authenticated`, and the navbar shows the person's name and avatar.
+6. The service finds the user for the token. The status becomes `authenticated`. A logged-in page shows the sidebar with the person's links, name and avatar.
 7. A bad token: the service throws a `401` error. `AuthProvider` deletes the token, and the status becomes `anonymous`.
 
-### 12.2 Accept an invite
+### 13.2 Accept an invite
 
 1. The person opens the invite link, for example `/invite/welcome-neha`.
 2. The router shows `AcceptInvitePage` inside `AuthLayout`.
@@ -5911,10 +6890,10 @@ A workflow is what happens when a person does one thing in the app. Each workflo
 4. The service checks the invite. A wrong token gives `404`, a used invite gives `409`, and an old invite gives `410`. The page shows the message and a **Go to log in** link.
 5. A good invite: `InviteDetails` shows the email, the job title, the department and who sent the invite. `AcceptInviteForm` asks for a password two times and for a tick in the policy box.
 6. The zod rules in `authSchemas.js` check the password while the person types.
-7. **Activate account** calls `acceptInvite()`. The service marks the invite as used and makes the account active.
+7. **Activate account** calls `acceptInvite()`. The service marks the invite as used and makes the account active. It saves the users and invites tables in `localStorage`, so the account still exists after a reload.
 8. A toast says "Your account is ready". The form sends the person to `/login` with the email filled in.
 
-### 12.3 Log in
+### 13.3 Log in
 
 1. The person opens `/login`. `LoginPage` shows `LoginForm` and `DemoAccounts`.
 2. A demo button fills in the email and password of one role.
@@ -5923,18 +6902,18 @@ A workflow is what happens when a person does one thing in the app. Each workflo
 5. A wrong password gives `401`. The form shows "Email or password is incorrect." in an `Alert`.
 6. A good login returns the user and a token. `LoginForm` calls `signIn(user, token)` from `useAuth()`.
 7. `signIn()` saves the token, clears old cached data and sets the status to `authenticated`.
-8. A toast says "Welcome back". `navigate()` goes to the remembered page, or to `/resources`.
+8. A toast says "Welcome back". `navigate()` goes to the remembered page, or to `homePathOf(user)`: `/dashboard`, `/team`, `/trainees` or `/admin`.
 
-### 12.4 Open a page that needs a login
+### 13.4 Open a page that needs a login
 
 1. A logged-out person types `/profile` in the address bar.
 2. The router reaches `RequireAuth` before `ProfilePage`.
 3. `RequireAuth` reads the status with `useAuth()`. It is `anonymous`.
 4. `RequireAuth` returns `<Navigate to="/login" replace state={{ from: '/profile' }} />`.
-5. After the login, `LoginForm` reads `state.from` and goes back to `/profile`.
+5. After the login, `LoginForm` reads `state.from` and goes back to `/profile`. A logged-in trainee who types `/admin` passes `RequireAuth`, but `RequireRole` shows the "403" panel.
 6. While the status is `checking`, `RequireAuth` shows a spinner instead. It waits for the answer before it decides.
 
-### 12.5 See and filter learning resources
+### 13.5 See and filter learning resources
 
 1. `ResourcesPage` calls `useQuery({ queryKey: queryKeys.resources, queryFn: listResources })`.
 2. TanStack Query looks in its cache. Old or no data: it calls `listResources()`.
@@ -5945,7 +6924,7 @@ A workflow is what happens when a person does one thing in the app. Each workflo
 7. The person types in **Search** or picks a **Topic** or a **Type** in `ResourceFilters`. The `filters` state changes.
 8. `useMemo` filters the list again in the browser. No new request is made.
 
-### 12.6 Add a link
+### 13.6 Add a link
 
 1. The person selects **Add document**. The `isAddOpen` state becomes `true`, and a `Modal` opens with `AddResourceForm`.
 2. The person picks **A link** (or **Upload a video**, which waits for file storage). The form asks for the title, the link, the type, the topic, who it is for and a description. Later, `linkProviders.js` gets the website name from the link, for example YouTube or Udemy.
@@ -5956,7 +6935,7 @@ A workflow is what happens when a person does one thing in the app. Each workflo
 7. The page puts the new card at the top with `setQueryData()`. Then `invalidateQueries()` gets the list again to be sure.
 8. A toast says the title was added. The modal closes.
 
-### 12.7 Remove a link
+### 13.7 Remove a link
 
 1. The card shows **Remove** only when `permissions.canRemove` is true: your own link, or any link for an admin.
 2. **Remove** stores the card's resource in `resourceToRemove`. `RemoveResourceModal` opens and asks "Remove this resource?".
@@ -5964,37 +6943,49 @@ A workflow is what happens when a person does one thing in the app. Each workflo
 4. The service checks the rule again. Another person's link gives `403`, and a link that is gone gives `404`.
 5. On success, the card leaves the cache, a toast says "The resource was removed.", and the modal closes.
 
-### 12.8 See your profile
+### 13.8 See your profile
 
-1. The person selects the avatar in the navbar. The router opens `/profile`.
+1. The person selects **My profile** in the sidebar. The router opens `/profile`.
 2. `ProfilePage` has no `userId` in the URL, so it shows the logged-in person.
 3. It calls `useQuery` with `getUserProfile()`. The service joins the user, their department, manager, enrollments, courses and certificates.
 4. The service works out each status: not started, in progress or completed. It also marks a course as overdue when its due date is past and it is not completed. Each certificate is valid, expires soon (within 30 days) or expired.
 5. The page shows `ProfileHeader`, the `TrainingSummary` tiles and three tabs: **To do**, **Completed** and **Certificates**.
 
-### 12.9 A manager or an admin sees other people
+### 13.9 A manager, a trainer or an admin sees other people
 
-1. A manager selects **My team**, or an admin selects **People**. The router opens `/people`.
-2. `PeoplePage` calls `listPeople()`. A manager gets the people who report to them. An admin gets everyone.
-3. An employee or a trainer gets `403`, and the page shows that only managers and admins can see this list.
-4. Each person shows as a `PersonCard` with their progress. The card links to `/people/<id>`.
-5. `ProfilePage` reads `userId` with `useParams()` and calls `getUserProfile(userId)`.
-6. The service checks the rule: yourself, your direct report, or anyone for an admin. Any other person gives `404`, so the app does not even say that the person exists.
+1. After the login, a manager lands on `/team`, a trainer on `/trainees` and an admin on `/admin`. The sidebar has the same pages in its **Portal** group.
+2. `RequireRole` checks the role. `TeamPage` and `TraineesPage` show `TraineeRoster`. It calls `listPeople({ role: 'employee' })`. The service asks `peopleVisibleTo()` in `accessRules.js`: the manager's team, or the trainer's trainees.
+3. `AdminPeoplePage` calls `listPeople(filters)` with the role, department and search filters. The admin gets every other user.
+4. A trainee gets the "403" panel from `RequireRole`. The service would also answer `403`.
+5. A person's name or card links to `/people/<id>`. `ProfilePage` calls `getUserProfile(userId)`. The service checks `canViewProfile()`. Any other person gives `404`, so the app does not even say that the person exists.
 
-### 12.10 Log out
+### 13.10 Pick a trainer and assign a course
 
-1. The person selects **Log out** in the navbar.
-2. `Navbar` calls `signOut()` from `useAuth()`.
+1. On `/team`, the manager chooses a trainer in `TrainerSelect`. It calls `assignTrainer()` (`403` for anyone but the trainee's manager). A toast confirms, and `invalidateQueries(queryKeys.people)` refreshes every `['users']` key.
+2. The manager or the trainer selects **Assign course**. `AssignCourseModal` loads `listAssignableCourses(userId)` and disables the courses that the trainee has.
+3. zod (`assignCourseSchema`) checks the course and the date. `assignCourse()` checks the role and the schema again (`403`, `409 ALREADY_ASSIGNED`, `422` for a past date).
+4. A toast confirms. The lists, the profiles and the course list refresh, and the course shows on the trainee's dashboard.
+
+### 13.11 Invite a user
+
+1. On `/admin/invites`, the admin fills in `InviteForm`. zod (`createInviteSchema`) checks each field. `createInvite()` answers `409` for a used email, and the message shows under the email field.
+2. On success, the invite list and the overview numbers refresh. **Copy link** puts `window.location.origin` plus the invite path on the clipboard.
+3. **Revoke** asks first, then calls `revokeInvite(id)`. The link then shows "This invite link does not work".
+
+### 13.12 Log out
+
+1. The person selects **Log out** in the sidebar (or in the navbar of a public page).
+2. `AppSidebar` calls `signOut()` from `useAuth()`.
 3. `signOut()` deletes the token, clears the data cache and sets the status to `anonymous`.
 4. A toast says "You are logged out." `navigate('/')` goes to the home page.
 
-### 12.11 An error or an unknown URL
+### 13.13 An error or an unknown URL
 
-1. A path that no route matches, for example `/courses`, reaches the `*` route. `NotFoundPage` shows "Page not found" and a link home.
+1. A path that no route matches, for example `/nowhere`, reaches the `*` route. `NotFoundPage` shows "Page not found" and three ways back.
 2. If a page throws an error while it draws, the router shows `ErrorPage` instead of a blank screen.
-3. A service error does not reach `ErrorPage`. The page catches it from `useQuery` and shows an `Alert` with the message.
+3. A service error does not reach `ErrorPage`. The page catches it from `useQuery` and shows an `Alert` or a `LoadError` with the message.
 
-## 13. Words to Know
+## 14. Words to Know
 
 | Word | What it means here |
 |------|--------------------|
@@ -6018,7 +7009,13 @@ A workflow is what happens when a person does one thing in the app. Each workflo
 | Service | A function in `services/` that gets or changes data. In Phase 2 it will call the real API |
 | Mock data | Made-up rows in `data/` that have the same shape as the future database rows |
 | `ApiError` | The error that services throw. It has an HTTP status (`401`, `403`, `404`, `409`, `410`, `422`), a code and a message |
-| `401` and `403` | `401`: you are not logged in. `403`: you are logged in, but not allowed |
+| `401` and `403` | `401`: you are not logged in. `403`: you are logged in, but your role may not do this |
+| Role guard | `RequireRole`: a layout route that shows its pages only to some roles, and a "403" panel to the others |
+| Role home page | The page where a role starts after the login: `/dashboard`, `/team`, `/trainees` or `/admin` (`ROLE_HOME`) |
+| Drawer | The phone menu of the logged-in pages. It slides in from the left, and the page behind it is `inert` (no focus, no clicks) |
+| Debounce | Wait a short time after the last key before a search runs, so fast typing sends one request |
+| Trainee | The person who does the courses that their manager or trainer assigns. The screen says "Trainee". The stored role value is `employee` |
+| Access rules | The rules for who may see and change whom, in `services/accessRules.js` |
 | TanStack Query | The library that loads server data, keeps it in a cache, and tells the page if it is loading or failed |
 | `useQuery` and `useMutation` | `useQuery` reads data. `useMutation` changes data, for example to add or remove a link |
 | Query key | The name of a piece of cached data, for example `['resources']` |

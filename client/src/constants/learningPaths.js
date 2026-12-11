@@ -57,7 +57,7 @@ export const TRACK_CATEGORY_LABELS = Object.freeze({
 /** Where one course is for the person. The service works it out from the finished courses. */
 export const PATH_COURSE_STATUS = Object.freeze({
   COMPLETED: 'completed', // eaten by the snake
-  CURRENT: 'current', // the next apple: the only course the person can finish now
+  CURRENT: 'current', // the next course: the only course the person can finish now
   LOCKED: 'locked', // later in the order: opens when the course before it is done
 });
 

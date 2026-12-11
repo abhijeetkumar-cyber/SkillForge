@@ -1,31 +1,30 @@
 // cn joins CSS class names and lets later Tailwind classes win over earlier ones.
 import { cn } from '@/lib/cn';
 
-// Background, text and thin outline colours for each badge style.
-// "ring-slate-500/20" means the outline colour at 20% opacity.
+// Background, text and thin inner line colours for each badge style (the landing palette since 4.46).
 const VARIANTS = {
   // Grey, for plain labels.
-  neutral: 'bg-slate-100 text-slate-700',
-  // The app's brand colour.
-  brand: 'bg-brand-100 text-brand-800',
-  // Green, for good states like "Published".
-  success: 'bg-grass-100 text-emerald-800',
-  // Yellow, for states that need attention like "Pending".
-  warning: 'bg-sun-200 text-amber-900',
+  neutral: 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200',
+  // Soft sage with deep forest text.
+  brand: 'bg-forest-100 text-forest-900',
+  // Soft gold, for good and finished states like "Completed" (completed is gold on the learning path).
+  success: 'bg-gold-200/60 text-gold-700 ring-1 ring-inset ring-gold-500/30',
+  // Amber, for states that need attention like "Due soon".
+  warning: 'bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200',
   // Red, for bad states like "Rejected".
-  danger: 'bg-red-100 text-red-800',
-  // Blue, for general information.
-  info: 'bg-sky-100 text-sky-800',
+  danger: 'bg-red-50 text-red-800 ring-1 ring-inset ring-red-200',
+  // Soft sage with emerald text, for general information like "Open".
+  info: 'bg-forest-100 text-forest-700 ring-1 ring-inset ring-forest-700/15',
 };
 
 // The colour of the small dot for each style. It is a stronger shade of the badge colour.
 const DOT_COLOURS = {
   neutral: 'bg-slate-400',
-  brand: 'bg-brand-500',
-  success: 'bg-emerald-500',
+  brand: 'bg-forest-700',
+  success: 'bg-gold-500',
   warning: 'bg-amber-500',
   danger: 'bg-red-500',
-  info: 'bg-sky-500',
+  info: 'bg-forest-700',
 };
 
 // Padding and text size for each badge size.
@@ -50,12 +49,12 @@ const SIZES = {
  */
 export default function Badge({ variant = 'neutral', size = 'sm', dot = false, icon: Icon, className, children, ...props }) {
   // A pill shape: items in a row with a small gap, fully rounded corners,
-  // medium weight text that never wraps, and a thin outline drawn inside the edge.
+  // medium weight text that never wraps; the thin inner line comes from the variant.
   // The colour and size classes come from the lookup objects above.
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink/70 font-display font-semibold whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-full font-sans font-medium whitespace-nowrap',
         VARIANTS[variant],
         SIZES[size],
         className,

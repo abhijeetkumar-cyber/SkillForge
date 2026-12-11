@@ -4,21 +4,17 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 // Icons from lucide-react, used in the examples below.
 import {
-  Apple,
   ArrowRight,
   Award,
   BookOpen,
   CircleCheck,
   Clock,
-  Flame,
   Mail,
   MessageSquare,
-  Palette,
   Plus,
   Search,
   Trash2,
   TriangleAlert,
-  Users,
 } from 'lucide-react';
 // Every UI kit component, from one index file (src/components/ui/index.js).
 import {
@@ -36,10 +32,10 @@ import {
   Textarea,
   buttonClasses,
 } from '@/components/ui';
-// The world UI pieces: the wooden page signboard and the stat sticker.
-import WorldSignboard from '@/components/world/WorldSignboard';
+// The trainee page pieces: the page header (GroveHeader) and the stat tile.
+import GroveHeader from '@/components/grove/GroveHeader';
 import StatSticker from '@/components/world/StatSticker';
-// Flies the 3D world camera to an island; this page uses the home island.
+// Moves the 3D forest camera to a place on the path; this page uses the home place.
 import useWorldStation from '@/hooks/useWorldStation';
 
 // Example options for the Category select box. value is saved, label is shown.
@@ -53,13 +49,12 @@ const CATEGORY_OPTIONS = [
 const BUTTON_VARIANTS = ['primary', 'secondary', 'outline', 'ghost', 'danger'];
 const BADGE_VARIANTS = ['neutral', 'brand', 'success', 'warning', 'danger', 'info'];
 
-// One StatSticker per tone, so the page shows every badge colour. Each item has made-up example numbers.
+// One StatSticker (a quiet number tile) per tone, so the page shows every badge colour. Each item has made-up example numbers.
 const STICKER_EXAMPLES = [
-  { tone: 'sun', icon: Flame, value: 3, label: 'In progress', hint: '2 not started' },
-  { tone: 'grass', icon: Apple, value: '7/12', label: 'Courses completed', hint: '58% of your training' },
-  { tone: 'sky', icon: Clock, value: '14h', label: 'Learning time', hint: '420 XP from checked work' },
-  { tone: 'berry', icon: Award, value: 4, label: 'Valid certificates', hint: '1 expires soon' },
-  { tone: 'wood', icon: BookOpen, value: 39, label: 'Resources', hint: 'Checked links' },
+  { tone: 'emerald', icon: Clock, value: 3, label: 'In progress', hint: '2 not started' },
+  { tone: 'gold', icon: CircleCheck, value: '7/12', label: 'Courses completed', hint: '58% of your training' },
+  { tone: 'sage', icon: BookOpen, value: '14h', label: 'Learning time', hint: 'From checked work' },
+  { tone: 'ivory', icon: Award, value: 4, label: 'Valid certificates', hint: '1 expires soon' },
   { tone: 'danger', icon: TriangleAlert, value: 2, label: 'Overdue', hint: 'Finish these first' },
 ];
 
@@ -68,7 +63,7 @@ const STICKER_EXAMPLES = [
  * The router adds /ui-kit only when import.meta.env.DEV is true.
  */
 export default function UiKitPage() {
-  // Fly the world camera to the home island while this page is open.
+  // Move the forest camera to the home place while this page is open.
   useWorldStation('home');
   // true while the fake "Save changes" button shows its loading state.
   const [isSaving, setIsSaving] = useState(false);
@@ -110,17 +105,16 @@ export default function UiKitPage() {
     { id: 'faq', label: 'FAQ', disabled: true, content: null },
   ];
 
-  // world-page (index.css) keeps the page transparent over the 3D world.
+  // world-page (index.css) keeps the page transparent over the 3D forest.
   // container-page (from index.css) centers the content and adds side padding.
   return (
     <div className="world-page container-page pt-8">
       {/* React 19 moves this <title> into the page <head> (the browser tab text). */}
       <title>UI kit | SkillForge</title>
 
-      {/* The page header is a WorldSignboard, so it is also the signboard example: */}
-      {/* icon, eyebrow, title (the page h1), description, actions and children are all filled in. */}
-      <WorldSignboard
-        icon={Palette}
+      {/* The page header is a GroveHeader, so it is also the header example: */}
+      {/* eyebrow, title (the page h1), description, actions and children are all filled in. */}
+      <GroveHeader
         eyebrow="Development only"
         title="UI kit"
         description="Every shared component in one place. Check each one with the mouse, the keyboard (Tab, Enter, Escape, arrow keys) and at a width of 360 pixels."
@@ -137,11 +131,11 @@ export default function UiKitPage() {
           </Badge>
           <span className="toon-tag">Station: home</span>
         </div>
-      </WorldSignboard>
+      </GroveHeader>
 
       {/* All example cards, one under the other. */}
       <div className="mt-6 grid grid-cols-1 gap-6">
-        {/* Buttons. Each example group is a toon-panel <section> floating over the world. */}
+        {/* Buttons. Each example group is a toon-panel <section> over the forest. */}
         <section className="toon-panel p-5 sm:p-6" aria-labelledby="buttons-heading">
           <h2 id="buttons-heading" className="text-xl font-bold">
             Button
@@ -358,27 +352,26 @@ export default function UiKitPage() {
           {/* An icon, a title, a description and an action button for an empty list. */}
           <EmptyState
             className="mt-4"
-            icon={Users}
             title="No learners yet"
             description="When learners enrol in your course, they appear here."
             action={<Button leftIcon={Plus}>Invite learners</Button>}
           />
         </section>
 
-        {/* World signboard. */}
+        {/* The page header. */}
         <section className="toon-panel p-5 sm:p-6" aria-labelledby="signboard-heading">
           <h2 id="signboard-heading" className="text-xl font-bold">
-            WorldSignboard
+            GroveHeader
           </h2>
-          {/* The signboard draws the page h1, so a page has only one. The header of this page is the example. */}
+          {/* The header draws the page h1, so a page has only one. The header of this page is the example. */}
           <p className="mt-2 text-sm text-slate-600">
             The page header at the top of this page. Every page uses one for its title, so it renders the page
             heading (h1): use only one per page.
           </p>
-          {/* The props, as small sticker tags. */}
-          <ul className="mt-4 flex flex-wrap gap-2" aria-label="WorldSignboard props">
+          {/* The props, as small tags. */}
+          <ul className="mt-4 flex flex-wrap gap-2" aria-label="GroveHeader props">
             {/* One tag per prop name. */}
-            {['eyebrow', 'title', 'description', 'icon', 'actions', 'children', 'className'].map((prop) => (
+            {['eyebrow', 'title', 'titleId', 'description', 'actions', 'children', 'className'].map((prop) => (
               <li key={prop} className="toon-tag">
                 {prop}
               </li>
@@ -386,12 +379,12 @@ export default function UiKitPage() {
           </ul>
         </section>
 
-        {/* Stat stickers. */}
+        {/* Stat tiles. */}
         <section className="toon-panel p-5 sm:p-6" aria-labelledby="stickers-heading">
           <h2 id="stickers-heading" className="text-xl font-bold">
             StatSticker
           </h2>
-          <p className="mt-2 text-sm text-slate-600">One per tone: sun, grass, sky, berry, wood and danger.</p>
+          <p className="mt-2 text-sm text-slate-600">One per tone: emerald, gold, sage, ivory and danger.</p>
           {/* grid-cols-1 at 360px: the labels truncate, so the column must be able to narrow. */}
           <ul className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
             {/* One sticker per example. tone is pulled out for the key; the rest (icon, value, label, hint) is spread in. */}
@@ -410,33 +403,33 @@ export default function UiKitPage() {
           </h2>
           {/* 1 column on phones, 2 from 768px. */}
           <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
-            {/* The Card component (the card utility): paper, a 2px ink outline and a 4px base. */}
+            {/* The Card component (the card utility): white, a hairline edge and a soft shadow. */}
             <Card>
-              <p className="font-display text-lg font-bold text-ink">Card / card</p>
+              <p className="font-serif text-lg text-ink">Card / card</p>
               <p className="mt-1 text-sm text-slate-600">For grouped content inside a panel.</p>
             </Card>
-            {/* card + card-lift: the card rises 2px on mouse hover (none with less motion). */}
+            {/* card + card-lift: the card rises a little on mouse hover (none with less motion). */}
             <Card interactive>
-              <p className="font-display text-lg font-bold text-ink">Card interactive</p>
+              <p className="font-serif text-lg text-ink">Card interactive</p>
               <p className="mt-1 text-sm text-slate-600">Adds card-lift, for cards that are links.</p>
             </Card>
-            {/* toon-panel: thicker lines and a deeper base, for the main sections of a page. */}
-            <div className="toon-panel bg-sand-100 p-5">
-              <p className="font-display text-lg font-bold text-ink">toon-panel</p>
-              <p className="mt-1 text-sm text-slate-600">A big world panel. Add your own padding.</p>
+            {/* toon-panel: warm ivory with a deeper soft shadow, for the main sections of a page. */}
+            <div className="toon-panel p-5">
+              <p className="font-serif text-lg text-ink">toon-panel</p>
+              <p className="mt-1 text-sm text-slate-600">A big ivory panel. Add your own padding.</p>
             </div>
-            {/* toon-sign: dark wood with paper text, for titles and calls to action. */}
+            {/* toon-sign: deep forest green with ivory text, for titles and calls to action. */}
             <div className="toon-sign p-5">
-              <p className="font-display text-lg font-bold">toon-sign</p>
-              <p className="mt-1 text-sm text-sand-100">Paper text on wood, about 6:1 contrast.</p>
+              <p className="font-serif text-lg text-ivory-50">toon-sign</p>
+              <p className="mt-1 text-sm text-ivory-50/80">Ivory text on deep forest green, more than 10:1 contrast.</p>
             </div>
           </div>
-          {/* toon-tag: small sticker labels. */}
+          {/* toon-tag: small white labels with a hairline edge. */}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="toon-tag">toon-tag</span>
-            <span className="toon-tag bg-grass-300">Done</span>
-            <span className="toon-tag bg-sun-300">Next up</span>
-            <span className="toon-tag bg-sky-200">3 of 8</span>
+            <span className="toon-tag bg-gold-200">Done</span>
+            <span className="toon-tag bg-forest-100">Next up</span>
+            <span className="toon-tag">3 of 8</span>
           </div>
         </section>
       </div>

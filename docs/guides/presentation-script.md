@@ -15,6 +15,8 @@ Before you start:
 
 ---
 
+> **Update 4.41 (2026-12-09): the Management Workspace.** Admins, managers and trainers now work in one plain workspace at `/workspace` (no 3D world, no animation, a role sidebar and breadcrumbs). The staff pages that this guide names (`/admin`, `/admin/people`, `/admin/invites`, `/team`, `/trainees`, `/trainer/...`) redirect to the workspace. The new pages are in [Management Workspace](../workflows/management-workspace.md). The trainee pages changed too (the top-to-bottom learning path, the course outline, one lesson layout and the final assessment); see the trainee learning document. This guide is not rewritten yet for 4.41.
+
 ## Part 1. Introduction (1 minute)
 
 **Show:** the home page.
@@ -23,7 +25,7 @@ Before you start:
 
 "Good morning. My project is **SkillForge**. It is a training platform for every role in a company. One place holds all company training: HR policies, full stack development, AI, security, leadership and sales.
 
-There are four roles: **Employee, Manager, Trainer and Admin**. There is no public sign-up. An admin invites each employee, because this is a company tool and not a public course website. In place of payments, the platform tracks compliance: who completed the mandatory training, and who is overdue.
+There are four roles: **Trainee, Manager, Trainer and Admin**. There is no public sign-up. An admin invites each new person, because this is a company tool and not a public course website. In place of payments, the platform tracks compliance: who completed the mandatory training, and who is overdue.
 
 The project has two phases. **Phase 1**, which I show today, is the complete React frontend. It runs on mock data. **Phase 2** adds a Node.js and Express API with a PostgreSQL database. I designed the mock data in the same shape as the real API responses. When the backend comes, I only change the service functions, and the pages stay the same."
 
@@ -64,9 +66,9 @@ I chose a fixed stack at the start and recorded each important choice in a short
 "The code is in `client/src/`, and each folder has one job:
 
 - `pages/` has one file for each page.
-- `layouts/` has the frames around the pages.
+- `layouts/` has the frames around the pages: a public frame, the sidebar frame of the app, and the login frame.
 - `components/ui/` is my own UI kit: buttons, inputs, cards, badges, alerts, a modal, tabs and progress bars.
-- `components/` also has folders for each feature: `auth`, `layout`, `resources` and `profile`.
+- `components/` also has folders for each feature: `auth`, `layout`, `portal`, `resources` and `profile`.
 - `services/` is my mock API. Every page gets its data only through these functions.
 - `data/` is my mock database: users, invites, departments, resources, courses, enrollments and certificates.
 
@@ -82,9 +84,11 @@ Data moves in four layers. A **page** asks **TanStack Query**. TanStack Query ca
 
 "All routes are in one file, `router.jsx`. I used React Router's `createBrowserRouter`.
 
-I used **layout routes**. `PublicLayout` puts the navbar and the footer around most pages, and the page shows in the place of `<Outlet />`. `AuthLayout` is the two-column frame of the login and invite pages.
+I used **layout routes**. A layout puts a frame around its pages, and the page shows in the place of `<Outlet />`. `PublicLayout` has the navbar and the footer, for the home page and the 404 page. `AuthLayout` is the two-column frame of the login and invite pages. `AppLayout` is the frame of every logged-in page: a sidebar with the links of the person's role.
 
-The pages that need a login are inside a route called **RequireAuth**: `/resources`, `/profile`, `/people` and `/people/:userId`. RequireAuth checks the session. If nobody is logged in, it sends the user to `/login` and remembers the page they wanted. After the login, the user goes back to that page.
+All logged-in pages are inside a route called **RequireAuth**. It checks the session. If nobody is logged in, it sends the user to `/login` and remembers the page they wanted.
+
+Inside it, a second guard, **RequireRole**, protects the portal: `/admin` pages for the admin, `/team` for a manager and `/trainees` for a trainer. Another role sees a 403 panel, 'You cannot see this page'. This guard only decides what the browser shows. The services check the role again on every request.
 
 Two routes have **URL parameters**: `/invite/:token` and `/people/:userId`. The page reads them with `useParams()`.
 
@@ -114,11 +118,11 @@ Any unknown URL shows my 404 page. If a page crashes, an error page shows in pla
 
 "The account is ready. The app sends me to the login page with my email already filled in. If I open the same invite link again, it says the invite was already used. An expired invite has its own message too."
 
-**Do:** on `/login`, click the **Employee** demo button, then **Log in**.
+**Do:** on `/login`, click the **Trainee** demo button, then **Log in**.
 
 **Say:**
 
-"For the demo there is one account for each role. The button only fills the form. After the login I see the toast 'Welcome back, Rahul!', and the navbar changes: it now shows my links, my name and Log out."
+"For the demo there is one account for each role. The button only fills the form. After the login I see the toast 'Welcome back, Rahul!'. Each role lands on its own home page: a trainee on the dashboard, a manager on My team, a trainer on My trainees and the admin on the overview. On the left is the sidebar with my links, my name and Log out."
 
 ---
 
@@ -140,7 +144,7 @@ At login and at logout I clear the TanStack Query cache. The next person on the 
 
 ## Part 7. Demo: learning resources (2 minutes)
 
-**Show:** `/resources` as the employee.
+**Show:** `/resources` as the trainee.
 
 **Say:**
 
@@ -170,27 +174,31 @@ The 'Upload a video' option is visible but disabled. It switches on when I conne
 
 ---
 
-## Part 8. Demo: profiles and training progress (2 minutes)
+## Part 8. Demo: profiles and the portal (2 minutes)
 
-**Show:** click your avatar in the navbar to open `/profile`.
-
-**Say:**
-
-"Each person has a profile with all their training progress. At the top are the job details. Then there is a warning: one mandatory course is overdue. Below it are the overall progress, the mandatory progress, the learning time and four numbers. The tabs **To do**, **Completed** and **Certificates** list each course with its lessons, due date and quiz score.
-
-All these numbers come from `profileService`, not from the page. The profile, the People page and later the reports therefore always show the same values. The mock dates are counted from today, so the demo always has overdue, due-soon and expiring items."
-
-**Do:** log out, then log in as **Manager**. Click **My team**, then click **Karan Malhotra**.
+**Show:** click **My profile** in the sidebar to open `/profile`.
 
 **Say:**
 
-"A manager gets a **My team** link. Vikram sees his four team members, each with an 'On track' or 'overdue' badge and two progress bars. Karan has two overdue mandatory courses. Each card is built with the `PersonCard` component, which gets one person as a prop."
+"Each person has a profile with all their training progress: the job details, a warning for an overdue mandatory course, the progress bars and the tabs **To do**, **Completed** and **Certificates**. All these numbers come from `profileService`, not from the page. The profile and the portal lists therefore always show the same values."
 
-**Do:** log in as **Admin** and open **People**.
+**Do:** log out, then log in as **Manager**. On **My team**, choose **Asha Verma** as Karan's trainer.
 
 **Say:**
 
-"The admin sees everybody: eight people. An employee who types the URL of someone else's profile gets 'Profile not found'. The API gives the same answer for a person who does not exist and for a person you may not see, so it does not tell you who works in the company."
+"Vikram lands on **My team**. Each trainee card shows progress and an overdue badge. Only a manager picks the trainer, and the choice saves at once. The service sends a permission flag for each card, so the page shows the select only where the rules allow it."
+
+**Do:** log in as **Trainer**. On **My trainees**, click **Assign course** on Karan's card, pick a course, and submit.
+
+**Say:**
+
+"Karan is now on Asha's list. The dialog disables the courses he already has, with the reason. A past due date is refused. After the assign, TanStack Query refreshes every list that starts with the `users` key."
+
+**Do:** log in as **Admin**. Show **Overview**, then **People** with a filter, then **Invites**.
+
+**Say:**
+
+"The admin sees the company numbers, every user with filters, and the invites. An invite link can be copied or revoked. A trainee who types `/admin` sees the 403 panel, and a trainee who opens another person's profile gets 'Profile not found'. The API gives the same answer for a person who does not exist and for a person you may not see."
 
 ---
 
@@ -208,9 +216,9 @@ I also built in accessibility:
 - errors are read by screen readers
 - every control shows a visible keyboard focus
 - the tabs work with the arrow keys
-- the modal keeps the focus inside, and Escape closes it
+- the modal and the phone drawer keep the focus inside, and Escape closes them
 
-Every page works from a 360-pixel phone screen. On a phone the navbar becomes a menu, and the Escape key closes it. That is another **useEffect**: it adds a key listener only while the menu is open, and removes it again."
+Every page works from a 360-pixel phone screen. On a phone the sidebar becomes a drawer. While it is open, the page behind it is inert, the focus moves into it, and Escape closes it and returns the focus to the menu button. That is another **useEffect**: it sets this up only while the drawer is open, and its cleanup removes it again."
 
 ---
 
@@ -226,6 +234,8 @@ Every page works from a 360-pixel phone screen. On a phone the navbar becomes a 
 - 21 for login and invites
 - 34 for learning resources
 - 42 for the profiles
+- 102 for the roles data and services
+- 81 for the portal, at desktop width and at 360 pixels
 
 All of them pass.
 
@@ -245,18 +255,16 @@ Some problems I solved:
 
 **Say:**
 
-"Phase 1 has 12 steps. Steps 0 to 3 are done, plus learning resources and profiles. Next I will build:
+"Phase 1 has 12 steps. The shell, the UI kit, the login, the resources, the profiles, the course pages and the portal for the four roles are done. Next I will build:
 
-- the full mock data layer, with modules, lessons and quizzes
-- the training library and the course pages
-- a dashboard for each role
-- the course player, quizzes and certificates
+- the trainee side of the assignments
+- animation and interface quality across the portal
 - the trainer's course builder with drag and drop
-- the manager and admin pages with charts and compliance reports
+- compliance reports and charts for the admin
 
 After that, Phase 2 replaces the mock services with the real Express API and the PostgreSQL database.
 
-To sum up: SkillForge is a training platform with invite-only accounts, four roles, protected routes, a login session, role-based access rules, a reusable UI kit, and training progress for each person. It is built so that the backend can connect without a change to the pages. Thank you. I am happy to take your questions."
+To sum up: SkillForge is a training platform with invite-only accounts, four roles with their own home pages, login and role guards, role-based access rules in the services, a reusable UI kit, and training progress for each person. It is built so that the backend can connect without a change to the pages. Thank you. I am happy to take your questions."
 
 ---
 
@@ -267,10 +275,10 @@ To sum up: SkillForge is a training platform with invite-only accounts, four rol
 | Why mock data and not a real backend? | So I could build and test the full interface first. The mock services have the same inputs, outputs and errors as the planned API, so Phase 2 changes only the service functions |
 | Why TanStack Query and not useEffect for data? | It gives loading and error states, caching and reloading with no extra code. I use useEffect only for side effects such as listeners and the start-up session check |
 | Where are props used? | In almost every component. Data props like `person` and `resource`, option props like `variant` and `size`, callbacks like `onRemove` and `onChange`, and `children` in `Card`, `Alert` and `AuthProvider` |
-| Where is useState used? | For values that the user changes: the menu in the Navbar, the filters and dialogs on ResourcesPage, the password toggle, and the login session in AuthProvider |
-| Where is useEffect used? | Five places: the session check in AuthProvider, the invite load in AcceptInvitePage, the Escape key in Navbar, and two in Modal (open the dialog, stop the page scroll) |
+| Where is useState used? | For values that the user changes: the phone drawer in AppSidebar, the filters and dialogs on ResourcesPage and AdminPeoplePage, the password toggle, and the login session in AuthProvider |
+| Where is useEffect used? | For side effects only: the session check in AuthProvider, the invite load in AcceptInvitePage, the Escape key in Navbar, the drawer in AppSidebar, the search delay in AdminPeoplePage, and two in Modal (open the dialog, stop the page scroll) |
 | Is hiding a button enough for security? | No. The services check the access rules for each request, and the Express API will do the same in Phase 2. The page only reads the permission flags |
 | How do you stop one user seeing another user's data? | The service checks the session and the rules. A forbidden profile gets 404. The query cache is cleared at login and logout |
 | Why invite-only? | It is a company tool. HR or L&D decide who joins and with which role and department |
-| How did you make it responsive? | Mobile-first Tailwind classes, a phone menu, one-column grids, and tests at 360 pixels |
+| How did you make it responsive? | Mobile-first Tailwind classes, a sidebar that becomes a drawer below 1024 pixels, one-column grids, and tests at 360 pixels |
 | How is the code organized? | Pages, layouts, a UI kit, feature components, services, schemas and mock data, with the `@` import alias |

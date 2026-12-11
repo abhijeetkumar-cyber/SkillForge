@@ -62,7 +62,7 @@ export default function Avatar({ src, name = '', size = 'md', decorative = false
       aria-label={decorative ? undefined : name || 'User'}
       aria-hidden={decorative || undefined}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-ink bg-sky-200 font-display font-semibold text-ink select-none',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-forest-100 font-sans font-semibold text-forest-900 select-none',
         SIZES[size],
         className,
       )}
