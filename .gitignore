@@ -13,3 +13,4 @@ dist/
 
 # Per-user Claude Code settings
 .claude/settings.local.json
+docs/
