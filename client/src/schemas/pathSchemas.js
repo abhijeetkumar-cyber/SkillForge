@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { ASSIGNMENT_PRIORITIES } from '@/constants/courses';
 
 /*
- * The learning path editor. The page validates with this schema, and trainingPathService
- * checks it again. Dates come from <input type="date"> ("2026-12-20") or are empty.
+ * The learning path editor. The page validates with this schema, and the API
+ * checks the same rules again. Dates come from <input type="date"> ("2026-12-20") or are empty.
  */
 
 // A date from a date input, or null.

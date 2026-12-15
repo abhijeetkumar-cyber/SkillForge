@@ -1,0 +1,11 @@
+# Security headers for the static site on Cloudflare Pages (Phase 10).
+# The API answers (/api/*) come from Express with its own helmet headers; these rules are for the pages and files.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Vite gives each built file a content hash in its name, so the browser may keep it for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

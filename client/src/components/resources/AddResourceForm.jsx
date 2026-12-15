@@ -25,7 +25,7 @@ import { resourceLinkSchema } from '@/schemas/resourceSchemas';
 import { ApiError } from '@/services/apiError';
 // The service function that loads the list of departments.
 import { listDepartments } from '@/services/departmentService';
-// The service function that says if file storage (for video uploads) is connected.
+// The service function that says if file storage (Backblaze B2, through the API) is connected: { connected, provider }.
 import { getStorageStatus } from '@/services/fileStorageService';
 // The service function that saves a new link resource.
 import { addResourceLink } from '@/services/resourceService';
@@ -56,7 +56,8 @@ export default function AddResourceForm({ onCancel, onAdded }) {
   const storageQuery = useQuery({ queryKey: queryKeys.storageStatus, queryFn: getStorageStatus });
   // Load the departments for the "Who is it for?" checkboxes.
   const departmentsQuery = useQuery({ queryKey: queryKeys.departments, queryFn: listDepartments });
-  // true only when the answer has arrived and says "connected". "?." is safe while data is still undefined.
+  // true only when the answer has arrived and says "connected" (the API uses Backblaze B2).
+  // In development the API keeps files in its memory and answers connected: false. "?." is safe while data is still undefined.
   const isStorageConnected = storageQuery.data?.connected === true;
 
   // Set up the form.
@@ -157,7 +158,7 @@ export default function AddResourceForm({ onCancel, onAdded }) {
                 ? 'Checking file storage…'
                 : isStorageConnected
                   ? 'An MP4 or WebM file, kept in private storage.'
-                  : 'Turns on when SkillForge is connected to Supabase Storage.'
+                  : 'Turns on when SkillForge is connected to Backblaze B2 file storage.'
             }
           />
         </div>
@@ -165,9 +166,9 @@ export default function AddResourceForm({ onCancel, onAdded }) {
 
       {/* Video selected: show a note. Link selected: show the link form. */}
       {kind === KINDS.VIDEO ? (
-        // The video upload form does not exist yet, so we only explain that.
+        // The library API takes links only, so we only explain that.
         <Alert variant="info" title="Video upload is not built yet">
-          File storage is connected. The upload form comes with the Supabase Storage step.
+          File storage (Backblaze B2) is connected, but the library takes links only for now. Add the video as a link to the page where it plays.
         </Alert>
       ) : (
         // noValidate turns off the browser's own validation, because zod does it.

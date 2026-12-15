@@ -15,11 +15,12 @@ import { useAuth } from '@/hooks/useAuth';
  */
 export default function RequireAuth() {
   // status is 'checking', 'authenticated' or 'anonymous'.
-  const { status } = useAuth();
+  // signedOutTo: set only after a "Log out" click, the page to show next.
+  const { status, signedOutTo } = useAuth();
   // The page the person tried to open.
   const location = useLocation();
 
-  // The stored token is still being checked: show a spinner and wait.
+  // The session cookie is still being checked (GET /api/auth/me): show a spinner and wait.
   // Redirecting now could send a logged-in person to the login page by mistake.
   if (status === 'checking') {
     return (
@@ -30,7 +31,13 @@ export default function RequireAuth() {
     );
   }
 
-  // Not logged in: go to /login.
+  // Just logged out: open the chosen page, and remember no page to return to
+  // (the next person who logs in here may have another role).
+  if (status === 'anonymous' && signedOutTo) {
+    return <Navigate to={signedOutTo} replace />;
+  }
+
+  // Not logged in (the session ended, or a link opened without a login): go to /login.
   // replace: this protected page is not kept in history, so Back does not loop.
   // state.from: the path and query string to return to after the login.
   if (status === 'anonymous') {

@@ -12,6 +12,7 @@ export { default as SelectField } from '@/components/staff/SelectField';
 export { default as StaffButton } from '@/components/staff/StaffButton';
 export { default as StaffDialog } from '@/components/staff/StaffDialog';
 export { default as StaffField } from '@/components/staff/StaffField';
+export { default as StaffFilePicker } from '@/components/staff/StaffFilePicker';
 export { default as StatCard } from '@/components/staff/StatCard';
 export { default as Tag } from '@/components/staff/Tag';
 export { default as TextAreaField } from '@/components/staff/TextAreaField';

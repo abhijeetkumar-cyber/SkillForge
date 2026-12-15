@@ -5,8 +5,8 @@ import { ROLES } from '@/constants/roles';
 
 /*
  * The "Invite user" form of the admin. The page validates with this schema (zodResolver), and
- * inviteService.createInvite() checks the same schema again, because a server must not trust
- * the browser (Phase 2: the Express route uses this schema too).
+ * the API checks the same rules again (backend/src/validators/invite.validators.js), because a
+ * server must not trust the browser.
  */
 
 // An optional id from a <select>: the empty option ('') becomes null.

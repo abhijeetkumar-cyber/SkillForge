@@ -1,5 +1,5 @@
 /**
- * Values for invites. The API sends these strings; in Phase 2 they become a Prisma enum.
+ * Values for invites. The API sends these strings (the backend keeps the same values in models/enums.js).
  * Object.freeze() makes the objects read-only.
  */
 
@@ -20,5 +20,3 @@ export const INVITE_STATUS_LABELS = Object.freeze({
   [INVITE_STATUS.EXPIRED]: 'Expired',
 });
 
-/** A new invite link works for this many days. */
-export const INVITE_VALID_DAYS = 7;

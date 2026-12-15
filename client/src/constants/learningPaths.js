@@ -1,6 +1,6 @@
 /**
  * Values for learning paths (the "career quest"). The API sends these strings,
- * and in Phase 2 they become Prisma enums.
+ * and the backend keeps the same values in models/enums.js.
  * Object.freeze() makes each object read-only.
  */
 

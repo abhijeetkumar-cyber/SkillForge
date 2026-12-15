@@ -1,7 +1,7 @@
 // useState keeps the open file dialog.
 import { useState } from 'react';
-// Link goes back; useParams reads the submission id.
-import { Link, useParams } from 'react-router';
+// Link goes back; useParams reads the submission id; useLocation reads the page to go back to.
+import { Link, useParams, useLocation } from 'react-router';
 // useQuery loads the work; useMutation saves the review.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 // react-hook-form keeps the form; zodResolver checks it with the schema.
@@ -31,11 +31,14 @@ const REVIEW_TONES = { [REVIEW_STATUS.PENDING]: 'amber', [REVIEW_STATUS.PASSED]:
 
 /**
  * One piece of handed-in work (/workspace/reviews/:submissionId): the task as the trainee saw it,
- * the answer (text, link, file, short answers), earlier attempts, and the review form (trainers of
- * the course or of the trainee, while the work waits). Others see it read-only.
+ * the answer (text, link, file, short answers), earlier attempts, and the review form (the trainer of
+ * the course, the trainee's trainer or manager, or an admin, while the work waits). Others see it read-only.
  */
 export default function ReviewPage() {
   const { submissionId } = useParams();
+  // A trainee profile that opened this page sends where to go back (state.backTo, state.backLabel).
+  const location = useLocation();
+  const back = location.state?.backTo ? { to: location.state.backTo, label: location.state.backLabel ?? 'Back' } : { to: wsPath.reviews, label: 'Back to the reviews' };
   const query = useQuery({ queryKey: wsKeys.submission(submissionId), queryFn: () => getSubmission(submissionId) });
   // The file dialog is open.
   const [viewFile, setViewFile] = useState(false);
@@ -46,7 +49,7 @@ export default function ReviewPage() {
       <div className="space-y-4">
         <title>Review | SkillForge</title>
         <ErrorMessage error={query.error} onRetry={() => query.refetch()} title="This work could not be loaded." />
-        <Link to={wsPath.reviews} className="text-sm font-medium text-emerald-800 hover:underline">Back to the reviews</Link>
+        <Link to={back.to} className="text-sm font-medium text-emerald-800 hover:underline">{back.label}</Link>
       </div>
     );
   }
@@ -55,7 +58,9 @@ export default function ReviewPage() {
   return (
     <div className="space-y-6">
       <title>{`Review: ${activity?.title ?? 'Work'} | SkillForge`}</title>
+      {/* back: the page that opened this one (a trainee profile or the review list). */}
       <PageHeader
+        back={back}
         title={activity?.title ?? 'Deleted task'}
         description={[ACTIVITY_TYPE_LABELS[activity?.type], submission.course?.title, trainee?.name, `Attempt ${submission.attempt}`].filter(Boolean).join(' · ')}
         meta={<Tag tone={REVIEW_TONES[submission.status] ?? 'neutral'}>{REVIEW_STATUS_LABELS[submission.status] ?? submission.status}</Tag>}
@@ -120,7 +125,7 @@ export default function ReviewPage() {
           ) : (
             <Panel title="Review">
               {submission.status === REVIEW_STATUS.PENDING ? (
-                <p className="text-sm text-zinc-600">This work waits for the trainer of the course or of the trainee.</p>
+                <p className="text-sm text-zinc-600">This work waits for the trainer of the course, the trainee’s trainer or manager, or an admin.</p>
               ) : (
                 <div className="space-y-2 text-sm">
                   <p><span className="text-zinc-500">Marks: </span>{submission.marks}/{submission.maxMarks}</p>

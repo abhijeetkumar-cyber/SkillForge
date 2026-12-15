@@ -33,9 +33,10 @@ const TABS = [
 ];
 
 /**
- * Invitations (/workspace/invitations, admin): pending, accepted and expired invites in tabs.
- * Invite one person or many; copy a pending link; resend (a new link and a new expiry date);
- * cancel an invite that was not used. Phase 1 sends no email: the admin copies the link and sends it.
+ * Invitations (/workspace/invitations, admin and manager): pending, accepted and expired invites in tabs.
+ * A manager sees only the invites they sent (the server decides). Invite one person or many; resend
+ * (a new link, a new expiry date and a new email; the new link is copied at once); cancel an invite that was not used.
+ * The API emails every link. It keeps only a hash of a link, so a list cannot show an old link again (C2).
  */
 export default function InvitationsPage() {
   const queryClient = useQueryClient();
@@ -56,7 +57,7 @@ export default function InvitationsPage() {
       queryClient.invalidateQueries({ queryKey: wsKeys.all });
       // Copy the new link at once: the old one does not work any more.
       const copied = await copyInviteLink(invite.invitePath);
-      staffToast.success(copied ? `New link for ${invite.name} is copied. It works until ${formatDate(invite.expiresAt)}.` : `New link made for ${invite.name}. Copy it from the Pending list.`);
+      staffToast.success(copied ? `New link for ${invite.name} is copied. It works until ${formatDate(invite.expiresAt)}.` : `New link made and emailed to ${invite.name}.`);
     },
     onError: (error) => staffToast.error(error.message),
   });
@@ -100,10 +101,10 @@ export default function InvitationsPage() {
           </>
         }
       />
-      {/* Phase 1 limit, said plainly. */}
+      {/* How links reach people, said plainly. */}
       <p className="flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
         <Mail className="mt-0.5 size-4 flex-none" aria-hidden="true" />
-        SkillForge does not send email yet. Copy the invite link and send it to the person yourself.
+        SkillForge emails each invite link. A link shows only right after you make or resend it: to send a link by hand, use Resend and the new link is copied.
       </p>
       {query.isPending && <LoadingState label="Loading invitations…" />}
       {query.isError && <ErrorMessage error={query.error} onRetry={() => query.refetch()} />}

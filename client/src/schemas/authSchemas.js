@@ -71,3 +71,32 @@ export const acceptInviteSchema = acceptInviteFields.refine(
       acceptInviteFields.pick({ password: true, confirmPassword: true }).safeParse(payload.value).success,
   },
 );
+
+// The "forgot password" form: only the email of the account.
+// The same email rules as the login form (trimmed, lower case, a valid address).
+export const forgotPasswordSchema = z.object({
+  // The address the reset link goes to.
+  email: emailField,
+});
+
+// The fields of the "choose a new password" form, without the "passwords match" check.
+const resetPasswordFields = z.object({
+  // The new password, with the same rules as the accept invite form.
+  password: newPasswordField,
+  // The second password input only needs to be filled in. The match check comes next.
+  confirmPassword: z.string().min(1, 'Type your password again.'),
+});
+
+// The full "choose a new password" schema: the two fields plus the match check.
+export const resetPasswordSchema = resetPasswordFields.refine(
+  // The rule: both inputs hold the same text.
+  (values) => values.password === values.confirmPassword,
+  {
+    // The message when the rule fails.
+    error: 'Passwords do not match.',
+    // Show it under the "confirm password" input.
+    path: ['confirmPassword'],
+    // Run the check as soon as both fields are valid on their own (see acceptInviteSchema).
+    when: (payload) => resetPasswordFields.safeParse(payload.value).success,
+  },
+);

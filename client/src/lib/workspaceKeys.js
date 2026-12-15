@@ -13,6 +13,8 @@ export const wsKeys = {
   reports: (filters) => ['ws', 'reports', filters],
   settings: ['ws', 'settings'],
   invites: ['ws', 'invites'],
+  // The options of the invite forms (departments, managers, trainers).
+  inviteOptions: ['ws', 'invites', 'options'],
   departments: ['ws', 'departments'],
   groups: (filters) => ['ws', 'groups', filters],
   group: (groupId) => ['ws', 'group', groupId],

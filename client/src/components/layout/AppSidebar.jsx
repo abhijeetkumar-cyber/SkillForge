@@ -1,9 +1,8 @@
 // useEffect runs code after render; useRef keeps the menu button and the first drawer link;
 // useState keeps whether the phone drawer is open.
 import { useEffect, useRef, useState } from 'react';
-// NavLink knows if its page is the open one; useLocation closes the drawer on a page change;
-// useNavigate moves to the home page after log out.
-import { NavLink, useLocation, useNavigate } from 'react-router';
+// NavLink knows if its page is the open one; useLocation closes the drawer on a page change.
+import { NavLink, useLocation } from 'react-router';
 // AnimatePresence lets the drawer animate out; motion animates its slide and the backdrop fade.
 import { AnimatePresence, motion } from 'motion/react';
 // toast shows the "logged out" message.
@@ -146,7 +145,6 @@ function SidebarContent({ user, onNavigate, onLogOut, firstLinkRef }) {
 export default function AppSidebar({ inertTargetId }) {
   // The logged-in user and the log out function.
   const { user, signOut } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
   // Is the phone drawer open?
   const [isOpen, setIsOpen] = useState(false);
@@ -185,12 +183,12 @@ export default function AppSidebar({ inertTargetId }) {
     };
   }, [isOpen, inertTargetId]);
 
-  // Log out, say so, and go to the public home page. replace: Back does not open a protected page.
+  // Log out, say so, and go to the public home page. RequireAuth opens it with replace,
+  // so Back does not open a protected page, and no page is kept to return to.
   function handleLogOut() {
     setIsOpen(false);
-    signOut();
+    signOut({ to: '/' });
     toast.success('You are logged out.');
-    navigate('/', { replace: true });
   }
 
   // RequireAuth runs before this layout, so the user exists. The check keeps a log out render safe.

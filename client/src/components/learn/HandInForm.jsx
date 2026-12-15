@@ -1,12 +1,10 @@
-// useId makes the id of the file field.
-import { useId } from 'react';
 // The form state and the schema bridge.
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 // zod describes the hand-in.
 import { z } from 'zod';
 // UI kit parts.
-import { Alert, Input, Textarea } from '@/components/ui';
+import { Alert, FilePicker, Input, Textarea } from '@/components/ui';
 // The shortest written answer.
 import { ASSIGNMENT_MIN_CHARACTERS } from '@/constants/learning';
 // The hand-in formats.
@@ -45,14 +43,15 @@ function handInSchema(formats) {
  * onSubmit(evidence) returns the service result; it may throw an ApiError (shown next to its field).
  */
 export default function HandInForm({ formId, formats, disabled, onSubmit }) {
-  const fileId = useId();
-  const { register, handleSubmit, setError, control, formState: { errors } } = useForm({
+  const { register, handleSubmit, setError, control, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(handInSchema(formats)),
     mode: 'onTouched',
     defaultValues: { text: '', link: '' },
   });
   // The length of the written answer, shown under the box.
   const textLength = (useWatch({ control, name: 'text' }) ?? '').trim().length;
+  // The chosen file (the first of the input's FileList), shown in the file field.
+  const chosenFile = useWatch({ control, name: 'file' })?.[0];
 
   /** Store the file (when there is one), then send the hand-in. */
   async function submit(values) {
@@ -78,19 +77,17 @@ export default function HandInForm({ formId, formats, disabled, onSubmit }) {
           <Input label="Link to your work" type="url" inputMode="url" placeholder="https://github.com/…" hint="A repository, a sandbox or a shared document." error={errors.link?.message} {...register('link')} />
         )}
         {formats.includes(SUBMISSION_FORMATS.FILE) && (
-          <div className="flex flex-col gap-1">
-            <label htmlFor={fileId} className="text-sm font-medium text-slate-900">Upload a file</label>
-            <input
-              id={fileId}
-              type="file"
-              aria-describedby={`${fileId}-hint`}
-              aria-invalid={errors.file ? 'true' : undefined}
-              className="block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 bg-white p-2.5 text-sm text-slate-700 transition-colors duration-150 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-forest-100 file:px-4 file:py-1.5 file:text-sm file:font-medium file:text-forest-900 hover:border-forest-700/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
-              {...register('file')}
-            />
-            <p id={`${fileId}-hint`} className="text-xs text-slate-600">A PDF, a document or a ZIP, up to 50 MB.</p>
-            {errors.file && <p className="text-sm font-medium text-red-700">{errors.file.message}</p>}
-          </div>
+          // The file: a drop area with "Choose a file" (the shared picker). register('file') still gets the
+          // input's FileList, from the file window or from a drop.
+          <FilePicker
+            label="Upload a file"
+            hint="A PDF, a document or a ZIP, up to 50 MB."
+            error={errors.file?.message}
+            file={chosenFile ?? null}
+            status={isSubmitting ? 'uploading' : 'selected'}
+            disabled={disabled}
+            inputProps={register('file')}
+          />
         )}
       </fieldset>
     </form>

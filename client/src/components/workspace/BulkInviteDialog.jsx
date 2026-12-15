@@ -7,12 +7,14 @@ import { useForm, useWatch } from 'react-hook-form';
 // The plain kit.
 import { ErrorMessage, FormError, LoadingState, SelectField, StaffButton, StaffDialog, TextAreaField, TextField } from '@/components/staff';
 // The options of the selects.
-import { INVITE_ROLE_OPTIONS, useInviteOptions } from '@/components/workspace/inviteOptions';
+import { inviteRoleOptionsFor, useInviteOptions } from '@/components/workspace/inviteOptions';
 // The role values.
 import { ROLES } from '@/constants/roles';
+// The logged-in user: an admin or a manager (a manager invites only into their own team).
+import { useAuth } from '@/hooks/useAuth';
 // The query keys of the workspace.
 import { wsKeys } from '@/lib/workspaceKeys';
-// The schema the service checks too.
+// The schema of the form (the API checks the same rules again).
 import { bulkInviteSchema } from '@/schemas/inviteSchemas';
 // The invite service.
 import { createInvites } from '@/services/inviteService';
@@ -53,16 +55,20 @@ function parsePeopleList(text) {
 }
 
 /**
- * Invite many people with the same role, department, job title, manager and trainer (admin).
+ * Invite many people with the same role, department, job title, manager and trainer (admin, or a manager into their own team).
  * The service checks each person alone: a used email fails only that person. The dialog then
  * lists who was invited and who was not, with the reason.
  */
 export default function BulkInviteDialog({ open, onClose }) {
   const queryClient = useQueryClient();
   const options = useInviteOptions(open);
+  // A manager invites into their own team (D14): the manager field is their own id and stays hidden.
+  const { user } = useAuth();
+  const isManagerViewer = user?.role === ROLES.MANAGER;
+  const empty = { ...EMPTY, managerId: isManagerViewer ? user.id : '' };
   // The answer: { created: [invite], failed: [{ name, email, message }] }.
   const [result, setResult] = useState(null);
-  const { register, handleSubmit, control, reset, setError, clearErrors, formState } = useForm({ mode: 'onTouched', defaultValues: EMPTY });
+  const { register, handleSubmit, control, reset, setError, clearErrors, formState } = useForm({ mode: 'onTouched', defaultValues: empty });
   const { errors } = formState;
   const role = useWatch({ control, name: 'role' });
   const text = useWatch({ control, name: 'people' });
@@ -104,7 +110,7 @@ export default function BulkInviteDialog({ open, onClose }) {
 
   /** Close and start fresh next time. */
   function close() {
-    reset(EMPTY);
+    reset(empty);
     setResult(null);
     send.reset();
     onClose();
@@ -133,7 +139,7 @@ export default function BulkInviteDialog({ open, onClose }) {
       {result ? (
         <div className="space-y-4 text-sm" role="status">
           <p className="font-medium text-emerald-800">
-            {result.created.length} {result.created.length === 1 ? 'invite was' : 'invites were'} made. Copy each link from the Pending list and send it (Phase 1 sends no email).
+            {result.created.length} {result.created.length === 1 ? 'invite was' : 'invites were'} made. Each person gets the link by email. If an email does not arrive, use Resend in the Pending list.
           </p>
           {result.created.length > 0 && (
             <div>
@@ -173,12 +179,12 @@ export default function BulkInviteDialog({ open, onClose }) {
                 {...register('people', { validate: (value) => parsePeopleList(value).people.length > 0 || 'Add at least one person.' })}
               />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <SelectField label="Role" required options={INVITE_ROLE_OPTIONS} error={errors.role?.message} {...register('role')} />
+                <SelectField label="Role" required options={inviteRoleOptionsFor(user?.role)} error={errors.role?.message} {...register('role')} />
                 <SelectField label="Department" required placeholder="Choose a department" options={options.departments} error={errors.departmentId?.message} {...register('departmentId')} />
                 <TextField label="Job title" required autoComplete="off" error={errors.jobTitle?.message} {...register('jobTitle')} />
                 {isTraineeRole && (
                   <>
-                    <SelectField label="Manager" required placeholder="Choose a manager" options={options.managers} error={errors.managerId?.message} {...register('managerId')} />
+                    {!isManagerViewer && <SelectField label="Manager" required placeholder="Choose a manager" options={options.managers} error={errors.managerId?.message} {...register('managerId')} />}
                     <SelectField label="Trainer" placeholder="Choose later" options={options.trainers} hint="Optional." error={errors.trainerId?.message} {...register('trainerId')} />
                   </>
                 )}

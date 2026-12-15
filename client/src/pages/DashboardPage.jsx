@@ -46,7 +46,7 @@ import { getMyLearningHome } from '@/services/learnerHomeService';
 // The marker of each path state: gold for completed, emerald for the current course, sage for the rest.
 const STATE_DOTS = {
   completed: 'bg-gold-500 text-forest-950',
-  current: 'bg-forest-700 text-white shadow-[0_0_0_4px_rgb(40_107_80/0.18)]',
+  current: 'bg-forest-700 text-white shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-forest-700)_18%,transparent)]',
   open: 'bg-forest-100 text-forest-700',
   locked: 'bg-slate-100 text-slate-500',
 };
@@ -115,7 +115,7 @@ function PineArt() {
   return (
     <svg viewBox="0 0 240 160" className="pointer-events-none absolute -right-6 bottom-0 h-40 w-60 text-forest-700/45" aria-hidden="true">
       <path d="M40 160 L70 70 L100 160 Z M90 160 L130 40 L170 160 Z M150 160 L185 80 L220 160 Z" fill="currentColor" />
-      <path d="M130 40 L130 160" stroke="rgb(198 161 91 / 0.35)" strokeWidth="1" />
+      <path d="M130 40 L130 160" className="stroke-gold-500/35" strokeWidth="1" />
     </svg>
   );
 }

@@ -1,0 +1,40 @@
+/* ------------------------------------------------------------------
+   Private colour tokens (--sf-*): colours that have no Tailwind token in index.css.
+   Pages and parts use them through var(--sf-...) instead of writing colour values
+   (button hovers, the topic bands, the path drawing, the sky of the plain fallback).
+   ------------------------------------------------------------------ */
+
+:root {
+  /* The hover tint of the secondary learner button and the hover of the gold "continue" button. */
+  --sf-btn-secondary-hover: #cfdfd2;
+  --sf-btn-game-hover: #d1ae6b;
+  /* The workspace's lighter action green (the staff kit's emerald-600). */
+  --sf-emerald-600: #33765a;
+  /* The lighter end of the brand progress bar and of the video resource band. */
+  --sf-brand-light: #3f8a68;
+  /* The gold "complete" progress bar: a deeper and a lighter gold. */
+  --sf-gold-deep: #b8924d;
+  --sf-gold-light: #d4b475;
+  /* The sky of the trainee island world (3D and the plain fallback): top and horizon. */
+  --sf-sky-top: #2a5e4a;
+  --sf-sky-horizon: #eadfbd;
+  /* The deep bands of the course topics and the resource cards (each a two-colour gradient). */
+  --sf-band-a: linear-gradient(135deg, #173d32, #24503f);
+  --sf-band-b: linear-gradient(135deg, #102c25, #1f4a3c);
+  --sf-band-c: linear-gradient(135deg, #163a33, #2a5547);
+  --sf-band-d: linear-gradient(135deg, #173d32, #286b50);
+  --sf-band-e: linear-gradient(135deg, #1d3a2c, #3a5a3a);
+  --sf-band-f: linear-gradient(135deg, #1b3b30, #41583b);
+  --sf-band-g: linear-gradient(135deg, #132f28, #2f4f43);
+  --sf-band-h: linear-gradient(135deg, #102c25, #286b50);
+  /* The deep floor of the trainee's path map (MyPathPage) and its drawing (ForestScenery): top and bottom. */
+  --sf-floor-top: #123228;
+  --sf-floor-bottom: #0d241e;
+  /* The drawing of the path map (ForestScenery): the thin outlines, the trail and a locked stone. */
+  --sf-path-outline: #0b1f1a;
+  --sf-path-trail: #24463a;
+  --sf-path-locked: #2c4a40;
+  --sf-path-locked-text: #8fa597;
+  /* The plain page behind the staff workspace (WorldBackdrop's "office"). */
+  --sf-office-bg: #fafafa;
+}

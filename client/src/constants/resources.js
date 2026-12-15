@@ -1,6 +1,6 @@
 /**
  * Values for learning resources. The same strings are stored in the database
- * (Phase 2: Prisma enums) and sent by the API, so compare against these
+ * (the backend keeps the same values) and sent by the API, so compare against these
  * constants instead of typing 'article' by hand.
  */
 
@@ -14,7 +14,7 @@ export const RESOURCE_TYPES = Object.freeze({
   DOCUMENTATION: 'documentation',
   // A single article or tutorial page.
   ARTICLE: 'article',
-  // A video file kept in SkillForge's own storage. Needs Supabase Storage (Phase 2).
+  // A video file kept in SkillForge's own storage. Needs Backblaze B2 storage (GET /api/storage/status).
   VIDEO: 'video',
 });
 

@@ -1,4 +1,4 @@
-// React hooks: the checks of a lesson, the quiz result and the end marker of the reading.
+// React hooks: the checks of a lesson, the quiz result, the end marker of the reading and the video heartbeats.
 import { useCallback, useEffect, useState } from 'react';
 // The address parts and links.
 import { Link, useParams } from 'react-router';
@@ -25,10 +25,12 @@ import useWorldStation from '@/hooks/useWorldStation';
 import { queryKeys } from '@/lib/queryClient';
 import { formatDate } from '@/lib/dates';
 // The course learning API.
-import { completeActivity, getCourseLearning, markVideoOpened, openActivity } from '@/services/courseLearningService';
+import { completeActivity, getCourseLearning, markVideoOpened, openActivity, sendVideoProgress } from '@/services/courseLearningService';
 
 // The id of the quiz or hand-in form, so the action bar can send it.
 const FORM_ID = 'activity-form';
+// The small grace the server gives for timer rounding (seconds), so the check here agrees with its check.
+const SERVER_TOLERANCE_SECONDS = 0.4;
 
 /** Seconds left of the minimum reading time, counted from the start time the service saved. */
 function secondsLeftOf(startedAt, minSeconds) {
@@ -87,7 +89,9 @@ export default function LearnPage() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [reachedEnd, setReachedEnd] = useState(false);
   const [videoStarted, setVideoStarted] = useState(false);
-  const [watched, setWatched] = useState({ seconds: 0, duration: null });
+  // An uploaded video: is it playing now, and the watch time the SERVER counted from the heartbeats.
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [serverWatched, setServerWatched] = useState(0);
   // The last failed quiz try (marks each question), and a key that clears the quiz form for a retry.
   const [quizResult, setQuizResult] = useState(null);
   const [quizKey, setQuizKey] = useState(0);
@@ -100,7 +104,8 @@ export default function LearnPage() {
   useEffect(() => {
     setReachedEnd(false);
     setVideoStarted(false);
-    setWatched({ seconds: 0, duration: null });
+    setVideoPlaying(false);
+    setServerWatched(0);
     setQuizResult(null);
     setSaved(null);
   }, [activityId]);
@@ -132,6 +137,33 @@ export default function LearnPage() {
       window.removeEventListener('resize', checkEnd);
     };
   }, [endMarker, reachedEnd]);
+
+  // The server's count when the activity opens (a trainee who comes back keeps the time already counted).
+  const openedWatched = data?.watchedSeconds ?? 0;
+  useEffect(() => {
+    setServerWatched((value) => Math.max(value, openedWatched));
+  }, [openedWatched]);
+
+  // Video heartbeats: only for an uploaded video (or the slides) that is still to do and was started on the server.
+  const isBeatVideo = activity?.type === ACTIVITY_TYPES.VIDEO && !activity?.videoLink;
+  const beatsOn = Boolean(isBeatVideo && data?.startedAt && data?.status === ACTIVITY_STATUS.CURRENT && !saved);
+  const beatMs = (data?.rules.videoBeatSeconds ?? 5) * 1000;
+  useEffect(() => {
+    if (!beatsOn || !videoPlaying) return undefined;
+    /** One heartbeat; the answer is the server's count. A failed beat changes nothing (the next one counts). */
+    const beat = (paused) =>
+      sendVideoProgress(activityId, { paused })
+        .then((answer) => setServerWatched((value) => Math.max(value, answer?.watchedSeconds ?? 0)))
+        .catch(() => null);
+    // The first beat starts the server's clock; then one about every beatMs while the video plays.
+    beat(false);
+    const timer = window.setInterval(() => beat(false), beatMs);
+    // Pause, end, a new activity or leaving the page: stop the clock with a paused beat.
+    return () => {
+      window.clearInterval(timer);
+      beat(true);
+    };
+  }, [beatsOn, videoPlaying, beatMs, activityId]);
 
   /** Refresh everything a completion changes: the course, this activity, the dashboard and the path. */
   const refresh = useCallback(() => {
@@ -165,7 +197,8 @@ export default function LearnPage() {
       // A completed or locked lesson: nothing to save.
     }
   }, [activityId]);
-  const reportWatched = useCallback((seconds, duration) => setWatched({ seconds, duration }), []);
+  // An uploaded video started or stopped playing (the effect above sends the heartbeats).
+  const reportPlaying = useCallback((playing) => setVideoPlaying(playing), []);
 
   // Loading and errors (a locked course or activity, a course that is completed or not assigned).
   if (activityQuery.isPending || learningQuery.isPending) {
@@ -218,21 +251,28 @@ export default function LearnPage() {
   // The checks of a lesson or a video.
   const link = activity.videoLink;
   const hasFileOrSlides = activity.type === ACTIVITY_TYPES.VIDEO && !link;
-  const needed = (watched.duration ?? activity.durationSeconds ?? 0) * (data.rules.videoWatchRatio ?? 0.9);
+  // The watch time the server needs: a part (videoWatchRatio) of the video length the trainer saved.
+  const needed = (activity.durationSeconds ?? 0) * (data.rules.videoWatchRatio ?? 0.9);
+  const watchedEnough = needed > 0 && serverWatched + SERVER_TOLERANCE_SECONDS >= needed;
   const checks = [];
   if (isReading && !isCompleted) {
     if (activity.type === ACTIVITY_TYPES.LESSON || link) checks.push({ label: secondsLeft > 0 ? `Keep reading: ${secondsLeft} s` : 'Reading time done', done: secondsLeft === 0 });
     if (activity.type === ACTIVITY_TYPES.LESSON) checks.push({ label: 'Read to the end', done: reachedEnd });
     if (link) checks.push({ label: link.embedUrl ? 'Play the video' : 'Open the video', done: videoStarted || data.videoOpened });
-    if (hasFileOrSlides) checks.push({ label: `Watch ${Math.round((data.rules.videoWatchRatio ?? 0.9) * 100)}% of the video`, done: needed > 0 && watched.seconds >= needed });
+    if (hasFileOrSlides) {
+      // The label shows the server's count until it is enough.
+      const percent = Math.round((data.rules.videoWatchRatio ?? 0.9) * 100);
+      const counted = watchedEnough ? '' : ` (${Math.floor(serverWatched)} of ${Math.ceil(needed)} s)`;
+      checks.push({ label: `Watch ${percent}% of the video${counted}`, done: watchedEnough });
+    }
   }
   const ready = checks.every((check) => check.done);
 
   /** The evidence of a lesson or a video. */
   function completeReading() {
     if (activity.type === ACTIVITY_TYPES.LESSON) complete.mutate({ reachedEnd: true });
-    else if (link) complete.mutate({});
-    else complete.mutate({ watchedSeconds: Math.floor(watched.seconds * 10) / 10 });
+    // A video link or an uploaded video: no fields. The server uses the video-opened call or its heartbeat count.
+    else complete.mutate({});
   }
 
   // The main button of the action bar for each kind.
@@ -309,7 +349,7 @@ export default function LearnPage() {
                   {activity.instructions && <p className="mt-3 rounded-xl border-l-2 border-gold-500 bg-ivory-50 px-4 py-2.5 text-sm text-slate-700">{activity.instructions}</p>}
                 </Block>
                 {/* 2. The video (nothing when there is none). */}
-                <VideoBlock activity={activity} onStart={startVideo} onWatched={reportWatched} />
+                <VideoBlock activity={activity} onStart={startVideo} onPlayingChange={reportPlaying} />
                 {/* 3. The reading text (a video lesson shows its key points). */}
                 {(activity.content?.length > 0 || (activity.type === ACTIVITY_TYPES.VIDEO && activity.keyPoints?.length > 0)) && (
                   <Block title={activity.type === ACTIVITY_TYPES.VIDEO ? 'Key points' : 'Reading'}>

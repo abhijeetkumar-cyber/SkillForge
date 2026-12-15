@@ -1,6 +1,6 @@
 /**
  * Values for the course builder, assignments, files, trainee resources and submissions.
- * The API sends these strings, and in Phase 2 they become Prisma enums.
+ * The API sends these strings; the backend keeps the same values in models/enums.js.
  * Each group has the values (for code to compare) and, where the interface shows them, the labels.
  */
 

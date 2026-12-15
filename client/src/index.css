@@ -1,6 +1,8 @@
 /* Load Tailwind CSS 4. This one line brings in its reset styles,
    its theme (colours, sizes, fonts) and every utility class we use. */
 @import "tailwindcss";
+/* The private colour tokens (--sf-*): colours with no Tailwind token below. */
+@import "./tokens.css";
 
 /* ------------------------------------------------------------------
    Design tokens
@@ -300,12 +302,12 @@
 
 /* The main action: emerald with white text (about 6:1 contrast). Deep forest green on hover. */
 @utility btn-primary {
-  @apply bg-forest-700 text-white shadow-[0_10px_24px_-14px_rgb(16_44_37/0.7)] hover:bg-forest-900;
+  @apply bg-forest-700 text-white shadow-[0_10px_24px_-14px_color-mix(in_oklab,var(--color-forest-950)_70%,transparent)] hover:bg-forest-900;
 }
 
 /* A second action: soft sage with deep forest text. */
 @utility btn-secondary {
-  @apply bg-forest-100 text-forest-900 hover:bg-[#cfdfd2];
+  @apply bg-forest-100 text-forest-900 hover:bg-(--sf-btn-secondary-hover);
 }
 
 /* A quiet action: white with a hairline and deep forest text. */
@@ -321,7 +323,7 @@
 /* The one big "continue" action (the dashboard and the course page): champagne gold with dark forest
    text (about 7:1), a soft gold light under it and a 1px lift on hover. */
 @utility btn-game {
-  @apply bg-gold-500 text-forest-950 shadow-[0_14px_30px_-16px_rgb(198_161_91/0.9)] hover:-translate-y-px hover:bg-[#d1ae6b] active:translate-y-0;
+  @apply bg-gold-500 text-forest-950 shadow-[0_14px_30px_-16px_color-mix(in_oklab,var(--color-gold-500)_90%,transparent)] hover:-translate-y-px hover:bg-(--sf-btn-game-hover) active:translate-y-0;
 }
 
 /* Actions that delete something: red with white text (about 5:1 contrast). */
@@ -343,7 +345,7 @@
 /* A card: white, a thin warm border, a soft low shadow and large round corners.
    Used by the Card component and by every page that has the card class. */
 @utility card {
-  @apply rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgb(16_44_37/0.04),0_14px_30px_-22px_rgb(16_44_37/0.4)];
+  @apply rounded-2xl border border-line bg-white shadow-[0_1px_2px_color-mix(in_oklab,var(--color-forest-950)_4%,transparent),0_14px_30px_-22px_color-mix(in_oklab,var(--color-forest-950)_40%,transparent)];
 }
 
 /* A big page panel over the 3D forest: warm ivory, a faint light edge and a deep soft shadow, so it
@@ -396,7 +398,7 @@
 
 /* The main button: ivory with deep green text. Only colour and a 1px lift change on hover. */
 @utility lux-btn {
-  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-ivory px-6 font-sans text-[0.9375rem] font-medium tracking-[0.01em] text-pine-950 transition-[background-color,translate,box-shadow] duration-300 ease-out-strong select-none hover:-translate-y-px hover:bg-white hover:shadow-[0_10px_30px_-12px_rgb(198_168_117/0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne active:translate-y-0 motion-reduce:transition-none;
+  @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-ivory px-6 font-sans text-[0.9375rem] font-medium tracking-[0.01em] text-pine-950 transition-[background-color,translate,box-shadow] duration-300 ease-out-strong select-none hover:-translate-y-px hover:bg-white hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--color-champagne)_55%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne active:translate-y-0 motion-reduce:transition-none;
 }
 
 /* The second button: a hairline outline on the forest. */
@@ -460,7 +462,7 @@
    Tailwind 4 applies hover styles only on devices with a real mouse, so phones do not
    get a stuck hover after a tap. Keyboard focus inside the card also grows the shadow. */
 @utility card-lift {
-  @apply transition-[translate,box-shadow,border-color] duration-300 ease-out-strong focus-within:border-gold-500/50 focus-within:shadow-[0_24px_44px_-26px_rgb(16_44_37/0.55)] hover:-translate-y-0.5 hover:border-gold-500/50 hover:shadow-[0_24px_44px_-26px_rgb(16_44_37/0.55)] motion-reduce:transition-none motion-reduce:hover:translate-y-0;
+  @apply transition-[translate,box-shadow,border-color] duration-300 ease-out-strong focus-within:border-gold-500/50 focus-within:shadow-[0_24px_44px_-26px_color-mix(in_oklab,var(--color-forest-950)_55%,transparent)] hover:-translate-y-0.5 hover:border-gold-500/50 hover:shadow-[0_24px_44px_-26px_color-mix(in_oklab,var(--color-forest-950)_55%,transparent)] motion-reduce:transition-none motion-reduce:hover:translate-y-0;
 }
 
 /* The native dialog opens with a fade and a scale from 96% (never from 0) in 200ms.
@@ -672,32 +674,34 @@
    ------------------------------------------------------------------ */
 
 /* The root of every staff page: the palette mapping, Inter for headings too (the base style
-   gives headings Fredoka) and forest green headings. */
+   gives headings the Fraunces serif) and forest green headings. */
 @utility staff-ui {
-  /* Neutrals: warm ivory surfaces, the light border, a muted grey, green-tinted dark text. */
-  --color-zinc-50: #f7f5ec;
-  --color-zinc-100: #efede3;
-  --color-zinc-200: #e6e5dc;
-  --color-zinc-300: #d3d2c6;
-  --color-zinc-400: #777d76;
+  /* Neutrals: the slate tokens (warm ivory surfaces, the light border, green-tinted dark text in Forest).
+     Each value is a token, so the staff pages and the rest of the app share one palette. */
+  --color-zinc-50: var(--color-slate-50);
+  --color-zinc-100: var(--color-slate-100);
+  --color-zinc-200: var(--color-slate-200);
+  --color-zinc-300: var(--color-slate-300);
+  /* Placeholders and quiet icons: the muted grey. */
+  --color-zinc-400: var(--color-muted);
   /* Secondary text: a darker muted grey, so small text keeps about 5:1 on white and ivory. */
-  --color-zinc-500: #626862;
-  --color-zinc-600: #4d554f;
-  --color-zinc-700: #36433c;
-  --color-zinc-800: #24312b;
-  --color-zinc-900: #173d32;
-  --color-zinc-950: #102c25;
-  /* The accent: soft sage tints, emerald for actions, deep forest green for hover and strong text. */
-  --color-emerald-50: #eef4ef;
-  --color-emerald-100: #dce8dd;
-  --color-emerald-200: #c5d8c9;
-  --color-emerald-300: #9ebfa9;
-  --color-emerald-400: #6f9d83;
-  --color-emerald-500: #4a8466;
-  --color-emerald-600: #33765a;
-  --color-emerald-700: #286b50;
-  --color-emerald-800: #173d32;
-  --color-emerald-900: #102c25;
+  --color-zinc-500: var(--color-slate-500);
+  --color-zinc-600: var(--color-slate-600);
+  --color-zinc-700: var(--color-slate-700);
+  --color-zinc-800: var(--color-slate-800);
+  --color-zinc-900: var(--color-slate-900);
+  --color-zinc-950: var(--color-slate-950);
+  /* The accent: soft tints, the secondary colour for actions, the primary for hover and strong text. */
+  --color-emerald-50: var(--color-brand-50);
+  --color-emerald-100: var(--color-brand-100);
+  --color-emerald-200: var(--color-brand-200);
+  --color-emerald-300: var(--color-brand-300);
+  --color-emerald-400: var(--color-brand-400);
+  --color-emerald-500: var(--color-brand-500);
+  --color-emerald-600: var(--sf-emerald-600);
+  --color-emerald-700: var(--color-forest-700);
+  --color-emerald-800: var(--color-forest-900);
+  --color-emerald-900: var(--color-forest-950);
   @apply bg-zinc-50 font-sans text-zinc-800;
   & :where(h1, h2, h3, h4) {
     font-family: var(--font-sans);
@@ -708,7 +712,7 @@
 
 /* A white section with a thin warm border and a very light shadow. */
 @utility staff-panel {
-  @apply rounded-lg border border-zinc-200 bg-white shadow-[0_1px_2px_rgb(16_44_37/0.05)];
+  @apply rounded-lg border border-zinc-200 bg-white shadow-[0_1px_2px_color-mix(in_oklab,var(--color-forest-950)_5%,transparent)];
 }
 
 /* The shared button shape: no transition, a clear keyboard outline. */

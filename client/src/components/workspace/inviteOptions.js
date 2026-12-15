@@ -4,30 +4,35 @@ import { useQuery } from '@tanstack/react-query';
 import { ROLE_LABELS, ROLES } from '@/constants/roles';
 // The query keys of the workspace.
 import { wsKeys } from '@/lib/workspaceKeys';
-// The services of the options.
-import { listDepartmentDetails } from '@/services/organisationService';
-import { listManagers, listTrainers } from '@/services/userService';
+// The one request that gives every option of the invite forms.
+import { getInviteOptions } from '@/services/inviteService';
 
 // The roles an admin invites (the spec: Trainee, Trainer, Manager). Admin accounts come from an admin edit.
 export const INVITE_ROLE_OPTIONS = [ROLES.EMPLOYEE, ROLES.TRAINER, ROLES.MANAGER].map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
+// The roles a manager invites into their own team (decision D14): Trainee and Trainer only.
+const MANAGER_ROLE_OPTIONS = INVITE_ROLE_OPTIONS.filter((option) => option.value !== ROLES.MANAGER);
+
+/** The role options of the invite forms for the person who invites. */
+export function inviteRoleOptionsFor(viewerRole) {
+  return viewerRole === ROLES.MANAGER ? MANAGER_ROLE_OPTIONS : INVITE_ROLE_OPTIONS;
+}
+
 /**
  * The options of the invite forms: departments, managers and trainers as { value, label } lists,
- * plus the loading and error state of the three requests. enabled: load only while the dialog is open.
+ * plus the loading and error state. One request: GET /api/invites/options (admins and managers;
+ * a manager gets only themselves in the managers list). enabled: load only while the dialog is open.
  */
 export function useInviteOptions(enabled) {
-  const departments = useQuery({ queryKey: wsKeys.departments, queryFn: listDepartmentDetails, enabled });
-  const managers = useQuery({ queryKey: wsKeys.managers, queryFn: listManagers, enabled });
-  const trainers = useQuery({ queryKey: wsKeys.trainers, queryFn: listTrainers, enabled });
-  const toOptions = (query) => (query.data?.items ?? []).map((item) => ({ value: item.id, label: item.name }));
+  const query = useQuery({ queryKey: wsKeys.inviteOptions, queryFn: getInviteOptions, enabled });
+  const toOptions = (list) => (list ?? []).map((item) => ({ value: item.id, label: item.name }));
   return {
-    departments: toOptions(departments),
-    managers: toOptions(managers),
-    trainers: toOptions(trainers),
-    loading: departments.isPending || managers.isPending || trainers.isPending,
-    error: departments.error || managers.error || trainers.error,
-    // Try the failed requests again.
-    retry: () => [departments, managers, trainers].forEach((query) => query.refetch()),
+    departments: toOptions(query.data?.departments),
+    managers: toOptions(query.data?.managers),
+    trainers: toOptions(query.data?.trainers),
+    loading: query.isPending,
+    error: query.error,
+    retry: () => query.refetch(),
   };
 }
 

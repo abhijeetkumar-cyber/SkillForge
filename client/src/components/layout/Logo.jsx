@@ -19,7 +19,7 @@ export default function Logo({ className, onClick, to = '/', onDark = false }) {
       aria-label="SkillForge home"
     >
       {/* The mark: a soft gold anvil on deep forest green with a thin gold edge (the landing family). */}
-      <span className="grid size-9 place-items-center rounded-xl bg-forest-900 text-gold-200 shadow-[inset_0_0_0_1px_rgb(198_161_91/0.45)]">
+      <span className="grid size-9 place-items-center rounded-xl bg-forest-900 text-gold-200 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-gold-500)_45%,transparent)]">
         {/* aria-hidden: the icon is only decoration, so screen readers skip it. */}
         <Anvil className="size-[1.1rem]" aria-hidden="true" />
       </span>

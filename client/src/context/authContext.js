@@ -5,7 +5,7 @@ import { createContext } from 'react';
 /**
  * The login session, shared with every component under <AuthProvider>.
  * Value: { status, user, signIn, signOut }
- *   status: 'checking' (a stored token is being checked), 'authenticated' or 'anonymous'
+ *   status: 'checking' (GET /api/auth/me is asking the server about the session cookie), 'authenticated' or 'anonymous'
  * Read it with the useAuth() hook, not with this object directly.
  */
 // Create the context object. The default value is null.

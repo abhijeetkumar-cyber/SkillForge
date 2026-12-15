@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 /*
- * The admin's Settings form. The page validates with this schema, and settingsService checks it again.
+ * The admin's Settings form. The page validates with this schema, and the API checks the same rules again.
  * z.coerce.number() turns the text of a number field into a number.
  */
 export const settingsSchema = z.object({

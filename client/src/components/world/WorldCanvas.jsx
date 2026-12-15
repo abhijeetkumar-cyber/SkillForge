@@ -33,7 +33,7 @@ export default function WorldCanvas({ station, animate }) {
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       camera={{ position: [0, 9, 20], fov: 40, near: 0.5, far: 1000 }}
     >
-      {/* Fog in the horizon colour fades far islands softly into the sky (depth). */}
+      {/* Fog in the horizon colour fades far islands softly into the sky (depth). SkyDome gives it the horizon colour. */}
       <fog attach="fog" args={[WORLD_COLORS.skyHorizon, 70, 210]} />
       <SkyDome />
       {/* Warm golden sky light from above and emerald light bounced from the grass below. */}

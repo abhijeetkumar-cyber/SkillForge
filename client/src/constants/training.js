@@ -1,6 +1,6 @@
 /**
- * Values for training records. The API sends these strings, and in Phase 2
- * they become Prisma enums.
+ * Values for training records. The API sends these strings; the backend
+ * keeps the same values in models/enums.js.
  *
  * Each group has two objects: the values (for code to compare) and the
  * labels (for the interface to show). Object.freeze() makes them read-only.

@@ -5,9 +5,9 @@ import { TRAINEE_RESOURCE_CATEGORIES } from '@/constants/courses';
 
 /*
  * The "Add resource" form of a manager, trainer or admin for one trainee. The form validates with
- * this schema, and traineeResourceService checks it again. A PDF itself is checked by fileStorageService.
+ * this schema, and the API checks the same rules again. A PDF itself is checked by fileStorageService and the server.
  * Kinds:
- *   pdf    an uploaded PDF (stored in IndexedDB in Phase 1); "downloadable" says if the trainee may download it
+ *   pdf    an uploaded PDF (uploaded to the file storage through the API); "downloadable" says if the trainee may download it
  *   video  a video link (YouTube, Vimeo, a company video page)
  *   link   any other web page
  * Trainee resources are not course lessons: they are extra material for one person.

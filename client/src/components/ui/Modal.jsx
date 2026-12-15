@@ -118,7 +118,7 @@ export default function Modal({
       onPointerDown={handlePointerDown}
       onClick={handleClick}
       className={cn(
-        'dialog-enter m-auto w-[calc(100%-2rem)] rounded-3xl border border-line bg-paper p-0 text-slate-800 shadow-[0_40px_80px_-30px_rgb(16_44_37/0.6)] backdrop:bg-forest-950/55',
+        'dialog-enter m-auto w-[calc(100%-2rem)] rounded-3xl border border-line bg-paper p-0 text-slate-800 shadow-[0_40px_80px_-30px_color-mix(in_oklab,var(--color-forest-950)_60%,transparent)] backdrop:bg-forest-950/55',
         SIZES[size],
         className,
       )}

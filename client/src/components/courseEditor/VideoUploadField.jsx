@@ -1,18 +1,16 @@
-// useState keeps the stored file's details and the upload state; useId links the input to its label.
-import { useId, useState } from 'react';
+// useState keeps the stored file's details and the upload state.
+import { useState } from 'react';
 // useFormContext reads and sets the parent form's fields.
 import { useFormContext, useWatch } from 'react-hook-form';
 // The icons.
-import { Eye, Upload } from 'lucide-react';
+import { Eye } from 'lucide-react';
 // The plain kit.
-import { StaffButton } from '@/components/staff';
+import { StaffButton, StaffFilePicker } from '@/components/staff';
 // The file preview.
 import FilePreviewDialog from '@/components/trainer/FilePreviewDialog';
 // The video file rules (types and the largest size).
 import { FILE_RULES, MATERIAL_KINDS } from '@/constants/courses';
-// The size in words.
-import { formatBytes } from '@/lib/formatBytes';
-// The file store (it checks the type and size, and keeps the file in IndexedDB).
+// The file store (it checks the type and size, then uploads the file through a signed link).
 import { saveFile } from '@/services/fileStorageService';
 
 // The "accept" hint of the file picker (the store checks the file again).
@@ -43,7 +41,6 @@ function readDuration(file) {
  * The old video stays in the live course until the trainer publishes; the service deletes it only then.
  */
 export default function VideoUploadField({ initialFile = null }) {
-  const inputId = useId();
   const { setValue, formState } = useFormContext();
   const videoFileId = useWatch({ name: 'videoFileId' });
   // The details of the file the field shows now.
@@ -55,12 +52,11 @@ export default function VideoUploadField({ initialFile = null }) {
   const fieldError = formState.errors.videoFileId?.message;
 
   /** Store the chosen file and put its id and length on the form. */
-  async function upload(event) {
-    const chosen = event.target.files?.[0];
+  async function upload(chosen, event) {
     // Clear the picker, so the same file can be chosen again after an error.
     event.target.value = '';
     if (!chosen) return;
-    setState({ uploading: true, error: '' });
+    setState({ uploading: true, error: '', name: chosen.name, size: chosen.size });
     try {
       const [stored, seconds] = await Promise.all([saveFile(chosen, MATERIAL_KINDS.VIDEO), readDuration(chosen)]);
       setFile(stored);
@@ -72,35 +68,32 @@ export default function VideoUploadField({ initialFile = null }) {
     }
   }
 
+  // The file to show: the one stored by this field, or a note that the lesson already has a video.
+  const shown = file && videoFileId === file.id ? file : videoFileId ? { name: 'A video is stored for this lesson.' } : null;
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <p className="text-sm font-medium text-zinc-800" id={`${inputId}-label`}>
-        Video file<span className="ml-0.5 text-red-700" aria-hidden="true">*</span>
-      </p>
-      <div className="flex flex-wrap items-center gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-3">
-        {file && videoFileId === file.id ? (
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="truncate font-medium text-zinc-900">{file.name}</p>
-            <p className="text-xs text-zinc-600">{formatBytes(file.size)}</p>
-          </div>
-        ) : (
-          <p className="flex-1 text-sm text-zinc-600">{videoFileId ? 'A video is stored for this lesson.' : 'No video yet. MP4, WebM or MOV, up to 200 MB.'}</p>
-        )}
-        {file && videoFileId === file.id && (
+    <>
+      {/* The video file: a drop area with "Choose a file" (the shared picker in the staff look). */}
+      {/* A chosen file uploads at once; the row then shows it as uploaded, with Preview and Replace. */}
+      <StaffFilePicker
+        label="Video file"
+        required
+        accept={VIDEO_ACCEPT}
+        hint="MP4, WebM or MOV, up to 200 MB. Keep this page open while it uploads."
+        error={state.error || fieldError || undefined}
+        file={state.uploading ? { name: state.name, size: state.size } : shown}
+        status={state.uploading ? 'uploading' : 'stored'}
+        chooseLabel="Upload video"
+        replaceLabel="Replace video"
+        onSelect={upload}
+      >
+        {!state.uploading && file && videoFileId === file.id && (
           <StaffButton variant="secondary" size="sm" leftIcon={Eye} onClick={() => setPreviewOpen(true)}>
             Preview
           </StaffButton>
         )}
-        {/* The real file input is hidden; the label looks like a button and opens it. */}
-        <label htmlFor={inputId} className="sbtn sbtn-secondary cursor-pointer px-2.5 py-1.5 text-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-emerald-700">
-          <Upload className="size-4" aria-hidden="true" />
-          {state.uploading ? 'Uploading…' : videoFileId ? 'Replace video' : 'Upload video'}
-          <input id={inputId} type="file" accept={VIDEO_ACCEPT} onChange={upload} disabled={state.uploading} className="sr-only" aria-labelledby={`${inputId}-label`} />
-        </label>
-      </div>
-      {state.uploading && <p role="status" className="text-xs text-zinc-600">Uploading the video. Keep this page open.</p>}
-      {(state.error || fieldError) && <p role="alert" className="text-xs font-medium text-red-700">{state.error || fieldError}</p>}
+      </StaffFilePicker>
       {file && <FilePreviewDialog file={file} open={previewOpen} onClose={() => setPreviewOpen(false)} />}
-    </div>
+    </>
   );
 }

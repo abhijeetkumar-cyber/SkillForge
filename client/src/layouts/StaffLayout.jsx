@@ -1,7 +1,7 @@
 // useState keeps whether the phone menu is open.
 import { useState } from 'react';
-// Outlet shows the page; Link goes home; useNavigate moves after log out; ScrollRestoration scrolls to the top on a new page.
-import { Link, Outlet, ScrollRestoration, useNavigate } from 'react-router';
+// Outlet shows the page; Link goes home; ScrollRestoration scrolls to the top on a new page.
+import { Link, Outlet, ScrollRestoration } from 'react-router';
 // The icons.
 import { BookOpen, GraduationCap, LogOut, Menu, X } from 'lucide-react';
 // The links of the workspace.
@@ -52,17 +52,15 @@ function Brand({ user, onDark = false }) {
  */
 export default function StaffLayout() {
   const { user, signOut } = useAuth();
-  const navigate = useNavigate();
   // Is the phone menu open?
   const [menuOpen, setMenuOpen] = useState(false);
   // No world behind staff pages.
   useWorldStation('office');
 
-  /** Log out, then go to the login page. */
+  /** Log out, then go to the login page (RequireAuth opens it, with no page to return to). */
   function handleLogOut() {
-    signOut();
+    signOut({ to: '/login' });
     staffToast.success('You are logged out.');
-    navigate('/login', { replace: true });
   }
 
   return (

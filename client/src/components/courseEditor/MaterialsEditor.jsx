@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/dates';
 import { formatBytes } from '@/lib/formatBytes';
 // The builder service and the file store.
 import { addMaterial, moveMaterial, removeMaterial, updateMaterial } from '@/services/courseBuilderService';
-import { getFileUrl } from '@/services/fileStorageService';
+import { downloadFile } from '@/services/fileStorageService';
 
 // The icon of each kind.
 const KIND_ICONS = {
@@ -30,14 +30,10 @@ const KIND_ICONS = {
   [MATERIAL_KINDS.NOTE]: StickyNote,
 };
 
-/** Download a stored file: ask the store for its URL (it checks access), then let the browser save it. */
-async function downloadFile(file) {
+/** Download a stored file: a fresh download link from the API (it checks access), then the browser saves it. */
+async function downloadMaterialFile(file) {
   try {
-    const { url } = await getFileUrl(file.id);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    link.click();
+    await downloadFile(file.id);
   } catch (error) {
     staffToast.error(error.message ?? 'The file could not be downloaded.');
   }
@@ -70,7 +66,7 @@ function MaterialRow({ material, index, count, canEdit, busy, onPreview, onEdit,
         {isFile && material.file && (
           <>
             <StaffButton variant="ghost" size="sm" leftIcon={Eye} onClick={() => onPreview(material)}>Preview</StaffButton>
-            <StaffButton variant="ghost" size="sm" leftIcon={Download} onClick={() => downloadFile(material.file)}>Download</StaffButton>
+            <StaffButton variant="ghost" size="sm" leftIcon={Download} onClick={() => downloadMaterialFile(material.file)}>Download</StaffButton>
           </>
         )}
         {isLink && (

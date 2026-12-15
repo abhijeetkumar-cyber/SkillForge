@@ -33,7 +33,7 @@ function ActivityRow({ courseId, activity, activeId, canOpen }) {
       <span
         className={cn(
           'grid size-7 shrink-0 place-items-center rounded-full',
-          isDone ? (waiting ? 'bg-gold-200 text-gold-700' : 'bg-gold-500 text-forest-950') : isCurrent ? 'bg-forest-700 text-white shadow-[0_0_0_4px_rgb(40_107_80/0.15)]' : 'bg-slate-100 text-slate-500',
+          isDone ? (waiting ? 'bg-gold-200 text-gold-700' : 'bg-gold-500 text-forest-950') : isCurrent ? 'bg-forest-700 text-white shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-forest-700)_15%,transparent)]' : 'bg-slate-100 text-slate-500',
         )}
         aria-hidden="true"
       >

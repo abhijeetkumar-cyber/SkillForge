@@ -5,7 +5,7 @@ import { ASSIGNMENT_PRIORITIES } from '@/constants/courses';
 
 /*
  * The "Assign course" form of a manager or a trainer. The modal validates with this schema,
- * and enrollmentService.assignCourse() checks it again (a server must not trust the browser).
+ * and the API checks the same rules again (a server must not trust the browser).
  */
 
 // The "Assign course" form (manager and trainer): a course and an optional due date.

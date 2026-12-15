@@ -12,7 +12,7 @@ import { Alert, Badge, Button, EmptyState, Spinner, buttonClasses } from '@/comp
 import { cn } from '@/lib/cn';
 // The cache key of the trainee's own resources.
 import { queryKeys } from '@/lib/queryClient';
-// The mock API: the list of resources for one trainee, and the "opened" record.
+// The API calls: the list of resources for one trainee, and the "opened" record.
 import { listTraineeResources, markTraineeResourceOpened } from '@/services/traineeResourceService';
 
 // The icon of each kind of resource.
@@ -33,9 +33,9 @@ function shortDate(iso) {
 export default function PersonalResources({ userId, limit = null, compact = false, className }) {
   // The cache, to refresh the list after an item is opened (the "new" tag goes away).
   const queryClient = useQueryClient();
-  // The trainee's resources (mock of GET /api/users/:userId/resources).
+  // The trainee's resources (GET /api/users/:userId/resources).
   const query = useQuery({ queryKey: queryKeys.myResources(userId), queryFn: () => listTraineeResources(userId) });
-  // Record the open (mock of POST /api/trainee-resources/:id/opened); then refresh the list.
+  // Record the open (POST /api/trainee-resources/:id/open); then refresh the list.
   const opened = useMutation({
     mutationFn: markTraineeResourceOpened,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.myResources(userId) }),

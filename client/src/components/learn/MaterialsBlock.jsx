@@ -1,7 +1,7 @@
 // useState remembers the file in the preview dialog.
 import { useState } from 'react';
-// useQuery gets the download address of a file.
-import { useQuery } from '@tanstack/react-query';
+// toast shows a short message when a download fails.
+import toast from 'react-hot-toast';
 // Icons.
 import { Download, ExternalLink, Eye, FileText, Link2, PlayCircle, StickyNote } from 'lucide-react';
 // The preview dialog.
@@ -10,11 +10,10 @@ import FilePreviewModal from '@/components/learn/FilePreviewModal';
 import { Button, buttonClasses } from '@/components/ui';
 // The material kinds and their words.
 import { MATERIAL_KIND_LABELS, MATERIAL_KINDS } from '@/constants/courses';
-// The cache keys and the size text.
-import { queryKeys } from '@/lib/queryClient';
+// The size text.
 import { formatBytes } from '@/lib/formatBytes';
-// The stored file's address.
-import { getFileUrl } from '@/services/fileStorageService';
+// Saves a stored file through a fresh download link.
+import { downloadFile } from '@/services/fileStorageService';
 
 // The icon of each material kind.
 const KIND_ICONS = {
@@ -27,14 +26,24 @@ const KIND_ICONS = {
   [MATERIAL_KINDS.NOTE]: StickyNote,
 };
 
-/** The Download link of a stored file: it asks for the address only when the row shows. */
+/** The Download button of a stored file: it asks the API for a fresh download link only when clicked. */
 function DownloadLink({ file }) {
-  const urlQuery = useQuery({ queryKey: queryKeys.fileUrl(file.id), queryFn: () => getFileUrl(file.id), staleTime: Infinity });
-  if (!urlQuery.data) return <span className={buttonClasses({ variant: 'outline', size: 'sm', className: 'pointer-events-none opacity-60' })} aria-disabled="true"><Download className="size-4" aria-hidden="true" /> Download</span>;
+  // True while the link is on its way; the button then waits.
+  const [busy, setBusy] = useState(false);
+  async function download() {
+    setBusy(true);
+    try {
+      await downloadFile(file.id);
+    } catch (error) {
+      toast.error(error.message ?? 'The file could not be downloaded.');
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <a href={urlQuery.data.url} download={file.name} className={buttonClasses({ variant: 'outline', size: 'sm' })} aria-label={`Download ${file.name}`}>
-      <Download className="size-4" aria-hidden="true" /> Download
-    </a>
+    <Button variant="outline" size="sm" leftIcon={Download} onClick={download} isLoading={busy} loadingText="Downloading" aria-label={`Download ${file.name}`}>
+      Download
+    </Button>
   );
 }
 

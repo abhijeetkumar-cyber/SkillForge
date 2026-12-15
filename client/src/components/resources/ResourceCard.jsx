@@ -23,12 +23,13 @@ const TYPE_ICONS = {
 // band: the thin colour line at the top of the card.
 // tint: the deep green behind the icon when the link has no picture (soft gold icon, ivory text).
 // tag:  the colours of the type label (each keeps a contrast of 4.5:1 or more).
+// The deep tints are the band tokens (--sf-band-*, src/tokens.css).
 const TYPE_COLOURS = {
-  [RESOURCE_TYPES.VIDEO_COURSE]: { band: 'bg-gold-500', tint: 'bg-[linear-gradient(135deg,#173d32,#24503f)]', tag: 'border-gold-500/40 bg-gold-200/40 text-gold-700' },
-  [RESOURCE_TYPES.ONLINE_COURSE]: { band: 'bg-forest-700', tint: 'bg-[linear-gradient(135deg,#102c25,#286b50)]', tag: 'border-forest-700/20 bg-forest-100 text-forest-700' },
-  [RESOURCE_TYPES.DOCUMENTATION]: { band: 'bg-forest-900', tint: 'bg-[linear-gradient(135deg,#132f28,#2f4f43)]', tag: 'border-slate-200 bg-slate-100 text-slate-700' },
-  [RESOURCE_TYPES.ARTICLE]: { band: 'bg-gold-200', tint: 'bg-[linear-gradient(135deg,#1b3b30,#41583b)]', tag: 'border-gold-500/30 bg-ivory-50 text-gold-700' },
-  [RESOURCE_TYPES.VIDEO]: { band: 'bg-[#3f8a68]', tint: 'bg-[linear-gradient(135deg,#163a33,#2a5547)]', tag: 'border-forest-700/20 bg-white text-forest-700' },
+  [RESOURCE_TYPES.VIDEO_COURSE]: { band: 'bg-gold-500', tint: 'bg-(image:--sf-band-a)', tag: 'border-gold-500/40 bg-gold-200/40 text-gold-700' },
+  [RESOURCE_TYPES.ONLINE_COURSE]: { band: 'bg-forest-700', tint: 'bg-(image:--sf-band-h)', tag: 'border-forest-700/20 bg-forest-100 text-forest-700' },
+  [RESOURCE_TYPES.DOCUMENTATION]: { band: 'bg-forest-900', tint: 'bg-(image:--sf-band-g)', tag: 'border-slate-200 bg-slate-100 text-slate-700' },
+  [RESOURCE_TYPES.ARTICLE]: { band: 'bg-gold-200', tint: 'bg-(image:--sf-band-f)', tag: 'border-gold-500/30 bg-ivory-50 text-gold-700' },
+  [RESOURCE_TYPES.VIDEO]: { band: 'bg-(--sf-brand-light)', tint: 'bg-(image:--sf-band-c)', tag: 'border-forest-700/20 bg-white text-forest-700' },
 };
 
 /**

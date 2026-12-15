@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { REVIEW_STATUS } from '@/constants/courses';
 
 /*
- * The "Review Submission" form of a trainer. submissionService checks it again, and also that
+ * The "Review Submission" form of a trainer. The API checks it again, and also that
  * the marks are not more than the activity's marks.
  */
 export const reviewSchema = z

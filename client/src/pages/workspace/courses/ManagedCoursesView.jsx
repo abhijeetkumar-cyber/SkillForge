@@ -67,7 +67,6 @@ export default function ManagedCoursesView({ isAdmin = false }) {
   /** After a change: refresh every course list and the overview. */
   function refresh(courseId) {
     queryClient.invalidateQueries({ queryKey: queryKeys.managedCourseLists });
-    queryClient.invalidateQueries({ queryKey: queryKeys.trainerOverview });
     if (courseId) queryClient.invalidateQueries({ queryKey: queryKeys.managedCourseAll(courseId) });
   }
 

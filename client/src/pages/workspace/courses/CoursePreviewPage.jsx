@@ -16,7 +16,7 @@ import { ACTIVITY_ICONS } from '@/components/learning/learningIcons';
 import { FILE_MATERIAL_KINDS, MATERIAL_KIND_LABELS, MATERIAL_KINDS, QUESTION_KINDS, SUBMISSION_FORMAT_LABELS } from '@/constants/courses';
 import { ACTIVITY_TYPE_LABELS, ACTIVITY_TYPES } from '@/constants/learning';
 // The query keys.
-import { queryKeys } from '@/lib/queryClient';
+import { queryKeys, SIGNED_LINK_QUERY } from '@/lib/queryClient';
 // cn joins class names.
 import { cn } from '@/lib/cn';
 // The services.
@@ -25,7 +25,7 @@ import { getFileUrl } from '@/services/fileStorageService';
 
 /** A stored video in a player. */
 function StoredVideo({ file }) {
-  const url = useQuery({ queryKey: queryKeys.fileUrl(file.id), queryFn: () => getFileUrl(file.id), staleTime: Infinity });
+  const url = useQuery({ queryKey: queryKeys.fileUrl(file.id), queryFn: () => getFileUrl(file.id), ...SIGNED_LINK_QUERY });
   if (url.isPending) return <LoadingState label="Loading the video…" />;
   if (url.isError) return <ErrorMessage error={url.error} title="The video could not be loaded." />;
   return <video src={url.data.url} controls className="max-h-96 w-full rounded-md bg-black" />;

@@ -1,0 +1,482 @@
+[
+  {
+    "id": "trk_full_stack",
+    "name": "Full Stack Developer",
+    "summary": "Builds complete web apps: the screens users see, the API behind them and the database.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "React Fundamentals",
+      "Building REST APIs with Node.js and Express",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "HTML5 and Semantic Markup",
+      "CSS3, Flexbox and Grid",
+      "JavaScript Fundamentals",
+      "Git and GitHub Workflow",
+      "Modern JavaScript: ES6+, Async and Fetch",
+      "Responsive Design with Tailwind CSS",
+      "React Fundamentals",
+      "React Router, State and Data Fetching",
+      "Node.js and Express REST APIs",
+      "SQL and Relational Databases",
+      "PostgreSQL with Prisma ORM",
+      "Authentication, JWT and Web Security",
+      "Testing with Vitest and Testing Library",
+      "TypeScript for Web Apps",
+      "Docker and Containers",
+      "CI/CD and Cloud Deployment",
+      "Agile, Scrum and Jira",
+      "Capstone: Build and Ship a Full Stack App"
+    ]
+  },
+  {
+    "id": "trk_frontend",
+    "name": "Frontend Developer",
+    "summary": "Turns designs into fast, accessible screens that work on every device.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "React Fundamentals",
+      "Building REST APIs with Node.js and Express",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "HTML5 and Semantic Markup",
+      "CSS3, Flexbox and Grid",
+      "JavaScript Fundamentals",
+      "Git and GitHub Workflow",
+      "Modern JavaScript: ES6+, Async and Fetch",
+      "Responsive Design with Tailwind CSS",
+      "React Fundamentals",
+      "React Router, State and Data Fetching",
+      "Web Accessibility (WCAG 2.2)",
+      "TypeScript for Web Apps",
+      "Testing with Vitest and Testing Library",
+      "Web Performance and Core Web Vitals",
+      "Next.js and Server Rendering",
+      "Agile, Scrum and Jira",
+      "Capstone: Ship a Client-Ready Frontend"
+    ]
+  },
+  {
+    "id": "trk_java_backend",
+    "name": "Java Backend Developer",
+    "summary": "Builds the secure APIs and services that enterprise clients run on.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "React Fundamentals",
+      "Building REST APIs with Node.js and Express",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "Core Java and Object-Oriented Programming",
+      "Java Collections, Streams and Exceptions",
+      "Git and GitHub Workflow",
+      "SQL and Relational Databases",
+      "JDBC, JPA and Hibernate",
+      "Spring Boot Fundamentals",
+      "REST APIs with Spring Boot",
+      "Testing with JUnit and Mockito",
+      "Spring Security and JWT",
+      "Microservices with Spring Cloud",
+      "Docker and Containers",
+      "Agile, Scrum and Jira",
+      "Capstone: Build a Banking Microservice"
+    ]
+  },
+  {
+    "id": "trk_mobile",
+    "name": "Mobile App Developer",
+    "summary": "Builds Android and iOS apps with React Native.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "React Fundamentals",
+      "Building REST APIs with Node.js and Express",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "JavaScript Fundamentals",
+      "Git and GitHub Workflow",
+      "Modern JavaScript: ES6+, Async and Fetch",
+      "React Fundamentals",
+      "React Native Fundamentals",
+      "Navigation, State and Offline Storage",
+      "APIs, Push Notifications and Device Features",
+      "TypeScript for Web Apps",
+      "Mobile Testing and Debugging",
+      "Releasing to the App Store and Play Store",
+      "Agile, Scrum and Jira",
+      "Capstone: Publish a Mobile App"
+    ]
+  },
+  {
+    "id": "trk_ai_engineer",
+    "name": "AI / ML Engineer",
+    "summary": "Builds machine learning models and LLM-powered features for client products.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "Using AI Assistants Safely at Work",
+      "Excel for Finance Reporting"
+    ],
+    "plannedTitles": [
+      "Python Programming",
+      "Math for ML: Linear Algebra, Probability and Statistics",
+      "NumPy, Pandas and Data Wrangling",
+      "SQL and Relational Databases",
+      "Git and GitHub Workflow",
+      "Machine Learning with scikit-learn",
+      "Deep Learning with PyTorch",
+      "NLP and Transformers",
+      "Building with LLM APIs and Prompt Engineering",
+      "RAG, Vector Databases and AI Agents",
+      "MLOps: Deploying and Monitoring Models",
+      "Responsible AI and Data Ethics",
+      "Agile, Scrum and Jira",
+      "Capstone: Ship an AI Assistant for a Client"
+    ]
+  },
+  {
+    "id": "trk_data_analyst",
+    "name": "Data Analyst",
+    "summary": "Finds answers in data and shares them in reports and dashboards.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "Using AI Assistants Safely at Work",
+      "Excel for Finance Reporting"
+    ],
+    "plannedTitles": [
+      "Excel for Business: Formulas, Pivots and Charts",
+      "SQL and Relational Databases",
+      "Statistics for Data Analysis",
+      "Python Programming",
+      "NumPy, Pandas and Data Wrangling",
+      "Data Visualization Principles",
+      "Power BI Dashboards",
+      "Data Storytelling and Reporting",
+      "Agile, Scrum and Jira",
+      "Capstone: Build a Business KPI Dashboard"
+    ]
+  },
+  {
+    "id": "trk_qa",
+    "name": "QA Automation Engineer",
+    "summary": "Finds bugs before clients do, with manual tests and automated test suites.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "Building REST APIs with Node.js and Express",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "Software Testing Fundamentals and the STLC",
+      "Test Case Design and Bug Reporting",
+      "SQL and Relational Databases",
+      "Git and GitHub Workflow",
+      "JavaScript Fundamentals",
+      "API Testing with Postman",
+      "UI Test Automation with Playwright",
+      "Performance Testing with k6 and JMeter",
+      "Test Automation in CI/CD",
+      "Agile, Scrum and Jira",
+      "Capstone: Automate a Regression Suite"
+    ]
+  },
+  {
+    "id": "trk_devops",
+    "name": "DevOps and Cloud Engineer",
+    "summary": "Builds and runs the cloud platforms, pipelines and monitoring for client apps.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "Building REST APIs with Node.js and Express",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "Linux and Shell Scripting",
+      "Networking Fundamentals",
+      "Git and GitHub Workflow",
+      "Python Programming",
+      "Docker and Containers",
+      "AWS Cloud Essentials",
+      "CI/CD Pipelines with GitHub Actions",
+      "Kubernetes Fundamentals",
+      "Infrastructure as Code with Terraform",
+      "Monitoring and Logging: Prometheus and Grafana",
+      "Cloud Security Essentials",
+      "Agile, Scrum and Jira",
+      "Capstone: Deploy a Production-Ready Platform"
+    ]
+  },
+  {
+    "id": "trk_security",
+    "name": "Cybersecurity Analyst",
+    "summary": "Protects the company and its clients from attacks and proves compliance.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "Building REST APIs with Node.js and Express",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "Networking Fundamentals",
+      "Linux and Shell Scripting",
+      "Security Fundamentals and the CIA Triad",
+      "Web Application Security: OWASP Top 10",
+      "SOC Operations and SIEM",
+      "Vulnerability Assessment and Penetration Testing",
+      "Incident Response and Digital Forensics",
+      "Cloud Security Essentials",
+      "ISO 27001 and Compliance Frameworks",
+      "Business Communication and Email Etiquette",
+      "Capstone: Run a Security Assessment"
+    ]
+  },
+  {
+    "id": "trk_it_support",
+    "name": "IT Support Engineer",
+    "summary": "Keeps every laptop, account and office system working for our people.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Git Workflow and Code Review",
+      "Building REST APIs with Node.js and Express",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "Computer Hardware and OS Installation",
+      "Networking Fundamentals",
+      "ITIL Foundations and Ticketing",
+      "Windows Server and Active Directory",
+      "Microsoft 365 and Email Administration",
+      "Linux and Shell Scripting",
+      "Endpoint Security and Device Management",
+      "Security Fundamentals and the CIA Triad",
+      "Business Communication and Email Etiquette",
+      "Capstone: Run the Service Desk for a Week"
+    ]
+  },
+  {
+    "id": "trk_ui_ux",
+    "name": "UI/UX Designer",
+    "summary": "Researches users and designs products that are easy and pleasant to use.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "React Fundamentals",
+      "Giving and Receiving Feedback",
+      "Using AI Assistants Safely at Work"
+    ],
+    "plannedTitles": [
+      "Design Principles: Layout, Colour and Typography",
+      "User Research and Personas",
+      "Information Architecture and User Flows",
+      "Figma Essentials",
+      "Wireframing and Interactive Prototyping",
+      "Design Systems and Components",
+      "Web Accessibility (WCAG 2.2)",
+      "Usability Testing",
+      "HTML5 and Semantic Markup",
+      "CSS3, Flexbox and Grid",
+      "Developer Handoff and Design QA",
+      "Agile, Scrum and Jira",
+      "Capstone: Redesign a Client Product Flow"
+    ]
+  },
+  {
+    "id": "trk_business_analyst",
+    "name": "Business Analyst",
+    "summary": "Turns what clients need into clear requirements that teams can build.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Discovery Calls That Work",
+      "Giving and Receiving Feedback",
+      "Leading Your First Team",
+      "Excel for Finance Reporting"
+    ],
+    "plannedTitles": [
+      "Business Analysis Fundamentals (BABOK)",
+      "Business Communication and Email Etiquette",
+      "Excel for Business: Formulas, Pivots and Charts",
+      "Requirements Elicitation and User Stories",
+      "Process Modelling with BPMN and UML",
+      "Writing BRDs, FRDs and SRS Documents",
+      "SQL and Relational Databases",
+      "UAT and Stakeholder Management",
+      "Power BI Dashboards",
+      "Agile, Scrum and Jira",
+      "Capstone: Analyse a Client Requirement"
+    ]
+  },
+  {
+    "id": "trk_project_manager",
+    "name": "Associate Project Manager",
+    "summary": "Plans the work, keeps the team on track and keeps the client informed.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Discovery Calls That Work",
+      "Giving and Receiving Feedback",
+      "Leading Your First Team",
+      "Excel for Finance Reporting"
+    ],
+    "plannedTitles": [
+      "Project Management Fundamentals",
+      "Business Communication and Email Etiquette",
+      "Excel for Business: Formulas, Pivots and Charts",
+      "Agile, Scrum and Jira",
+      "Estimation, Planning and Scheduling",
+      "Risk, Issue and Change Management",
+      "Stakeholder and Client Communication",
+      "Delivery Metrics and Status Reporting",
+      "IT Services Contracts: Fixed Price and T&M",
+      "Capstone: Run a Sprint for a Live Project"
+    ]
+  },
+  {
+    "id": "trk_sales",
+    "name": "Business Development Executive",
+    "summary": "Finds new clients and wins projects for the company.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Discovery Calls That Work",
+      "Giving and Receiving Feedback",
+      "Leading Your First Team",
+      "Excel for Finance Reporting"
+    ],
+    "plannedTitles": [
+      "Our Services and Solutions Portfolio",
+      "IT Basics for Sales: Cloud, AI and Software Delivery",
+      "Business Communication and Email Etiquette",
+      "Lead Generation and Prospecting",
+      "LinkedIn Sales Navigator and Social Selling",
+      "CRM with HubSpot and Salesforce",
+      "Discovery Calls and Needs Analysis",
+      "Writing Proposals and RFP Responses",
+      "Negotiation and Closing",
+      "Capstone: Mock Pitch to a Client Panel"
+    ]
+  },
+  {
+    "id": "trk_marketing",
+    "name": "Digital Marketing Executive",
+    "summary": "Brings in leads with content, search, social media and campaigns.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Discovery Calls That Work",
+      "Giving and Receiving Feedback",
+      "Leading Your First Team",
+      "Excel for Finance Reporting"
+    ],
+    "plannedTitles": [
+      "Marketing Fundamentals for B2B IT",
+      "Our Services and Solutions Portfolio",
+      "Content Marketing and Copywriting",
+      "SEO Fundamentals",
+      "Social Media Marketing",
+      "Email Marketing and Automation",
+      "Google Ads and Paid Campaigns",
+      "Google Analytics 4 and Campaign Tracking",
+      "AI Tools for Marketers",
+      "Capstone: Plan and Run a Lead Campaign"
+    ]
+  },
+  {
+    "id": "trk_hr",
+    "name": "HR Generalist",
+    "summary": "Hires, onboards and looks after the people of the company.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Excel for Finance Reporting",
+      "Giving and Receiving Feedback",
+      "Leading Your First Team"
+    ],
+    "plannedTitles": [
+      "The Employee Lifecycle",
+      "Company HR Policies and Leave Rules",
+      "Business Communication and Email Etiquette",
+      "Technical Recruitment for IT Roles",
+      "Running Onboarding and Induction",
+      "HRMS and Payroll Basics",
+      "Excel for Business: Formulas, Pivots and Charts",
+      "Indian Labour Law Essentials",
+      "Employee Engagement and Culture",
+      "Performance Management and Appraisals",
+      "Capstone: Hire and Onboard a Fresher Batch"
+    ]
+  },
+  {
+    "id": "trk_finance",
+    "name": "Finance and Accounts Executive",
+    "summary": "Keeps the books, bills clients, pays taxes on time and reports the numbers.",
+    "courseTitles": [
+      "Prevention of Sexual Harassment at Work",
+      "Code of Conduct and Business Ethics",
+      "Security Awareness: Phishing and Passwords",
+      "Data Privacy and Customer Data",
+      "Excel for Finance Reporting",
+      "Giving and Receiving Feedback",
+      "Leading Your First Team"
+    ],
+    "plannedTitles": [
+      "Accounting Fundamentals",
+      "Excel for Business: Formulas, Pivots and Charts",
+      "Tally and Zoho Books",
+      "GST and TDS Compliance",
+      "Client Billing and Revenue for IT Services",
+      "Budgeting and MIS Reports",
+      "Internal Controls and Audits",
+      "Capstone: Close the Books for a Month"
+    ]
+  }
+]

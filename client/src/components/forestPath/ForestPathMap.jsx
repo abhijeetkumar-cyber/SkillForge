@@ -33,7 +33,7 @@ const STATE_LOOKS = {
 // The look of each card: a gold edge when completed, an emerald edge and glow for the current course.
 const CARD_LOOKS = {
   completed: 'border-gold-500/45',
-  current: 'border-forest-700 shadow-[0_0_0_3px_rgb(63_138_104/0.35),0_24px_44px_-24px_rgb(0_0_0/0.85)]',
+  current: 'border-forest-700 shadow-[0_0_0_3px_color-mix(in_oklab,var(--sf-brand-light)_35%,transparent),0_24px_44px_-24px_rgb(0_0_0/0.85)]',
   awaiting: 'border-gold-500/60',
   open: 'border-white/70',
   locked: 'border-white/20 bg-ivory-50/80',

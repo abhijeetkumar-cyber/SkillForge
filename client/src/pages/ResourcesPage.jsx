@@ -29,7 +29,7 @@ import { useAuth } from '@/hooks/useAuth';
 import useWorldStation from '@/hooks/useWorldStation';
 // queryKeys holds the cache keys used by useQuery.
 import { queryKeys } from '@/lib/queryClient';
-// listResources loads the resources this user may see (mock of GET /api/resources).
+// listResources loads the resources this user may see (GET /api/resources).
 import { listResources } from '@/services/resourceService';
 
 // The filter values when nothing is chosen. An empty string means "any".

@@ -21,6 +21,7 @@ export { default as Checkbox } from '@/components/ui/Checkbox';
 // The message a list shows when it is empty.
 export { default as EmptyState } from '@/components/ui/EmptyState';
 // The label, hint and error frame around a form control.
+export { default as FilePicker } from '@/components/ui/FilePicker';
 export { default as FormField } from '@/components/ui/FormField';
 // A labelled text input.
 export { default as Input } from '@/components/ui/Input';

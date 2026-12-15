@@ -24,12 +24,13 @@ export default function useBuilderMutation(courseId, mutationFn, { success, onSu
       queryClient.invalidateQueries({ queryKey: queryKeys.managedCourseLists });
       queryClient.invalidateQueries({ queryKey: queryKeys.managedCourse(courseId, 'live') });
       queryClient.invalidateQueries({ queryKey: queryKeys.courseAssignments(courseId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.trainerOverview });
       const text = typeof success === 'function' ? success(result, variables) : success;
       if (text) staffToast.success(text);
       onSuccess?.(result, variables);
     },
     onError: (error, variables) => {
+      // Someone else saved the draft at the same moment (409 DRAFT_CHANGED): load the newest draft, so the next try works.
+      if (error?.code === 'DRAFT_CHANGED') queryClient.invalidateQueries({ queryKey: queryKeys.managedCourse(courseId, 'draft') });
       if (toastErrors && !error.field) staffToast.error(error.message ?? 'Something went wrong. Try again.');
       onError?.(error, variables);
     },

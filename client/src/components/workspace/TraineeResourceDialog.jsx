@@ -6,13 +6,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 // The plain kit.
-import { CheckboxField, FormError, SelectField, StaffButton, StaffDialog, StaffField, TextAreaField, TextField, staffToast } from '@/components/staff';
+import { CheckboxField, FormError, SelectField, StaffButton, StaffDialog, StaffFilePicker, TextAreaField, TextField, staffToast } from '@/components/staff';
 // The categories of a trainee resource.
 import { TRAINEE_RESOURCE_CATEGORIES } from '@/constants/courses';
 // The workspace query keys.
 import { wsKeys } from '@/lib/workspaceKeys';
-// The size in words.
-import { formatBytes } from '@/lib/formatBytes';
 // The kinds and the schema.
 import { TRAINEE_RESOURCE_KINDS, traineeResourceSchema } from '@/schemas/traineeResourceSchemas';
 // The add and update calls.
@@ -123,20 +121,22 @@ export default function TraineeResourceDialog({ open, onClose, traineeId = '', t
         <TextAreaField label="Description" rows={2} error={errors.description?.message} {...register('description')} />
         {kind === 'pdf' ? (
           <>
-            <StaffField label="PDF file" required={!isEdit} hint={isEdit && resource.file ? `Now: ${resource.file.name} (${formatBytes(resource.file.size)}). Choose a file only to replace it.` : 'A PDF of 25 MB or less.'} error={fileError ?? undefined}>
-              {(controlProps) => (
-                <input
-                  {...controlProps}
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  className="block w-full text-sm text-zinc-700 file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-zinc-50"
-                  onChange={(event) => {
-                    setFile(event.target.files?.[0] ?? null);
-                    setFileError(null);
-                  }}
-                />
-              )}
-            </StaffField>
+            {/* The PDF: a drop area with "Choose a file" (the shared picker in the staff look). */}
+            {/* An edited resource shows its stored PDF until a new one is chosen. */}
+            <StaffFilePicker
+              label="PDF file"
+              required={!isEdit}
+              accept="application/pdf,.pdf"
+              hint={isEdit && resource.file ? 'A PDF of 25 MB or less. Choose a file only to replace the current one.' : 'A PDF of 25 MB or less.'}
+              error={fileError ?? undefined}
+              file={file ?? (isEdit ? resource.file : null) ?? null}
+              status={file ? 'selected' : 'stored'}
+              disabled={save.isPending}
+              onSelect={(chosen) => {
+                setFile(chosen);
+                setFileError(null);
+              }}
+            />
             <CheckboxField label="The trainee can download the PDF" hint="Off: the trainee can only view it in the browser." {...register('downloadable')} />
           </>
         ) : (

@@ -210,14 +210,18 @@ export const router = createBrowserRouter([
                     element: <RequireRole roles={[ROLES.TRAINER, ROLES.ADMIN]} />,
                     children: [{ path: 'builder', handle: { crumb: 'Course builder' }, lazy: lazyPage(() => import('@/pages/workspace/CourseBuilderPage')) }],
                   },
-                  // Admin only: users, managers, departments, invitations, settings.
+                  // Invitations: admins and managers (a manager invites trainees and trainers into their own team, D14).
+                  {
+                    element: <RequireRole roles={[ROLES.ADMIN, ROLES.MANAGER]} />,
+                    children: [{ path: 'invitations', handle: { crumb: 'Invitations' }, lazy: lazyPage(() => import('@/pages/workspace/InvitationsPage')) }],
+                  },
+                  // Admin only: users, managers, departments, settings.
                   {
                     element: <RequireRole roles={[ROLES.ADMIN]} />,
                     children: [
                       { path: 'users', handle: { crumb: 'User management' }, lazy: lazyPage(() => import('@/pages/workspace/UsersPage')) },
                       { path: 'managers', handle: { crumb: 'Managers' }, lazy: lazyPage(() => import('@/pages/workspace/ManagersPage')) },
                       { path: 'departments', handle: { crumb: 'Departments' }, lazy: lazyPage(() => import('@/pages/workspace/DepartmentsPage')) },
-                      { path: 'invitations', handle: { crumb: 'Invitations' }, lazy: lazyPage(() => import('@/pages/workspace/InvitationsPage')) },
                       { path: 'settings', handle: { crumb: 'Settings' }, lazy: lazyPage(() => import('@/pages/workspace/SettingsPage')) },
                     ],
                   },
@@ -284,6 +288,10 @@ export const router = createBrowserRouter([
       { path: 'login', lazy: lazyPage(() => import('@/pages/LoginPage')) },
       // /invite/:token: the page that accepts an invite. ":token" comes from the invite email link.
       { path: 'invite/:token', lazy: lazyPage(() => import('@/pages/AcceptInvitePage')) },
+      // /forgot-password: ask for a reset link by email (real API since backend Phase 2).
+      { path: 'forgot-password', lazy: lazyPage(() => import('@/pages/ForgotPasswordPage')) },
+      // /reset-password/:token: choose a new password. ":token" comes from the reset email link.
+      { path: 'reset-password/:token', lazy: lazyPage(() => import('@/pages/ResetPasswordPage')) },
     ],
   },
 ]);

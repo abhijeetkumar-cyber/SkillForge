@@ -1,0 +1,66 @@
+# Render Blueprint for the SkillForge API (Phase 10, ADR-010, ADR-011).
+# Render reads this file when you create a Blueprint from the GitHub repository (New → Blueprint).
+# It makes one web service from the backend/ folder. Secrets have "sync: false": Render asks for each value
+# in its dashboard; they are never stored in this file or in GitHub.
+# Step by step: docs/guides/deployment-guide.md.
+
+services:
+  - type: web
+    name: skillforge-api
+    runtime: node
+    # Free instance: it sleeps after 15 minutes without requests and wakes on the next one (about a minute).
+    # An uptime monitor that calls /api/health every 10 minutes keeps it awake (assumed decision N4).
+    plan: free
+    # Nearest Render region to India (APP_TIMEZONE Asia/Kolkata). Assumed; change it before the first deploy if needed.
+    region: singapore
+    # The API lives in backend/; changes elsewhere (the React app, docs) do not start a new deploy.
+    rootDir: backend
+    buildFilter:
+      paths:
+        - backend/**
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    # Render calls this without the proxy secret (proxyGuard lets only GET /api/health through).
+    healthCheckPath: /api/health
+    envVars:
+      # Node 22 LTS (package.json "engines": >=22.9).
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      # Daily jobs (reminders, clean-up) run hourly inside the API (assumed decision N4).
+      - key: JOBS_ENABLED
+        value: "true"
+      # The Cloudflare Pages address, for example https://skillforge.pages.dev (https, no slash at the end).
+      - key: APP_ORIGIN
+        sync: false
+      # MongoDB Atlas connection string of the production database (Atlas → Connect → Drivers).
+      - key: MONGODB_URI
+        sync: false
+      # The same long random text as the Pages variable PROXY_SECRET (32 characters or more).
+      - key: PROXY_SECRET
+        sync: false
+      # Brevo email.
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: SkillForge
+      - key: EMAIL_FROM_ADDRESS
+        sync: false
+      # Backblaze B2 file storage (production must use b2; free up to 10 GB, no card).
+      - key: STORAGE_PROVIDER
+        value: b2
+      - key: B2_ENDPOINT
+        sync: false
+      - key: B2_KEY_ID
+        sync: false
+      - key: B2_APPLICATION_KEY
+        sync: false
+      - key: B2_BUCKET
+        sync: false

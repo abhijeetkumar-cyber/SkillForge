@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { LINK_RESOURCE_TYPES, RESOURCE_TOPICS } from '@/constants/resources';
 
 /**
- * The "Add a link" form. The mock API checks the same schema again, and in
- * Phase 2 the Express API imports it too: one set of rules in both places.
+ * The "Add a link" form. The API checks the same rules again
+ * (backend/src/validators/resource.validators.js).
  */
 // z.object() describes an object and the rules for each of its fields.
 export const resourceLinkSchema = z.object({

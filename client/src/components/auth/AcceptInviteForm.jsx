@@ -14,7 +14,7 @@ import { Alert, Button, Checkbox, PasswordInput } from '@/components/ui';
 import { acceptInviteSchema } from '@/schemas/authSchemas';
 // The error class the services throw when the API answers with an error.
 import { ApiError } from '@/services/apiError';
-// The service function that would call POST on the invite endpoint of the API.
+// The service function that calls POST on the invite endpoint of the API.
 import { acceptInvite } from '@/services/authService';
 
 // The message to show when the error did not come from the API (for example, no network).
@@ -50,9 +50,9 @@ export default function AcceptInviteForm({ token, email }) {
   async function onSubmit(values) {
     // try/catch: if the request fails, the code jumps to "catch".
     try {
-      // Send only the password. confirmPassword and acceptTerms stay in the browser.
+      // Send the password, the repeated password and the accepted policy: the server checks them again.
       // Wait for the answer and take the user object out of it.
-      const { user } = await acceptInvite({ token, password: values.password });
+      const { user } = await acceptInvite({ token, password: values.password, confirmPassword: values.confirmPassword, acceptTerms: values.acceptTerms });
       // Tell the person that it worked.
       toast.success('Your account is ready. Log in to see your training.');
       // replace: the invite link is used now, so Back must not return to it.

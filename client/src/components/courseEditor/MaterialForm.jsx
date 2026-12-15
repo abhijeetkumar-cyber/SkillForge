@@ -1,12 +1,10 @@
-// useState keeps the chosen file; useId links the file input to its label.
-import { useId, useState } from 'react';
+// useState keeps the chosen file.
+import { useState } from 'react';
 // The form state and the schema bridge.
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-// The upload icon.
-import { Upload } from 'lucide-react';
 // The plain kit.
-import { CheckboxField, FormError, SelectField, StaffButton, TextAreaField, TextField } from '@/components/staff';
+import { CheckboxField, FormError, SelectField, StaffButton, StaffFilePicker, TextAreaField, TextField } from '@/components/staff';
 // Put service errors on the form.
 import { showServiceError } from '@/components/courseEditor/courseFormValues';
 // The material kinds, their words and the file rules.
@@ -30,7 +28,6 @@ function acceptOf(kind) {
  * onSubmit({ ...values, file }) saves to the draft and may throw an ApiError.
  */
 export default function MaterialForm({ material = null, onSubmit, onCancel }) {
-  const fileInputId = useId();
   const isNew = !material;
   const { register, handleSubmit, setError, control, formState } = useForm({
     resolver: zodResolver(materialSchema),
@@ -84,32 +81,22 @@ export default function MaterialForm({ material = null, onSubmit, onCancel }) {
       <TextAreaField label="Description" rows={2} hint="Optional. One line about what it is for." error={errors.description?.message} {...register('description')} />
 
       {isFileKind && (
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={fileInputId} className="text-sm font-medium text-zinc-800">
-            {isNew ? 'File' : 'Replace the file (optional)'}
-            {isNew && <span className="ml-0.5 text-red-700" aria-hidden="true">*</span>}
-          </label>
-          <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed border-zinc-300 bg-zinc-50 p-3">
-            <Upload className="size-4 text-zinc-500" aria-hidden="true" />
-            <input
-              id={fileInputId}
-              type="file"
-              accept={acceptOf(kind)}
-              aria-invalid={fileError ? true : undefined}
-              onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
-                setFileError('');
-              }}
-              className="min-w-0 flex-1 text-sm file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-2.5 file:py-1.5 file:text-xs file:font-medium"
-            />
-          </div>
-          <p className="text-xs text-zinc-500">
-            {file ? `${file.name} · ${formatBytes(file.size)}` : !isNew && material.file ? `Now: ${material.file.name} · ${formatBytes(material.file.size)}` : 'No file chosen.'}
-            {maxBytes ? ` Up to ${formatBytes(maxBytes)}.` : ''}
-            {!isNew && ' Trainees keep the current file until you publish.'}
-          </p>
-          {fileError && <p role="alert" className="text-xs font-medium text-red-700">{fileError}</p>}
-        </div>
+        // The file: a drop area with "Choose a file" (the shared picker in the staff look).
+        // An edited material shows its stored file until a new one is chosen.
+        <StaffFilePicker
+          label={isNew ? 'File' : 'Replace the file (optional)'}
+          required={isNew}
+          accept={acceptOf(kind)}
+          hint={[maxBytes ? `Up to ${formatBytes(maxBytes)}.` : '', !isNew ? 'Trainees keep the current file until you publish.' : ''].filter(Boolean).join(' ') || undefined}
+          error={fileError || undefined}
+          file={file ?? (!isNew ? material.file : null)}
+          status={file ? 'selected' : 'stored'}
+          disabled={isSubmitting}
+          onSelect={(chosen) => {
+            setFile(chosen);
+            setFileError('');
+          }}
+        />
       )}
 
       {(kind === MATERIAL_KINDS.LINK || kind === MATERIAL_KINDS.VIDEO_LINK) && (

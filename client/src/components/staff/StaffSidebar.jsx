@@ -39,6 +39,7 @@ export const WORKSPACE_NAV = Object.freeze({
     { to: wsPath.courses, label: 'Courses', icon: BookOpen },
     { to: wsPath.paths, label: 'Learning paths', icon: Route },
     { to: wsPath.groups, label: 'Groups', icon: UsersRound },
+    { to: wsPath.reviews, label: 'Reviews', icon: ClipboardCheck },
     { to: wsPath.departments, label: 'Departments', icon: Building2 },
     { to: wsPath.invitations, label: 'Invitations', icon: Mail },
     { to: wsPath.reports, label: 'Reports', icon: BarChart3 },
@@ -52,7 +53,9 @@ export const WORKSPACE_NAV = Object.freeze({
     { to: wsPath.paths, label: 'Learning paths', icon: Route },
     { to: wsPath.groups, label: 'Groups', icon: UsersRound },
     { to: wsPath.assignments, label: 'Assignments', icon: ClipboardList },
+    { to: wsPath.reviews, label: 'Reviews', icon: ClipboardCheck },
     { to: wsPath.resources, label: 'Resources', icon: FileText },
+    { to: wsPath.invitations, label: 'Invitations', icon: Mail },
     { to: wsPath.reports, label: 'Reports', icon: BarChart3 },
   ],
   [ROLES.TRAINER]: [

@@ -11,7 +11,7 @@ import InviteDetails from '@/components/auth/InviteDetails';
 import { Alert, Spinner, buttonClasses } from '@/components/ui';
 // ApiError is the error class that our services throw, with a code and a message.
 import { ApiError } from '@/services/apiError';
-// getInvite loads one invite by its token (mock of GET /api/invites/:token).
+// getInvite loads one invite by its token (GET /api/invites/:token).
 import { getInvite } from '@/services/authService';
 
 // A clear title for each known error code. Other codes get a general title.

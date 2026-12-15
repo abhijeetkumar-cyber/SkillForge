@@ -6,20 +6,26 @@
  * Every part is a plain SVG group, so the page needs no WebGL and works with reduce motion.
  */
 
-// The colours of the drawing (the landing page palette).
+// The colours of the drawing (the landing page palette). Each is a token (index.css or src/tokens.css).
+// The bark keeps its natural brown.
 export const PATH_COLORS = {
-  outline: '#0b1f1a',
-  forest: '#173d32',
-  darkForest: '#102c25',
-  emerald: '#286b50',
-  emeraldLight: '#3f8a68',
-  sage: '#dce8dd',
-  sageMuted: '#a9c8b2',
-  ivory: '#f7f5ec',
-  gold: '#c6a15b',
-  softGold: '#e5d4a8',
+  outline: 'var(--sf-path-outline)',
+  forest: 'var(--color-forest-900)',
+  darkForest: 'var(--color-forest-950)',
+  emerald: 'var(--color-forest-700)',
+  emeraldLight: 'var(--sf-brand-light)',
+  sage: 'var(--color-forest-100)',
+  sageMuted: 'var(--color-grass-300)',
+  ivory: 'var(--color-ivory-50)',
+  gold: 'var(--color-gold-500)',
+  softGold: 'var(--color-gold-200)',
   bark: '#4a3826',
   barkLight: '#6b5236',
+  // The tree crowns, the trail and the locked stone (its fill and its number).
+  crown: 'var(--color-brand-700)',
+  trail: 'var(--sf-path-trail)',
+  lockedFill: 'var(--sf-path-locked)',
+  lockedText: 'var(--sf-path-locked-text)',
 };
 
 // The fill and text colour of each checkpoint stone by state.
@@ -27,7 +33,7 @@ const STONE_LOOKS = {
   completed: { fill: PATH_COLORS.gold, text: PATH_COLORS.darkForest },
   current: { fill: PATH_COLORS.emerald, text: PATH_COLORS.ivory },
   open: { fill: PATH_COLORS.sage, text: PATH_COLORS.forest },
-  locked: { fill: '#2c4a40', text: '#8fa597' },
+  locked: { fill: PATH_COLORS.lockedFill, text: PATH_COLORS.lockedText },
 };
 
 /**
@@ -49,7 +55,7 @@ export function Tree({ x, y, size, kind }) {
         {/* Three layers of needles, the lowest one widest and darkest; they sway together. */}
         <g className="path-sway" style={sway}>
           <path d={`M ${-size * 0.45} 0 L 0 ${-size * 0.55} L ${size * 0.45} 0 Z`} fill={PATH_COLORS.darkForest} stroke={PATH_COLORS.outline} strokeWidth="1.5" strokeLinejoin="round" />
-          <path d={`M ${-size * 0.36} ${-size * 0.3} L 0 ${-size * 0.8} L ${size * 0.36} ${-size * 0.3} Z`} fill="#1f5a43" stroke={PATH_COLORS.outline} strokeWidth="1.5" strokeLinejoin="round" />
+          <path d={`M ${-size * 0.36} ${-size * 0.3} L 0 ${-size * 0.8} L ${size * 0.36} ${-size * 0.3} Z`} fill={PATH_COLORS.crown} stroke={PATH_COLORS.outline} strokeWidth="1.5" strokeLinejoin="round" />
           <path d={`M ${-size * 0.26} ${-size * 0.6} L 0 ${-size * 1.02} L ${size * 0.26} ${-size * 0.6} Z`} fill={PATH_COLORS.emerald} stroke={PATH_COLORS.outline} strokeWidth="1.5" strokeLinejoin="round" />
           {/* A touch of gold light on the tip, as if the sun reaches it. */}
           <path d={`M ${-size * 0.06} ${-size * 0.9} L 0 ${-size * 1.02} L ${size * 0.06} ${-size * 0.9} Z`} fill={PATH_COLORS.softGold} opacity="0.55" />
@@ -63,7 +69,7 @@ export function Tree({ x, y, size, kind }) {
       <rect x={-size * 0.07} y={-trunk * 0.4} width={size * 0.14} height={trunk * 1.4} rx="1.5" fill={PATH_COLORS.barkLight} stroke={PATH_COLORS.outline} strokeWidth="1" />
       {/* The crown and its sunny patch sway together. */}
       <g className="path-sway" style={sway}>
-        <circle cx="0" cy={-size * 0.42} r={size * 0.4} fill="#1f5a43" stroke={PATH_COLORS.outline} strokeWidth="1.5" />
+        <circle cx="0" cy={-size * 0.42} r={size * 0.4} fill={PATH_COLORS.crown} stroke={PATH_COLORS.outline} strokeWidth="1.5" />
         {/* A light patch on the crown, where the golden light hits it. */}
         <circle cx={-size * 0.13} cy={-size * 0.55} r={size * 0.13} fill={PATH_COLORS.emeraldLight} />
         <circle cx={-size * 0.17} cy={-size * 0.6} r={size * 0.05} fill={PATH_COLORS.softGold} opacity="0.5" />
@@ -81,7 +87,7 @@ export function Trail({ d, gold, current, total, goldRef }) {
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} stroke="#000" strokeOpacity="0.3" strokeWidth="34" />
-      <path d={d} stroke="#24463a" strokeWidth="28" />
+      <path d={d} stroke={PATH_COLORS.trail} strokeWidth="28" />
       {/* The emerald part: from the start to the current course (the gold covers the completed part). */}
       <path d={d} stroke={PATH_COLORS.emerald} strokeOpacity="0.75" strokeWidth="28" strokeDasharray={`${current} ${total + 10}`} />
       {/* The gold part: a soft glow and the gold road, drawn with a dash as long as the completed length. */}

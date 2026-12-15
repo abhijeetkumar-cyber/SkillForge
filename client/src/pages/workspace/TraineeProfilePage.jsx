@@ -5,7 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 // useQuery loads each part of the profile; useMutation gives another attempt.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 // The icons.
-import { BookPlus, FilePlus, Lock, Route, UserCog } from 'lucide-react';
+import { BookPlus, ClipboardCheck, FilePlus, Lock, Route, UserCog } from 'lucide-react';
 // The plain kit.
 import { EmptyMessage, ErrorMessage, LoadingState, PageHeader, Panel, ProgressMeter, StaffButton, StaffTabs, StatCard, Tag, staffButtonClasses, staffToast, table } from '@/components/staff';
 // The dialogs of the profile actions.
@@ -65,6 +65,8 @@ export default function TraineeProfilePage() {
   const [dialog, setDialog] = useState(null);
   const profile = useQuery({ queryKey: wsKeys.profile(userId), queryFn: () => getUserProfile(userId) });
   const info = useQuery({ queryKey: [...wsKeys.profile(userId), 'workspace'], queryFn: () => getTraineeWorkspaceInfo(userId) });
+  // The trainee's work that waits for a review (the server marks each row the viewer may review with canReview).
+  const pending = useQuery({ queryKey: wsKeys.submissions({ traineeId: userId, status: REVIEW_STATUS.PENDING }), queryFn: () => listSubmissions({ traineeId: userId, status: REVIEW_STATUS.PENDING }) });
 
   /** Open a tab; the address keeps it (replace: no history entry per tab). */
   function openTab(id) {
@@ -89,6 +91,10 @@ export default function TraineeProfilePage() {
   const { person, permissions } = info.data;
   const isTraineeProfile = person.role === ROLES.EMPLOYEE;
   const trainee = { id: user.id, name: user.name, trainer: user.trainer };
+  // The waiting work this viewer may review (empty while it loads, or for a staff profile).
+  const toReview = isTraineeProfile ? (pending.data?.items ?? []).filter((row) => row.canReview) : [];
+  // The review page links back to this profile (the open tab included).
+  const backTo = { backTo: wsPath.trainee(user.id, tab === 'overview' ? undefined : tab), backLabel: `Back to ${user.name}` };
 
   return (
     <div className="space-y-6">
@@ -104,6 +110,12 @@ export default function TraineeProfilePage() {
                 {user.trainer ? 'Change trainer' : 'Assign trainer'}
               </StaffButton>
             )}
+            {toReview.length > 0 && (
+              <Link to={wsPath.review(toReview[0].id)} state={backTo} className={staffButtonClasses()}>
+                <ClipboardCheck className="size-4" aria-hidden="true" />
+                {toReview.length === 1 ? 'Review work' : `Review work (${toReview.length})`}
+              </Link>
+            )}
             {permissions.canAssignCourse && <StaffButton variant="secondary" leftIcon={BookPlus} onClick={() => setDialog('course')}>Add course</StaffButton>}
             {permissions.canChangeResources && <StaffButton variant="secondary" leftIcon={FilePlus} onClick={() => setDialog('resource')}>Add resource</StaffButton>}
             {permissions.canEditPath && (
@@ -115,13 +127,15 @@ export default function TraineeProfilePage() {
           </>
         }
       />
+      {/* The work that waits for this viewer's review, on every tab. */}
+      {toReview.length > 0 && <WorkToReview rows={toReview} backTo={backTo} />}
       {isTraineeProfile ? (
         <StaffTabs label="Trainee profile" tabs={TABS.map((item) => (item.id === 'courses' ? { ...item, count: info.data.courses.length } : item))} value={tab} onChange={openTab}>
           {tab === 'overview' && <OverviewTab user={user} summary={summary} info={info.data} />}
-          {tab === 'courses' && <CoursesTab courses={info.data.courses} />}
+          {tab === 'courses' && <CoursesTab courses={info.data.courses} toReview={toReview} backTo={backTo} />}
           {tab === 'path' && <PathTab path={info.data.path} userId={user.id} canEdit={permissions.canEditPath} />}
           {tab === 'resources' && <ResourcesTab userId={user.id} canAdd={permissions.canChangeResources} onAdd={() => setDialog('resource')} />}
-          {tab === 'assessments' && <AssessmentsTab userId={user.id} courses={info.data.courses} />}
+          {tab === 'assessments' && <AssessmentsTab userId={user.id} courses={info.data.courses} backTo={backTo} />}
           {tab === 'activity' && <ActivityTab userId={user.id} />}
         </StaffTabs>
       ) : (
@@ -205,8 +219,36 @@ function OverviewTab({ user, summary, info }) {
   );
 }
 
+/**
+ * The handed-in work of this trainee that waits for the viewer's review (the course trainer, the
+ * trainee's trainer or manager, or an admin). Each row opens the review page: Pass or Return for changes.
+ */
+function WorkToReview({ rows, backTo }) {
+  return (
+    <Panel title="Work to review" description="Handed-in work of this trainee that waits for your review. A course completes only after its work is passed." padded={false}>
+      <ul className="divide-y divide-zinc-100">
+        {rows.map((row) => (
+          <li key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-zinc-900">{row.activity.title}</p>
+              <p className="text-xs text-zinc-500">
+                {[row.course?.title ?? 'Deleted course', `Attempt ${row.attempt}`, `handed in ${formatRelative(row.submittedAt)}`].join(' · ')}
+                {row.isLate && <span className="text-red-700"> · Late</span>}
+              </p>
+            </div>
+            <Link to={wsPath.review(row.id)} state={backTo} className={staffButtonClasses({ size: 'sm' })}>Review work</Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 /** Courses: every assigned course, with where it came from (individual or group). */
-function CoursesTab({ courses }) {
+function CoursesTab({ courses, toReview, backTo }) {
+  // The first waiting piece of work of each course that this viewer may review, by course id.
+  const reviewOf = new Map();
+  for (const row of toReview) if (row.course && !reviewOf.has(row.course.id)) reviewOf.set(row.course.id, row);
   if (courses.length === 0) return <EmptyMessage title="No courses yet.">Use “Add course” to assign the first one.</EmptyMessage>;
   return (
     <Panel padded={false}>
@@ -244,6 +286,10 @@ function CoursesTab({ courses }) {
                 <td className={table.td}>
                   <Tag tone={item.status === ENROLLMENT_STATUS.COMPLETED ? 'blue' : item.status === ENROLLMENT_STATUS.IN_PROGRESS ? 'green' : 'neutral'}>{ENROLLMENT_STATUS_LABELS[item.status]}</Tag>
                   {item.awaitingReview && <p className="mt-1 text-xs text-amber-800">Waiting for review</p>}
+                  {/* The viewer may review it: open the review page from here. */}
+                  {reviewOf.has(item.course.id) && (
+                    <Link to={wsPath.review(reviewOf.get(item.course.id).id)} state={backTo} className={staffButtonClasses({ size: 'sm', className: 'mt-2' })}>Review work</Link>
+                  )}
                 </td>
               </tr>
             ))}
@@ -311,7 +357,7 @@ function ResourcesTab({ userId, canAdd, onAdd }) {
 }
 
 /** Assessments: quiz scores of each course, and every piece of handed-in work with its review. */
-function AssessmentsTab({ userId, courses }) {
+function AssessmentsTab({ userId, courses, backTo }) {
   const query = useQuery({ queryKey: wsKeys.submissions({ traineeId: userId, status: 'all' }), queryFn: () => listSubmissions({ traineeId: userId, status: 'all' }) });
   const scored = courses.filter((item) => typeof item.quizScore === 'number');
   return (
@@ -347,17 +393,26 @@ function AssessmentsTab({ userId, courses }) {
                   <th scope="col" className={table.th}>Handed in</th>
                   <th scope="col" className={`${table.th} text-right`}>Marks</th>
                   <th scope="col" className={table.th}>Status</th>
+                  <th scope="col" className={`${table.th} text-right`}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {query.data.items.map((row) => (
                   <tr key={row.id} className={table.row}>
-                    <td className={table.td}><Link to={wsPath.review(row.id)} className="font-medium hover:underline">{row.activity.title}</Link></td>
+                    <td className={table.td}><Link to={wsPath.review(row.id)} state={backTo} className="font-medium hover:underline">{row.activity.title}</Link></td>
                     <td className={table.td}>{row.course?.title ?? 'Deleted course'}</td>
                     <td className={`${table.td} text-right tabular-nums`}>{row.attempt}</td>
                     <td className={table.td}>{formatDate(row.submittedAt)}{row.isLate && <span className="block text-xs text-red-700">Late</span>}</td>
                     <td className={`${table.td} text-right tabular-nums`}>{row.marks === null || row.marks === undefined ? '—' : `${row.marks}/${row.maxMarks}`}</td>
                     <td className={table.td}><Tag tone={REVIEW_TONES[row.status] ?? 'neutral'}>{REVIEW_STATUS_LABELS[row.status] ?? row.status}</Tag></td>
+                    {/* Review: work that waits and that this viewer may review. View: everything else. */}
+                    <td className={`${table.td} text-right`}>
+                      {row.canReview ? (
+                        <Link to={wsPath.review(row.id)} state={backTo} className={staffButtonClasses({ size: 'sm' })}>Review</Link>
+                      ) : (
+                        <Link to={wsPath.review(row.id)} state={backTo} className="text-sm font-medium text-emerald-800 hover:underline">View</Link>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

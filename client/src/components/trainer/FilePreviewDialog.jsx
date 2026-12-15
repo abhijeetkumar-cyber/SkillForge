@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 // The download icon.
 import { Download } from 'lucide-react';
 // The plain kit.
-import { ErrorMessage, LoadingState, StaffDialog, staffButtonClasses } from '@/components/staff';
+import { ErrorMessage, LoadingState, StaffButton, StaffDialog, staffToast } from '@/components/staff';
 // The query keys.
-import { queryKeys } from '@/lib/queryClient';
+import { queryKeys, SIGNED_LINK_QUERY } from '@/lib/queryClient';
 // The size in words.
 import { formatBytes } from '@/lib/formatBytes';
 // The file store (it checks who may open the file).
-import { getFileUrl } from '@/services/fileStorageService';
+import { downloadFile, getFileUrl } from '@/services/fileStorageService';
 
 /**
  * Show a stored file: a PDF in the browser's viewer, a video in a player, an image as it is.
@@ -17,7 +17,7 @@ import { getFileUrl } from '@/services/fileStorageService';
  * file: { id, name, mimeType, size }. downloadable: false hides the download link (view only).
  */
 export default function FilePreviewDialog({ file, open, onClose, downloadable = true }) {
-  const urlQuery = useQuery({ queryKey: queryKeys.fileUrl(file?.id), queryFn: () => getFileUrl(file.id), enabled: Boolean(open && file), staleTime: Infinity });
+  const urlQuery = useQuery({ queryKey: queryKeys.fileUrl(file?.id), queryFn: () => getFileUrl(file.id), enabled: Boolean(open && file), ...SIGNED_LINK_QUERY });
   const url = urlQuery.data?.url;
   const type = file?.mimeType ?? '';
   return (
@@ -29,10 +29,10 @@ export default function FilePreviewDialog({ file, open, onClose, downloadable = 
       description={file ? `${type || 'File'} · ${formatBytes(file.size)}` : undefined}
       footer={
         url && downloadable ? (
-          <a href={url} download={file.name} className={staffButtonClasses({ variant: 'secondary' })}>
-            <Download className="size-4" aria-hidden="true" />
+          // A fresh download link on click (an <a download> is ignored for B2, another origin).
+          <StaffButton variant="secondary" leftIcon={Download} onClick={() => downloadFile(file.id).catch((error) => staffToast.error(error.message))}>
             Download
-          </a>
+          </StaffButton>
         ) : null
       }
     >

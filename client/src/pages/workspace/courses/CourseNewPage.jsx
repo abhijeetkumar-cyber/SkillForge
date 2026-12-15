@@ -20,7 +20,6 @@ export default function CourseNewPage() {
     mutationFn: createCourse,
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.managedCourseLists });
-      queryClient.invalidateQueries({ queryKey: queryKeys.trainerOverview });
       queryClient.setQueryData(queryKeys.managedCourse(result.course.id, 'draft'), result);
       staffToast.success('Course created as a draft. Add the first module.');
       navigate(`/workspace/courses/${result.course.id}/edit?section=new-module`, { replace: true });

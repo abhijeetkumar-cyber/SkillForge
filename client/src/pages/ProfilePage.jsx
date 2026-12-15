@@ -24,7 +24,7 @@ import { useAuth } from '@/hooks/useAuth';
 import useWorldStation from '@/hooks/useWorldStation';
 // queryKeys holds the cache keys used by useQuery.
 import { queryKeys } from '@/lib/queryClient';
-// getUserProfile loads one profile (mock of GET /api/users/:id/profile).
+// getUserProfile loads one profile (GET /api/users/:id/profile).
 import { getUserProfile } from '@/services/profileService';
 
 /** A list of items, or an empty state when there are none. */
@@ -223,6 +223,7 @@ export default function ProfilePage() {
         {/* label names the tab list for screen readers. */}
         <Tabs key={userId} className="mt-4" label="Training" tabs={tabs} />
       </section>
+
     </div>
   );
 }

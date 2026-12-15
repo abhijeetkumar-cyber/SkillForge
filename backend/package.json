@@ -1,0 +1,40 @@
+{
+  "name": "skillforge-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SkillForge REST API: Express, MongoDB Atlas (Mongoose), Brevo, Backblaze B2",
+  "type": "commonjs",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=.env src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "jest --runInBand",
+    "test:watch": "jest --watch --runInBand",
+    "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
+    "seed": "node --env-file-if-exists=.env scripts/seed-dev.js",
+    "jobs": "node --env-file-if-exists=.env scripts/run-jobs.js",
+    "storage-cors": "node --env-file-if-exists=.env scripts/setup-storage-cors.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "mongoose": "^9.13.4",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^12.0.0",
+    "pino-pretty": "^13.2.0",
+    "supertest": "^7.3.2"
+  }
+}

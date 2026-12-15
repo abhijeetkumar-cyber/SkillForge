@@ -30,6 +30,17 @@ export const queryClient = new QueryClient({
   },
 });
 
+/**
+ * The query options of a signed file link that a viewer uses (video, PDF, preview).
+ * The link expires (5 minutes; a video to watch: 4 hours), and a new link in a <video> or <iframe> would start it
+ * again. So: never refresh it while the viewer shows (staleTime Infinity, no refresh on window focus), and forget it
+ * when the viewer closes (gcTime 0), so the next opening asks the server for a fresh link.
+ */
+export const SIGNED_LINK_QUERY = Object.freeze({ staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false });
+
+/** The query options of a picture's signed link (course thumbnails): refreshed before the 5-minute link expires. */
+export const PICTURE_LINK_QUERY = Object.freeze({ staleTime: 4 * 60_000, gcTime: 4 * 60_000 });
+
 /** The keys that name each kind of data in the cache. */
 // A query key is an array. Keeping them all here avoids typos, and lets one call
 // like invalidateQueries({ queryKey: queryKeys.people }) refresh every matching entry.
@@ -46,11 +57,7 @@ export const queryKeys = {
   // It is a function, because the key depends on which user we want.
   // It starts with 'users', so refreshing queryKeys.people refreshes every profile too.
   profile: (userId) => ['users', userId, 'profile'],
-  // Every career track in short form (the path explorer).
-  careerTracks: ['career-tracks'],
-  // One learning path. "mine" is the user's own path when no track id is given.
-  learningPath: (trackId) => ['learning-path', trackId ?? 'mine'],
-  // The learner dashboard (stats, notices, recent activity, the pathway of enrolled courses).
+  // The prefix of the trainee's dashboard and path queries: refreshing it refreshes both.
   dashboard: ['dashboard'],
   // The trainee dashboard in one request (path summary, continue learning, due work). Under 'dashboard'.
   learningHome: ['dashboard', 'learning-home'],
@@ -58,8 +65,6 @@ export const queryKeys = {
   myPath: ['dashboard', 'my-path'],
   // The trainee's own personal resources (PDFs, videos and links from the trainer and manager).
   myResources: (userId) => ['users', userId, 'trainee-resources'],
-  // The logged-in person's course ladder (trainees).
-  courseLadder: ['course-ladder'],
   // Every course with the learner's enrollment (the course world).
   courseCatalog: ['courses'],
   // One course page: ['courses', 'crs_posh']. It starts with 'courses', so refreshing
@@ -69,13 +74,6 @@ export const queryKeys = {
   courseLearning: (courseId) => ['courses', courseId, 'learning'],
   // One opened activity (lesson text, video points, quiz questions without answers).
   courseActivity: (activityId) => ['course-activity', activityId],
-  // A filtered people list: ['users', 'list', { role, departmentId, search }].
-  // It starts with 'users', so refreshing queryKeys.people refreshes every list too.
-  peopleList: (filters) => ['users', 'list', filters],
-  // The admin overview numbers. Under 'users' as well, so a change to people refreshes it.
-  adminOverview: ['users', 'overview'],
-  // The admin's invite list.
-  invites: ['invites'],
   // The trainers a manager can pick, and the managers the invite form can pick.
   // They start with 'users', so refreshing queryKeys.people refreshes them too.
   trainers: ['users', 'role', 'trainer'],
@@ -90,12 +88,10 @@ export const queryKeys = {
   managedCourseAll: (courseId) => ['manage-courses', courseId],
   // Who has a course (the course page of a trainer).
   courseAssignments: (courseId) => ['manage-courses', courseId, 'assignments'],
-  // The trainer's overview numbers.
-  trainerOverview: ['manage-courses', 'trainer-overview'],
   // The trainees a manager or trainer may assign courses to.
   assignableTrainees: ['users', 'assignable-trainees'],
   // The supervision list with its filters.
   supervision: (filters) => ['users', 'supervision', filters],
-  // A stored file's URL (object URL in Phase 1).
+  // A stored file's signed link (GET /api/files/:id/url).
   fileUrl: (fileId) => ['files', fileId],
 };

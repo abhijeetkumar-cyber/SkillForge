@@ -29,7 +29,7 @@ export default function EmptyState({ icon: Icon = Inbox, title, description, act
       )}
     >
       {/* A 56px soft sage circle with a thin gold edge and the icon centred inside (grid + place-items-center). */}
-      <span className="grid size-14 place-items-center rounded-full bg-forest-100 text-forest-700 shadow-[inset_0_0_0_1px_rgb(198_161_91/0.4)]">
+      <span className="grid size-14 place-items-center rounded-full bg-forest-100 text-forest-700 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-gold-500)_40%,transparent)]">
         {/* The icon is decoration only, so it is hidden from screen readers. */}
         <Icon className="size-6" aria-hidden="true" />
       </span>

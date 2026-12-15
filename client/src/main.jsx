@@ -56,9 +56,10 @@ createRoot(document.getElementById('root')).render(
         // How long a toast stays on screen, in milliseconds.
         duration: 4000,
         // The landing look: warm white, a thin warm border, a soft shadow and deep forest text.
-        style: { background: '#fffdf8', color: '#173d32', border: '1px solid #e6e5dc', boxShadow: '0 18px 40px -24px rgb(16 44 37 / 0.55)', borderRadius: '1rem' },
+        // The colours are tokens (index.css), so a toast has the app's palette.
+        style: { background: 'var(--color-paper)', color: 'var(--color-ink)', border: '1px solid var(--color-line)', boxShadow: `0 18px 40px -24px color-mix(in oklab, var(--color-forest-950) 55%, transparent)`, borderRadius: '1rem' },
         // The success icon: emerald with a white tick.
-        success: { iconTheme: { primary: '#286b50', secondary: '#ffffff' } },
+        success: { iconTheme: { primary: 'var(--color-forest-700)', secondary: '#ffffff' } },
       }}
     />
   </StrictMode>,

@@ -47,7 +47,6 @@ export default function CoursePage() {
   function refresh() {
     queryClient.invalidateQueries({ queryKey: queryKeys.managedCourseAll(courseId) });
     queryClient.invalidateQueries({ queryKey: queryKeys.managedCourseLists });
-    queryClient.invalidateQueries({ queryKey: queryKeys.trainerOverview });
   }
   const changeStatus = useMutation({
     mutationFn: (status) => setCourseStatus(courseId, status),

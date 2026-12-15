@@ -1,6 +1,6 @@
 /**
  * The four roles of SkillForge. The same strings are stored in the database
- * (Phase 2: a Prisma enum) and sent by the API, so compare against these
+ * (the backend's ROLES in models/enums.js) and sent by the API, so compare against these
  * constants instead of typing 'employee' by hand.
  */
 // Object.freeze() makes the object read-only, so no code can change a role by mistake.

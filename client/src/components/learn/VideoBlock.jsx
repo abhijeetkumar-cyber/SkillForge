@@ -1,4 +1,4 @@
-// React hooks: the facade state, the slide clock and the player element.
+// React hooks: the facade state and the slide clock.
 import { useEffect, useRef, useState } from 'react';
 // useQuery gets the address of an uploaded video.
 import { useQuery } from '@tanstack/react-query';
@@ -7,7 +7,7 @@ import { ExternalLink, Pause, Play, PlayCircle } from 'lucide-react';
 // UI kit parts.
 import { Alert, Button, ProgressBar, Spinner, buttonClasses } from '@/components/ui';
 // The cache keys.
-import { queryKeys } from '@/lib/queryClient';
+import { queryKeys, SIGNED_LINK_QUERY } from '@/lib/queryClient';
 // The stored file's address.
 import { getFileUrl } from '@/services/fileStorageService';
 
@@ -35,10 +35,10 @@ function EmbeddedVideo({ title, link, onStart }) {
           referrerPolicy="strict-origin-when-cross-origin"
         />
       ) : (
-        <button type="button" onClick={start} className="group absolute inset-0 grid place-items-center bg-[radial-gradient(70%_90%_at_50%_40%,rgb(40_107_80/0.45),transparent_70%)] text-ivory-50 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-gold-500">
+        <button type="button" onClick={start} className="group absolute inset-0 grid place-items-center bg-[radial-gradient(70%_90%_at_50%_40%,color-mix(in_oklab,var(--color-forest-700)_45%,transparent),transparent_70%)] text-ivory-50 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-gold-500">
           <span className="flex flex-col items-center gap-2">
             {/* A gold play disc that grows a little on hover (mouse only). */}
-            <span className="grid size-16 place-items-center rounded-full bg-gold-500 text-forest-950 shadow-[0_14px_30px_-12px_rgb(198_161_91/0.8)] transition-transform duration-300 ease-out-strong group-hover:scale-105 motion-reduce:transition-none" aria-hidden="true">
+            <span className="grid size-16 place-items-center rounded-full bg-gold-500 text-forest-950 shadow-[0_14px_30px_-12px_color-mix(in_oklab,var(--color-gold-500)_80%,transparent)] transition-transform duration-300 ease-out-strong group-hover:scale-105 motion-reduce:transition-none" aria-hidden="true">
               <Play className="ml-1 size-7" />
             </span>
             <span className="mt-1 text-base font-medium">Play video</span>
@@ -63,26 +63,38 @@ function ExternalVideo({ link, onStart }) {
   );
 }
 
-/** An uploaded video file in the browser's player. It reports the seconds really played (seeking does not count). */
-function StoredVideo({ file, onWatched }) {
-  const urlQuery = useQuery({ queryKey: queryKeys.fileUrl(file.id), queryFn: () => getFileUrl(file.id), staleTime: Infinity });
-  /** Add up the parts of the video that played (the browser keeps them in video.played). */
-  function report(event) {
-    const { played, duration } = event.currentTarget;
-    let seconds = 0;
-    for (let index = 0; index < played.length; index += 1) seconds += played.end(index) - played.start(index);
-    onWatched(seconds, Number.isFinite(duration) ? duration : null);
-  }
+/**
+ * An uploaded video file in the browser's player. It tells the page when the video really plays
+ * (onPlayingChange(true)) and when it stops: pause, end, or waiting for data (onPlayingChange(false)).
+ * The page sends the server heartbeats only while it plays; the server counts the watch time.
+ */
+function StoredVideo({ file, onPlayingChange }) {
+  // A video link lasts 4 hours. Never swap it while the video shows (a new src starts the video again);
+  // the next opening gets a fresh one (SIGNED_LINK_QUERY).
+  const urlQuery = useQuery({ queryKey: queryKeys.fileUrl(file.id), queryFn: () => getFileUrl(file.id), ...SIGNED_LINK_QUERY });
   if (urlQuery.isPending) return <Spinner label="Loading the video" className="text-gold-200" />;
   if (urlQuery.isError) return <Alert variant="error" title="The video could not be loaded">{urlQuery.error.message}</Alert>;
-  return <video src={urlQuery.data.url} controls onTimeUpdate={report} onEnded={report} className="aspect-video w-full rounded-2xl border border-gold-500/25 bg-black shadow-[0_30px_60px_-34px_rgb(0_0_0/0.8)]" />;
+  return (
+    <video
+      src={urlQuery.data.url}
+      controls
+      // "playing" fires when the picture really moves (also after a wait for data).
+      onPlaying={() => onPlayingChange(true)}
+      // A pause, the end, or a wait for data stops the count.
+      onPause={() => onPlayingChange(false)}
+      onEnded={() => onPlayingChange(false)}
+      onWaiting={() => onPlayingChange(false)}
+      className="aspect-video w-full rounded-2xl border border-gold-500/25 bg-black shadow-[0_30px_60px_-34px_rgb(0_0_0/0.8)]"
+    />
+  );
 }
 
 /**
- * The demo slide video of the seed courses: the key points play as slides on a clock.
- * The clock stops while the tab is hidden, and there is no seeking, so the watched time is real.
+ * The demo slide video (an older course with key points and no file): the key points play as slides on a clock.
+ * The clock stops while the tab is hidden, and there is no seeking. Like an uploaded video, it tells the page
+ * when it plays (onPlayingChange), and the page sends the server heartbeats.
  */
-function SlideVideo({ title, durationSeconds, keyPoints, onWatched }) {
+function SlideVideo({ title, durationSeconds, keyPoints, onPlayingChange }) {
   const [watched, setWatched] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const lastTickRef = useRef(0);
@@ -98,15 +110,18 @@ function SlideVideo({ title, durationSeconds, keyPoints, onWatched }) {
     }, 200);
     return () => window.clearInterval(timer);
   }, [isPlaying, durationSeconds]);
-  // Stop at the end; tell the page the watched time.
+  // Stop at the end.
   useEffect(() => {
     if (watched >= durationSeconds) setIsPlaying(false);
-    onWatched(watched, durationSeconds);
-  }, [watched, durationSeconds, onWatched]);
+  }, [watched, durationSeconds]);
+  // Tell the page when the slides play and when they stop.
+  useEffect(() => {
+    onPlayingChange(isPlaying);
+  }, [isPlaying, onPlayingChange]);
   const slide = Math.min(keyPoints.length - 1, Math.floor((watched / durationSeconds) * keyPoints.length));
   return (
     <div className="space-y-3">
-      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-2xl border border-gold-500/25 bg-[radial-gradient(80%_100%_at_50%_0%,#286b50,#102c25_70%)] p-6 text-center text-ivory-50">
+      <div className="relative grid aspect-video place-items-center overflow-hidden rounded-2xl border border-gold-500/25 bg-[radial-gradient(80%_100%_at_50%_0%,var(--color-forest-700),var(--color-forest-950)_70%)] p-6 text-center text-ivory-50">
         {watched === 0 ? (
           <div className="flex flex-col items-center gap-2">
             <PlayCircle className="size-12 text-gold-200" aria-hidden="true" />
@@ -137,16 +152,17 @@ function SlideVideo({ title, durationSeconds, keyPoints, onWatched }) {
  *   an uploaded file: the browser's player;
  *   the demo slides: the slide player;
  *   no video: nothing.
- * onStart(): the trainee started a video link (the page saves it). onWatched(seconds, duration): played time.
+ * onStart(): the trainee started a video link (the page saves it).
+ * onPlayingChange(playing): an uploaded video (or the slides) started or stopped playing (the page sends heartbeats).
  */
-export default function VideoBlock({ activity, onStart, onWatched }) {
+export default function VideoBlock({ activity, onStart, onPlayingChange }) {
   const link = activity.videoLink;
   let player = null;
   if (link && link.embedUrl) player = <EmbeddedVideo title={activity.title} link={link} onStart={onStart} />;
   else if (link) player = <ExternalVideo link={link} onStart={onStart} />;
-  else if (activity.videoFile) player = <StoredVideo file={activity.videoFile} onWatched={onWatched} />;
+  else if (activity.videoFile) player = <StoredVideo file={activity.videoFile} onPlayingChange={onPlayingChange} />;
   else if (activity.type === 'video' && activity.keyPoints?.length > 0 && activity.durationSeconds) {
-    player = <SlideVideo title={activity.title} durationSeconds={activity.durationSeconds} keyPoints={activity.keyPoints} onWatched={onWatched} />;
+    player = <SlideVideo title={activity.title} durationSeconds={activity.durationSeconds} keyPoints={activity.keyPoints} onPlayingChange={onPlayingChange} />;
   }
   if (!player) return null;
   return (

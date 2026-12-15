@@ -6,7 +6,7 @@ import LoginForm from '@/components/auth/LoginForm';
 // useAuth gives the session: status, user, signIn and signOut.
 import { useAuth } from '@/hooks/useAuth';
 // The home page of each role.
-import { homePathOf } from '@/constants/portal';
+import { returnPathFor } from '@/constants/portal';
 
 /** /login: the login page. It shows inside AuthLayout. */
 export default function LoginPage() {
@@ -16,11 +16,11 @@ export default function LoginPage() {
   const location = useLocation();
 
   // Someone who is already logged in has nothing to do here.
-  // Send them back to the page they wanted, or to the home page of their role.
-  // "?." stops an error when state is null; "??" gives the fallback value.
+  // Send them back to the page they wanted (when their role may open it), or to their home page.
+  // "?." stops an error when state is null.
   // "replace" replaces /login in the browser history, so "Back" does not return here.
   if (status === 'authenticated') {
-    return <Navigate to={location.state?.from ?? homePathOf(user)} replace />;
+    return <Navigate to={returnPathFor(user, location.state?.from)} replace />;
   }
 
   // The <>...</> fragment groups elements without adding an extra HTML element.

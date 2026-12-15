@@ -114,7 +114,7 @@ export default function MyPathPage() {
             </div>
 
             {/* The forest journey on a deep green floor with a faint light from the top. */}
-            <section aria-labelledby="path-map-title" className="overflow-hidden rounded-3xl border border-gold-500/20 bg-[radial-gradient(90%_40%_at_50%_0%,rgb(40_107_80/0.35),transparent_70%),linear-gradient(#123228,#0d241e)] px-2 py-6 shadow-[0_30px_60px_-34px_rgb(0_0_0/0.8)] sm:px-4">
+            <section aria-labelledby="path-map-title" className="overflow-hidden rounded-3xl border border-gold-500/20 bg-[radial-gradient(90%_40%_at_50%_0%,color-mix(in_oklab,var(--color-forest-700)_35%,transparent),transparent_70%),linear-gradient(var(--sf-floor-top),var(--sf-floor-bottom))] px-2 py-6 shadow-[0_30px_60px_-34px_rgb(0_0_0/0.8)] sm:px-4">
               <h2 id="path-map-title" className="sr-only">Path map</h2>
               <ForestPathMap items={path.items} storageKey={user.id} onCelebrate={handleCelebrate} />
             </section>
@@ -136,7 +136,7 @@ export default function MyPathPage() {
               <ul className="mt-4 flex flex-col gap-2 border-t border-line pt-4 text-xs text-slate-600" aria-label="Trail colours">
                 <li className="flex items-center gap-2"><span className="h-1 w-6 rounded-full bg-gold-500" aria-hidden="true" /> Completed</li>
                 <li className="flex items-center gap-2"><span className="h-1 w-6 rounded-full bg-forest-700" aria-hidden="true" /> Current course</li>
-                <li className="flex items-center gap-2"><span className="h-px w-6 border-t-2 border-dashed border-[#a9c8b2]" aria-hidden="true" /> Upcoming</li>
+                <li className="flex items-center gap-2"><span className="h-px w-6 border-t-2 border-dashed border-grass-300" aria-hidden="true" /> Upcoming</li>
               </ul>
             </section>
             {path.goals.length > 0 && (

@@ -1,12 +1,12 @@
 /**
  * The error every service throws when a request fails.
- * It has the same fields as the JSON error body of the future API:
+ * It has the same fields as the JSON error body of the API:
  *   { "error": { "code": "EMAIL_TAKEN", "message": "...", "field": "email" } }
  * plus the HTTP status.
  *
- * In Phase 2 the Express API sends this JSON body with the status code, and
- * a small fetch helper in React turns the answer back into an ApiError. So
- * pages and forms can handle errors in the same way in both phases.
+ * The Express API sends this JSON body with the status code, and apiClient
+ * turns the answer back into an ApiError, so pages and forms handle every
+ * error in the same way.
  */
 // "extends Error" makes ApiError a real JavaScript error: it has a stack
 // trace, "throw" works with it, and "instanceof Error" is true.

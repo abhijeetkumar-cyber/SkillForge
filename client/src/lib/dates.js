@@ -1,7 +1,7 @@
-// Three helpers from the date-fns library:
-// addDays adds days to a date, format turns a date into text,
+// Two helpers from the date-fns library:
+// format turns a date into text,
 // and formatDistanceToNowStrict describes how far a date is from now.
-import { addDays, format, formatDistanceToNowStrict } from 'date-fns';
+import { format, formatDistanceToNowStrict } from 'date-fns';
 
 /**
  * Date helpers built on date-fns. The API sends dates as ISO strings
@@ -22,12 +22,3 @@ export function formatRelative(isoDate) {
   return formatDistanceToNowStrict(new Date(isoDate), { addSuffix: true });
 }
 
-/**
- * An ISO date `days` from now (negative: in the past). Mock data uses it so
- * the demo always has overdue, due-soon and expiring items, whatever day
- * the app runs on.
- */
-export function daysFromNow(days) {
-  // Take today, add the days, and turn the result back into an ISO string like the API sends.
-  return addDays(new Date(), days).toISOString();
-}

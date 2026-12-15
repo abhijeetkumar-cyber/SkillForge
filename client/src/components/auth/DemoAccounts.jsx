@@ -1,21 +1,20 @@
-// Link is a router link: it changes the page without a full page reload.
-import { Link } from 'react-router';
-// Icons from the lucide-react icon set: an envelope for the invite link, one icon per role,
-// and a key for the heading.
-import { BriefcaseBusiness, GraduationCap, KeyRound, MailCheck, ShieldCheck, UserRound } from 'lucide-react';
+// Icons from the lucide-react icon set: one icon per role, and a key for the heading.
+import { BriefcaseBusiness, GraduationCap, KeyRound, ShieldCheck, UserRound } from 'lucide-react';
 // The shared button component of this project.
 import { Button } from '@/components/ui';
 // ROLES: the list of user roles. ROLE_LABELS: the readable name of each role.
 import { ROLES, ROLE_LABELS } from '@/constants/roles';
-// The token of the demo invite in the mock data.
-import { DEMO_INVITE_TOKEN } from '@/data/invites';
-// The shared demo password and the list of mock users.
-import { DEMO_PASSWORD, users } from '@/data/users';
+// The password of every demo user that `npm run seed` (backend/scripts/seed-dev.js) makes in a development database.
+// It never exists in production: the seed refuses to run there, and this file is not in a production build.
+const DEMO_PASSWORD = 'Password123';
 
-// One account for each role: the first user of that role in the mock data.
-// Object.values(ROLES) gives an array of role values. map() turns each role into a user.
-// This runs once, when the file loads, not on every render.
-const DEMO_ACCOUNTS = Object.values(ROLES).map((role) => users.find((user) => user.role === role));
+// One seeded account for each role (the same emails as backend/scripts/seed-dev.js).
+const DEMO_ACCOUNTS = [
+  { role: ROLES.EMPLOYEE, email: 'employee@skillforge.dev' },
+  { role: ROLES.MANAGER, email: 'manager@skillforge.dev' },
+  { role: ROLES.TRAINER, email: 'trainer@skillforge.dev' },
+  { role: ROLES.ADMIN, email: 'admin@skillforge.dev' },
+];
 
 // The icon of each role button (the buttons are white pills with a hairline, the outline button).
 const ROLE_ICONS = {
@@ -26,10 +25,10 @@ const ROLE_ICONS = {
 };
 
 /**
- * Phase 1 helper under the login form: one button per demo account, and a
- * link to a demo invite. A button fills the form; it does not log in by itself.
- * It reads the mock data directly because it exists only while there is no
- * real backend. Real pages get data through src/services/.
+ * Development helper under the login form: one button per seeded demo account.
+ * A button fills the form; it does not log in by itself.
+ * LoginForm loads it only when import.meta.env.DEV is true (npm run dev), so it is not in a production build.
+ * The accounts exist only after `npm run seed` in backend/ against a development database.
  */
 // onSelect: a function from the parent (LoginForm) that fills the form fields.
 export default function DemoAccounts({ onSelect }) {
@@ -57,7 +56,7 @@ export default function DemoAccounts({ onSelect }) {
         {/* leftIcon comes from ROLE_ICONS: the role icon. */}
         {DEMO_ACCOUNTS.map((account) => (
           <Button
-            key={account.id}
+            key={account.email}
             size="sm"
             variant="outline"
             leftIcon={ROLE_ICONS[account.role].icon}
@@ -69,20 +68,9 @@ export default function DemoAccounts({ onSelect }) {
           </Button>
         ))}
       </div>
-      {/* A note with a link to the demo invite page, under a dashed line. */}
-      {/* {' '} adds a space that JSX would otherwise drop at the end of the line. */}
+      {/* A note about invites: in development the invite email is printed in the API log (EMAIL_PROVIDER=log). */}
       <p className="mt-4 border-t border-line pt-3 text-xs text-slate-600">
-        New employees get an invite by email.{' '}
-        {/* "to" is the address of the invite page, built from the demo token. */}
-        {/* Ink text with a thick wood underline; the underline turns ink on hover. */}
-        <Link
-          to={`/invite/${DEMO_INVITE_TOKEN}`}
-          className="focus-ring inline-flex items-center gap-1 rounded font-medium text-forest-700 underline decoration-gold-500 decoration-1 underline-offset-4 hover:text-forest-900"
-        >
-          {/* aria-hidden hides the icon from screen readers, because the text already says it all. */}
-          <MailCheck className="size-3.5" aria-hidden="true" />
-          Try a demo invite
-        </Link>
+        New employees get an invite by email. In development, the invite link shows in the API log.
       </p>
     </section>
   );

@@ -29,8 +29,8 @@ const REVIEW_TONES = { [REVIEW_STATUS.PENDING]: 'amber', [REVIEW_STATUS.PASSED]:
 
 /**
  * Reviews (/workspace/reviews): handed-in assignments, practical tasks and short-answer quizzes.
- * Waiting work comes first, oldest first. A trainer reviews the work of their courses and trainees;
- * managers and admins can read it. The row opens the review page.
+ * Waiting work comes first, oldest first. A trainer reviews the work of their courses and trainees,
+ * a manager the work of their team, an admin all work. The row opens the review page.
  */
 export default function ReviewsPage() {
   const [filters, setFilter] = useUrlFilters({ status: REVIEW_STATUS.PENDING });

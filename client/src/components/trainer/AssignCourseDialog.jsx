@@ -44,7 +44,6 @@ export default function AssignCourseDialog({ open, course, onClose }) {
       queryClient.invalidateQueries({ queryKey: queryKeys.courseAssignments(course.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.managedCourseAll(course.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.managedCourseLists });
-      queryClient.invalidateQueries({ queryKey: queryKeys.trainerOverview });
       queryClient.invalidateQueries({ queryKey: wsKeys.all });
     },
     onError: (error) => {

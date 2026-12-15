@@ -1,6 +1,6 @@
 /**
  * Values for course activities and the course learning flow.
- * The API sends these strings, and in Phase 2 they become Prisma enums.
+ * The API sends these strings; the backend keeps the same values in models/enums.js.
  * Object.freeze() makes each object read-only.
  */
 

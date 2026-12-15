@@ -32,16 +32,17 @@ export default function WorldBackdrop() {
   const reduceMotion = usePrefersReducedMotion();
   const { user } = useAuth();
   // The staff workspace has no world: a plain page and no 3D code at all.
+  // The page colour and the deep greens below are tokens (index.css and src/tokens.css), not colour values.
   if (station === 'office') {
-    return <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-zinc-50" />;
+    return <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-(--sf-office-bg)" />;
   }
   // The homepage draws its own 3D forest. Behind the rest of that page, a still deep green.
   if (station === 'forest') {
-    return <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(#173d32,#102c25)]" />;
+    return <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(var(--color-forest-900),var(--color-forest-950))]" />;
   }
   // Staff on their own "My training" pages: a still deep green, no 3D (staff pages stay plain).
   if (user && user.role !== ROLES.EMPLOYEE) {
-    return <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(#173d32,#102c25)]" />;
+    return <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-[linear-gradient(var(--color-forest-900),var(--color-forest-950))]" />;
   }
   // The lesson page shows the course island under a cover, so nothing moves behind the lesson.
   const focus = station === 'lesson';
@@ -57,9 +58,9 @@ export default function WorldBackdrop() {
         </Suspense>
       </SceneErrorBoundary>
       {/* The shade: darker at the top (under the page titles), clear in the middle, a little darker at the bottom. */}
-      <div className="absolute inset-0 bg-[linear-gradient(rgb(16_44_37/0.6),rgb(16_44_37/0.05)_42%,rgb(16_44_37/0.2))]" />
+      <div className="absolute inset-0 bg-[linear-gradient(color-mix(in_oklab,var(--color-forest-950)_60%,transparent),color-mix(in_oklab,var(--color-forest-950)_5%,transparent)_42%,color-mix(in_oklab,var(--color-forest-950)_20%,transparent))]" />
       {/* The lesson cover: it fades in on a lesson page and out on the other pages. */}
-      <div className={cn('absolute inset-0 bg-[linear-gradient(#173d32,#102c25)] transition-opacity duration-700 ease-out-strong motion-reduce:transition-none', focus ? 'opacity-100' : 'opacity-0')} />
+      <div className={cn('absolute inset-0 bg-[linear-gradient(var(--color-forest-900),var(--color-forest-950))] transition-opacity duration-700 ease-out-strong motion-reduce:transition-none', focus ? 'opacity-100' : 'opacity-0')} />
     </div>
   );
 }

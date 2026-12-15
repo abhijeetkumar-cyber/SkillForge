@@ -16,9 +16,9 @@ const SIZES = {
 // The fill colour of the bar.
 const VARIANTS = {
   // Emerald, the colour of work in progress (the current place). This is the default.
-  brand: 'bg-[linear-gradient(90deg,#286b50,#3f8a68)]',
+  brand: 'bg-[linear-gradient(90deg,var(--color-brand-600),var(--sf-brand-light))]',
   // Champagne gold, for finished or passed (completed places are gold on the learning path).
-  success: 'bg-[linear-gradient(90deg,#b8924d,#d4b475)]',
+  success: 'bg-[linear-gradient(90deg,var(--sf-gold-deep),var(--sf-gold-light))]',
 };
 
 // The track and the text on each surface. light: panels. dark: the deep green of the forest.
