@@ -104,6 +104,22 @@ const schema = z
     if (values.NODE_ENV === 'production' && values.APP_ORIGIN && !values.APP_ORIGIN.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'must start with https:// in production' });
     }
+    if (values.NODE_ENV === 'production' && values.MONGODB_URI) {
+      // Without a name after the host, MongoDB silently uses a database called "test".
+      if (!/^mongodb(\+srv)?:\/\/[^/]+\/[^/?]+/.test(values.MONGODB_URI)) {
+        ctx.addIssue({ code: 'custom', path: ['MONGODB_URI'], message: 'must name the database after the host in production, for example ...mongodb.net/skillforge_prod' });
+      }
+      // mongodb+srv:// always encrypts the connection; plain mongodb:// does so only with tls=true.
+      const plain = values.MONGODB_URI.startsWith('mongodb://');
+      const onThisComputer = /^mongodb:\/\/([^@/]*@)?(localhost|127\.0\.0\.1)(:\d+)?\//.test(values.MONGODB_URI);
+      if (plain && !onThisComputer && !/[?&](tls|ssl)=true(&|$)/.test(values.MONGODB_URI)) {
+        ctx.addIssue({ code: 'custom', path: ['MONGODB_URI'], message: 'must use an encrypted connection in production (mongodb+srv://, or tls=true)' });
+      }
+    }
+    // Accounts start with an emailed link, so a production site without email cannot add anyone.
+    if (values.NODE_ENV === 'production' && values.EMAIL_PROVIDER !== 'brevo') {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'must be brevo in production (invitations and password resets are sent by email)' });
+    }
     // Sending through Brevo needs the key and a verified sender.
     if (values.EMAIL_PROVIDER === 'brevo') {
       if (!values.BREVO_API_KEY) ctx.addIssue({ code: 'custom', path: ['BREVO_API_KEY'], message: 'is required when EMAIL_PROVIDER=brevo' });

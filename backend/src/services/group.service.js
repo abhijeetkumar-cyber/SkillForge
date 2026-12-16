@@ -19,9 +19,9 @@
 
 const mongoose = require('mongoose');
 const { Group, User, Enrollment } = require('../models');
-const { ROLES, GROUP_STATUS } = require('../models/enums');
+const { ROLES, GROUP_STATUS, USER_STATUS } = require('../models/enums');
 const { ApiError } = require('../utils/ApiError');
-const { isTrainee, canAssignCourse } = require('./access.service');
+const { isTrainee, canAssignCourse, canViewProfile, isInTeamOf, isTraineeOf } = require('./access.service');
 const { recordAudit } = require('./audit.service');
 const { idOf, iso, nameRef } = require('./presenters');
 const { enrollmentLookups, toPublicEnrollment, trusted } = require('./enrollmentView');
@@ -44,7 +44,11 @@ async function requireMembers(viewer, memberIds) {
   if (unique.some((id) => !mongoose.isValidObjectId(id))) throw badMembers();
   const people = await User.find({ _id: mongoose.trusted({ $in: unique }) }).select('role status managerId trainerId');
   if (people.length !== unique.length) throw badMembers();
-  if (people.some((person) => !isTrainee(person) || !canAssignCourse(viewer, person))) throw badMembers();
+  // A member must be a trainee the viewer may assign courses to. A member who was deactivated
+  // later may stay in the group (the owner still manages them), but cannot be assigned courses.
+  const managesInactive = (person) =>
+    person.status !== USER_STATUS.ACTIVE && (viewer.role === ROLES.ADMIN || isInTeamOf(viewer, person) || isTraineeOf(viewer, person));
+  if (people.some((person) => !isTrainee(person) || !(canAssignCourse(viewer, person) || managesInactive(person)))) throw badMembers();
   return unique;
 }
 
@@ -122,8 +126,13 @@ async function listGroups(viewer, { status = GROUP_STATUS.ACTIVE, search = '' } 
 async function getGroup(viewer, groupId) {
   const group = await requireGroup(viewer, groupId);
   await group.populate({ path: 'ownerId', select: 'name' });
-  const people = await User.find({ _id: mongoose.trusted({ $in: group.memberIds }) }).populate({ path: 'departmentId', select: 'name' });
-  const rows = await groupEnrollments([group]);
+  // Only the members the viewer may still see (security audit 2026-12-15, finding L-5): a trainee who
+  // moved to another trainer or manager stays in the old owner's group, but their data is not shown.
+  const people = (await User.find({ _id: mongoose.trusted({ $in: group.memberIds }) }).populate({ path: 'departmentId', select: 'name' })).filter((person) =>
+    canViewProfile(viewer, person),
+  );
+  const visibleIds = new Set(people.map((person) => String(person._id)));
+  const rows = (await groupEnrollments([group])).filter((row) => visibleIds.has(String(row.userId)));
   const lookups = await enrollmentLookups(rows);
   const now = new Date();
   const views = rows.map((row) => ({ row, view: toPublicEnrollment(row, lookups, now) })).filter(({ view }) => view);

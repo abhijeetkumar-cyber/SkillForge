@@ -271,6 +271,12 @@ async function assignCourseToTrainees(viewer, values, { ctx }) {
   const toCreate = [];
   for (const id of ids) {
     const person = people.get(id);
+    // A deactivated trainee the viewer can see: the reason says so (canAssignCourse refuses
+    // every deactivated account since the security audit of 2026-12-15).
+    if (person && isTrainee(person) && person.status !== USER_STATUS.ACTIVE && canViewProfile(viewer, person)) {
+      skipped.push({ trainee: { id, name: person.name }, code: 'USER_DEACTIVATED', reason: 'Account deactivated' });
+      continue;
+    }
     // Not a trainee of the viewer (or no such user): skipped, with the same words for both.
     if (!person || !canViewProfile(viewer, person) || !canAssignCourse(viewer, person)) {
       skipped.push({ trainee: person && canViewProfile(viewer, person) ? { id, name: person.name } : unknownTrainee(id), code: 'FORBIDDEN', reason: 'Not your trainee' });
@@ -381,8 +387,11 @@ async function assignCoursesToGroup(viewer, groupId, values, { ctx }) {
  */
 async function listCourseAssignments(viewer, courseId) {
   const course = mongoose.isValidObjectId(courseId) ? await Course.findById(courseId).lean() : null;
-  if (!course) throw new ApiError({ status: 404, code: 'COURSE_NOT_FOUND', message: 'This course does not exist.' });
-  const isOwner = viewer.role === ROLES.ADMIN || String(course.trainerId) === String(viewer._id);
+  const isOwner = Boolean(course) && (viewer.role === ROLES.ADMIN || String(course.trainerId) === String(viewer._id));
+  // Another trainer's draft is not shown, not even its title (security audit 2026-12-15, finding L-6).
+  if (!course || (!isOwner && course.status === COURSE_STATUS.DRAFT)) {
+    throw new ApiError({ status: 404, code: 'COURSE_NOT_FOUND', message: 'This course does not exist.' });
+  }
   const rows = await Enrollment.find({ courseId: course._id }).lean();
   const people = await peopleById(rows.map((row) => String(row.userId)));
   const visible = rows.filter((row) => {

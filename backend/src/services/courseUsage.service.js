@@ -61,10 +61,25 @@ async function submittedCourseIds(userId) {
   return new Set([...handIns, ...tries].map(String));
 }
 
+/**
+ * submittedCourseIds() for many trainees at once: Map userId → Set of course ids, in two queries
+ * whatever the number of trainees (security and scalability audit 2026-12-15: the path pages ran two
+ * queries per trainee). Trainees with nothing get an empty Set.
+ */
+async function submittedCourseIdsByUser(userIds) {
+  const ids = [...new Set(userIds.map(String))].filter((id) => mongoose.isValidObjectId(id)).map((id) => new mongoose.Types.ObjectId(id));
+  const result = new Map(ids.map((id) => [String(id), new Set()]));
+  if (ids.length === 0) return result;
+  const pipeline = [{ $match: { userId: { $in: ids } } }, { $group: { _id: { userId: '$userId', courseId: '$courseId' } } }];
+  const [handIns, tries] = await Promise.all([Submission.aggregate(pipeline), QuizAttempt.aggregate(pipeline)]);
+  for (const { _id } of [...handIns, ...tries]) result.get(String(_id.userId))?.add(String(_id.courseId));
+  return result;
+}
+
 /** true when this user has the course (an enrollment). */
 async function hasCourse(userId, courseId) {
   if (!mongoose.isValidObjectId(String(userId)) || !mongoose.isValidObjectId(String(courseId))) return false;
   return Boolean(await Enrollment.exists({ userId, courseId }));
 }
 
-module.exports = { assignmentNumbersByCourse, completionCounts, submissionCounts, submittedCourseIds, hasCourse };
+module.exports = { assignmentNumbersByCourse, completionCounts, submissionCounts, submittedCourseIds, submittedCourseIdsByUser, hasCourse };

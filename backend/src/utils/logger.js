@@ -40,4 +40,17 @@ const logger = pino({
   transport: env.NODE_ENV === 'development' ? { target: 'pino-pretty', options: { colorize: true, translateTime: 'HH:MM:ss', ignore: 'pid,hostname' } } : undefined,
 });
 
-module.exports = { logger };
+/**
+ * A request URL that is safe to write to the log (security audit 2026-12-15, finding M-1).
+ * Invite links put their one-time token in the path (GET /api/invites/<token>), and the
+ * memory storage puts a signature in the query. A log line must never hold either, so:
+ * - a path part with the shape of one of our tokens (43 base64url characters) becomes [token],
+ * - the query string is dropped (filters are not needed to read a log line).
+ */
+const TOKEN_SEGMENT = /(^|\/)[A-Za-z0-9_-]{43}(?=\/|$)/g;
+function redactUrl(url) {
+  const path = String(url ?? '').split('?')[0];
+  return path.replace(TOKEN_SEGMENT, '$1[token]');
+}
+
+module.exports = { logger, redactUrl };

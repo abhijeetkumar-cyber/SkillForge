@@ -42,6 +42,8 @@ enrollmentSchema.index({ userId: 1, courseId: 1 }, { unique: true }); // never t
 enrollmentSchema.index({ courseId: 1 }); // who has a course
 enrollmentSchema.index({ groupId: 1 }, { partialFilterExpression: { groupId: { $type: 'objectId' } } }); // a group's courses
 enrollmentSchema.index({ assignedById: 1 }); // the delete rule of a user
+// The hourly reminder job: open enrollments due before a date (audit 2026-12-15; it scanned every enrollment).
+enrollmentSchema.index({ completedAt: 1, dueDate: 1 });
 
 enrollmentSchema.plugin(toJSON);
 

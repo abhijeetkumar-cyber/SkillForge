@@ -49,15 +49,19 @@ function peopleScopeFilter(viewer) {
 }
 
 /** The manager of a trainee, or an admin (any active trainee), may set the trainee's trainer. */
+// Since the security audit of 2026-12-15 (finding L-4) only ACTIVE trainees can get a trainer or a
+// course, whoever asks: before, managers and trainers could still assign to deactivated accounts.
+const isActiveTrainee = (person) => isTrainee(person) && person.status === USER_STATUS.ACTIVE;
+
 function canAssignTrainer(viewer, person) {
-  if (viewer.role === ROLES.ADMIN) return isTrainee(person) && person.status === USER_STATUS.ACTIVE;
-  return isTrainee(person) && isInTeamOf(viewer, person);
+  if (viewer.role === ROLES.ADMIN) return isActiveTrainee(person);
+  return isActiveTrainee(person) && isInTeamOf(viewer, person);
 }
 
 /** The admin, or the manager or the trainer of a trainee, may assign the trainee courses and change their group. */
 function canAssignCourse(viewer, person) {
-  if (viewer.role === ROLES.ADMIN) return isTrainee(person) && person.status === USER_STATUS.ACTIVE;
-  return isTrainee(person) && (isInTeamOf(viewer, person) || isTraineeOf(viewer, person));
+  if (viewer.role === ROLES.ADMIN) return isActiveTrainee(person);
+  return isActiveTrainee(person) && (isInTeamOf(viewer, person) || isTraineeOf(viewer, person));
 }
 
 const userNotFound = () => new ApiError({ status: 404, code: 'USER_NOT_FOUND', message: 'This profile does not exist, or you cannot see it.' });

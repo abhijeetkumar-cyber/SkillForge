@@ -13,11 +13,11 @@ function createAuthRoutes({ config, auth, optionalAuth, limits }) {
   const router = Router();
   const controller = createAuthController({ config });
 
-  router.post('/login', limits.loginPerIp, validate({ body: loginBody }), limits.login, controller.login);
+  router.post('/login', limits.loginPerIp, validate({ body: loginBody }), limits.login, limits.loginPerAccount, controller.login);
   router.post('/logout', optionalAuth, controller.logout);
   router.get('/me', auth, controller.me);
-  router.post('/password/change', auth, validate({ body: changePasswordBody }), controller.changePassword);
-  router.post('/password/forgot', limits.passwordForgot, validate({ body: forgotPasswordBody }), controller.forgotPassword);
+  router.post('/password/change', auth, limits.passwordChange, validate({ body: changePasswordBody }), controller.changePassword);
+  router.post('/password/forgot', limits.passwordForgot, validate({ body: forgotPasswordBody }), limits.passwordForgotPerAccount, controller.forgotPassword);
   router.post('/password/reset', limits.passwordReset, validate({ body: resetPasswordBody }), controller.resetPassword);
 
   return router;

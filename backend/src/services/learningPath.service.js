@@ -21,7 +21,7 @@
 
 const mongoose = require('mongoose');
 const { LearningPath, Enrollment, Course, User, Group, ActivityProgress, QuizAttempt, Submission } = require('../models');
-const { ROLES, COURSE_STATUS, UNLOCK_MODES, COURSE_CATEGORY_LABELS, USER_STATUS } = require('../models/enums');
+const { ROLES, COURSE_STATUS, UNLOCK_MODES, COURSE_CATEGORY_LABELS, USER_STATUS, ENROLLMENT_SOURCES } = require('../models/enums');
 const { env } = require('../config/env');
 const { ApiError } = require('../utils/ApiError');
 const { startOfDay, endOfDay, toDateText } = require('../utils/dates');
@@ -89,6 +89,16 @@ const newPath = (trainee, now = new Date()) =>
  */
 async function addPathEntries(trainee, entries, now = new Date()) {
   if (entries.length === 0) return;
+  // $push does not run the model's 60-course rule, so check it here (security audit 2026-12-15):
+  // a path over the limit could no longer be saved in the path editor.
+  const current = await LearningPath.findOne({ traineeId: trainee._id }).select('entries._id').lean();
+  if ((current?.entries.length ?? 0) + entries.length > LearningPath.MAX_ENTRIES) {
+    throw new ApiError({
+      status: 409,
+      code: 'PATH_FULL',
+      message: `${trainee.name}'s learning path has the most courses it can hold (${LearningPath.MAX_ENTRIES}). Remove a course from the path first.`,
+    });
+  }
   await LearningPath.updateOne(
     { traineeId: trainee._id },
     {
@@ -123,18 +133,22 @@ async function loadPathData(trainees, { extraCourseIds = [] } = {}) {
   ];
   const courses = await Course.find({ _id: trusted(courseIds) }).lean();
   const groupIds = paths.flatMap((path) => entriesOf(path).map((entry) => entry.source?.groupId));
-  const [lookups, groups, startedSets] = await Promise.all([
+  const [lookups, groups, submitted] = await Promise.all([
     enrollmentLookups(enrollments, { courses }),
     Group.find({ _id: trusted(groupIds) }).select('name').lean(),
-    Promise.all(trainees.map((trainee) => usage.submittedCourseIds(trainee._id))),
+    // Two queries for all the trainees together (audit 2026-12-15: it was two per trainee).
+    usage.submittedCourseIdsByUser(traineeIds),
   ]);
+  // The enrollments of each trainee, grouped in one pass (not one filter of the whole list per trainee).
+  const enrollmentsByTrainee = new Map(traineeIds.map((id) => [String(id), []]));
+  for (const row of enrollments) enrollmentsByTrainee.get(String(row.userId))?.push(row);
   return {
     paths: new Map(paths.map((path) => [String(path.traineeId), path])),
-    enrollments: new Map(traineeIds.map((id) => [String(id), enrollments.filter((row) => String(row.userId) === String(id))])),
+    enrollments: enrollmentsByTrainee,
     courses: lookups.courses,
     lookups,
     groups: new Map(groups.map((group) => [String(group._id), group.name])),
-    submitted: new Map(traineeIds.map((id, index) => [String(id), startedSets[index]])),
+    submitted,
   };
 }
 
@@ -446,6 +460,20 @@ async function publishPath(viewer, traineeId, { ctx }) {
       // A graded quiz try or a hand-in means the course was started: it stays (Phase 7).
       const pair = { userId: trainee._id, courseId: old.courseId };
       if ((await QuizAttempt.exists(pair)) || (await Submission.exists(pair))) continue;
+      // Only an admin may remove a mandatory course or one an admin assigned (security audit
+      // 2026-12-15, finding H-1): a trainer or manager must not drop compliance training.
+      if (viewer.role !== ROLES.ADMIN) {
+        const enrollment = await Enrollment.findOne(pair).select('source assignedById').lean();
+        const byAdmin = enrollment?.assignedById ? await User.exists({ _id: enrollment.assignedById, role: ROLES.ADMIN }) : null;
+        if (enrollment && ([ENROLLMENT_SOURCES.MANDATORY, ENROLLMENT_SOURCES.ADMIN].includes(enrollment.source) || byAdmin)) {
+          const course = await Course.findById(old.courseId).select('title').lean();
+          throw new ApiError({
+            status: 403,
+            code: 'ASSIGNMENT_PROTECTED',
+            message: `"${course?.title ?? REMOVED_COURSE}" is mandatory or was assigned by an admin. Only an admin can remove it from the path.`,
+          });
+        }
+      }
       const result = await Enrollment.deleteOne({ ...pair, completedAt: null, completedLessonCount: 0 });
       // The open times of activities of a removed course go with it.
       if (result.deletedCount === 1) await ActivityProgress.deleteMany(pair);

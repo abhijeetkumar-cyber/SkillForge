@@ -22,7 +22,7 @@ const { env } = require('../src/config/env');
 const { connectDb, disconnectDb } = require('../src/config/db');
 const { User, Department, Counter, syncAllIndexes } = require('../src/models');
 const { ROLES } = require('../src/models/enums');
-const { hashPassword } = require('../src/utils/password');
+const { hashPassword, weakPasswordProblem } = require('../src/utils/password');
 
 /**
  * Creates the admin and, if needed, their department. Returns the new user.
@@ -33,6 +33,10 @@ async function createAdmin({ name, email, password, departmentName, jobTitle }) 
   if (await User.exists({ email: cleanEmail })) {
     throw new Error('An account with this email already exists.');
   }
+
+  // The first admin can do everything, so a guessable password is refused here too.
+  const weak = weakPasswordProblem(password, { email: cleanEmail });
+  if (weak) throw new Error(weak);
 
   // Hash first: a password that breaks the rule stops here, before anything is saved.
   const passwordHash = await hashPassword(password);

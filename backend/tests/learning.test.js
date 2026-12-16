@@ -200,10 +200,9 @@ describe('a quiz', () => {
     const wrong = { answers: { [first]: 1, [second]: 1 } };
     const { body: failed } = await L.complete(trainee, lab.quizId, wrong).expect(200);
     expect(failed).toMatchObject({ passed: false, score: 0, xpAwarded: 0, learning: null, attempts: { used: 1, left: 1 } });
-    expect(failed.results).toEqual([
-      { questionId: first, correct: false },
-      { questionId: second, correct: false },
-    ]);
+    // Security audit 2026-12-15 (H-2): a failed try gives only the score, never a mark per question,
+    // so the answers cannot be found by trial.
+    expect(failed.results).toBeNull();
     await L.complete(trainee, lab.quizId, wrong).expect(200);
     const noTries = await L.complete(trainee, lab.quizId, wrong).expect(409);
     expect(noTries.body.error).toMatchObject({ code: 'NO_ATTEMPTS_LEFT', message: 'You used all 2 attempts. Ask your trainer for another attempt.' });

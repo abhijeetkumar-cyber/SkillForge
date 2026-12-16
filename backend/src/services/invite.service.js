@@ -8,7 +8,7 @@
  *            resends and revokes only the invites they sent.
  *
  * The account does NOT exist until the person accepts. The link's token is
- * shown once (in the answer of create and resend, and in the email); only its
+ * sent by email, and shown once to an admin (the answer of create and resend); only its
  * hash is stored. Emails are sent AFTER the database change; a failed email is
  * saved as emailStatus 'failed' and never undoes the invite.
  */
@@ -18,7 +18,7 @@ const { Invitation, User, Department, Settings, Counter, TrainerAssignment } = r
 const { ROLES, ROLE_LABELS, INVITE_STATUS, EMAIL_STATUS, USER_STATUS } = require('../models/enums');
 const { ApiError } = require('../utils/ApiError');
 const { logger } = require('../utils/logger');
-const { hashPassword } = require('../utils/password');
+const { hashPassword, weakPasswordProblem } = require('../utils/password');
 const { generateToken, hashToken, looksLikeToken } = require('../utils/tokens');
 const { toStaffInvite, toPublicInvite, toPublicUser } = require('./presenters');
 const { recordAudit } = require('./audit.service');
@@ -149,7 +149,13 @@ async function insertInvite(values, viewer, now, validDays) {
   }
 }
 
-const presentWithToken = async (invite, token, now) => toStaffInvite(await Invitation.findById(invite._id).populate(POPULATE), { now, token });
+/**
+ * The answer of create and resend. Only an ADMIN gets the link itself (audit finding M-8): whoever holds
+ * the link can make the account, so a manager could otherwise open it and log in as the new person.
+ * For everyone else the link goes only to the invited person's inbox, which also proves the address is theirs.
+ */
+const presentWithToken = async (viewer, invite, token, now) =>
+  toStaffInvite(await Invitation.findById(invite._id).populate(POPULATE), { now, token: viewer.role === ROLES.ADMIN ? token : null });
 
 /** The invite a viewer may act on (admins: any; managers: their own). Revoked counts as gone (the mock deletes it). */
 async function findManagedInvite(viewer, id) {
@@ -182,7 +188,7 @@ async function getInviteOptions(viewer) {
   return { departments: departments.map(option), managers: managers.map(option), trainers: trainers.map(option) };
 }
 
-/** POST /invites → the new invite with its one-time invitePath and emailStatus. */
+/** POST /invites → the new invite with its emailStatus (and, for an admin, the one-time invitePath). */
 async function createInvite(viewer, input, { ctx }) {
   const values = resolveValues(viewer, input);
   await checkReferences(values);
@@ -191,7 +197,7 @@ async function createInvite(viewer, input, { ctx }) {
   const { invite, token } = await insertInvite(values, viewer, now, inviteValidDays);
   await deliver(invite, token, viewer);
   await recordAudit({ actor: viewer, action: 'invite.create', target: { type: 'invitation', id: invite._id }, changes: { email: invite.email, role: invite.role }, ctx });
-  return presentWithToken(invite, token, now);
+  return presentWithToken(viewer, invite, token, now);
 }
 
 /**
@@ -224,7 +230,7 @@ async function createInvites(viewer, { people, ...shared }, { ctx }) {
   // Emails after all the database work, in parallel. deliver() never throws.
   await Promise.all(created.map(({ invite, token }) => deliver(invite, token, viewer)));
   await recordAudit({ actor: viewer, action: 'invite.bulk', changes: { created: created.length, failed: failed.length }, ctx });
-  return { created: await Promise.all(created.map(({ invite, token }) => presentWithToken(invite, token, now))), failed };
+  return { created: await Promise.all(created.map(({ invite, token }) => presentWithToken(viewer, invite, token, now))), failed };
 }
 
 /** POST /invites/:id/resend → a new link (the old one stops working) and a new expiry date. */
@@ -246,7 +252,7 @@ async function resendInvite(viewer, id, { ctx }) {
 
   await deliver(invite, token, viewer);
   await recordAudit({ actor: viewer, action: 'invite.resend', target: { type: 'invitation', id: invite._id }, ctx });
-  return presentWithToken(invite, token, now);
+  return presentWithToken(viewer, invite, token, now);
 }
 
 /** DELETE /invites/:id → the link stops working at once. */
@@ -321,6 +327,25 @@ async function acceptInvite(token, { password }, { ctx }) {
         // Find out why (unknown, used, revoked or expired). The fallback covers a change between the two reads.
         throw unusableError(await Invitation.findOne({ tokenHash }), now) ?? unusableError(null, now);
       }
+
+      // Refused here, the transaction puts the invite back to pending and the person can try again.
+      const weak = weakPasswordProblem(password, { email: invite.email });
+      if (weak) throw invalid('password', weak);
+
+      // The people and department named in the invite may have changed since it was sent
+      // (security audit 2026-12-15, finding M-6). A deactivated inviter or manager, or a deleted
+      // department, ends the invite; a trainer who left is dropped (the manager chooses a new one).
+      const staleInvite = () =>
+        new ApiError({ status: 410, code: 'INVITE_OUTDATED', message: 'This invite is no longer valid. Ask your HR or L&D admin to send a new one.' });
+      const activeWithRole = async (id, roles) => {
+        if (!id) return null;
+        const person = await User.findById(id).select('role status');
+        return person && person.status === USER_STATUS.ACTIVE && roles.includes(person.role) ? person : null;
+      };
+      if (!(await activeWithRole(invite.invitedById, [ROLES.ADMIN, ROLES.MANAGER]))) throw staleInvite();
+      if (!(await Department.exists({ _id: invite.departmentId }))) throw staleInvite();
+      if (invite.managerId && !(await activeWithRole(invite.managerId, [ROLES.MANAGER]))) throw staleInvite();
+      if (invite.trainerId && !(await activeWithRole(invite.trainerId, [ROLES.TRAINER]))) invite.trainerId = null;
 
       user = await User.create({
         name: invite.name,

@@ -114,7 +114,8 @@ Emails: with `EMAIL_PROVIDER=log` (development) each email, with its link, is pr
 | `npm run create-admin` | Creates an admin account in the database of your `.env` (asks for the details and a hidden password). The only way to make the first user |
 | `npm run jobs` | Runs the daily jobs once (reminders and clean-up) against the database of your `.env`, prints the summary and exits |
 | `npm run storage-cors` | Puts the CORS rule on the B2 bucket with the keys of your `.env` (the B2 website cannot write it for the S3 API). It allows `APP_ORIGIN` and the addresses after `--` (for example `npm run storage-cors -- https://<project>.pages.dev`), methods PUT, GET and HEAD, header `content-type`. It prints the saved rule, never a key |
-| `npm run seed` | Development only: adds the frontend's 10 demo users (password `Password123`) and 5 departments to an empty database. `npm run seed -- --add` adds them next to the people already there (next free employee ids, same-name departments reused; nothing deleted). `npm run seed -- --reset` deletes the people data first (with their course assignments and learning paths). Refuses when `NODE_ENV=production` |
+| `npm run set-password -- --email <address>` | A new random password for one account, printed once (for an admin who cannot log in). `-- --demo`: new passwords for the ten demo accounts. Ends their sessions |
+| `npm run seed` | Development only: adds the frontend's 10 demo users (password in `docs/demo-accounts.md`) and 5 departments to an empty database. `npm run seed -- --add` adds them next to the people already there (next free employee ids, same-name departments reused; nothing deleted). `npm run seed -- --reset` deletes the people data first (with their course assignments and learning paths). Refuses when `NODE_ENV=production` |
 
 Run the React app at the same time (`cd client && npm run dev`): the browser calls http://localhost:5173/api/..., and Vite passes it to port 4000.
 

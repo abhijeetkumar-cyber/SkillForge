@@ -31,7 +31,8 @@ function quizAnswersSchema(questions) {
 /**
  * The questions of a quiz as one form (the page's action bar sends it with form={formId}).
  * The service grades the choice questions against a key the browser never gets; short answers go
- * to the trainer. result: the last failed try ({ score, results }) marks each question right or wrong.
+ * to the trainer. result: the last failed try ({ score, results }). Since the security audit of 2026-12-15 the
+ * server sends results: null after a failed try (only the score), so no question is marked; marks show only if it sends them.
  * onSubmit(evidence) returns the service result; it may throw an ApiError (shown on the form).
  */
 export default function QuizForm({ formId, questions, result, disabled, onSubmit }) {
@@ -56,7 +57,7 @@ export default function QuizForm({ formId, questions, result, disabled, onSubmit
     }
   }
 
-  // The mark of one question after a failed try.
+  // The mark of one question after a failed try (none since 2026-12-15: the server sends only the score).
   const markOf = (questionId) => result?.results?.find((row) => row.questionId === questionId);
 
   return (

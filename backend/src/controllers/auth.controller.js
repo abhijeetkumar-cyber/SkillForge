@@ -5,8 +5,8 @@
  */
 
 const authService = require('../services/auth.service');
-const { deleteSession } = require('../services/session.service');
-const { requestContext } = require('../services/audit.service');
+const { deleteSession, deleteSessionByToken } = require('../services/session.service');
+const { recordAudit, requestContext } = require('../services/audit.service');
 const { toPublicUser } = require('../services/presenters');
 const { sessionCookieName, sessionCookieOptions, clearSessionCookieOptions } = require('../config/cookies');
 const { DAY_MS } = require('../services/session.service');
@@ -17,6 +17,8 @@ function createAuthController({ config }) {
   return {
     /** POST /api/auth/login → 200 { user } + Set-Cookie */
     async login(req, res) {
+      // A session the browser already had ends first: each login gets a new token (finding L-1).
+      await deleteSessionByToken(req.cookies?.[cookieName]);
       const { user, token } = await authService.login(req.body, { config, ctx: requestContext(req) });
       // The cookie lives as long as the absolute session limit; the server checks the sliding expiry.
       res.cookie(cookieName, token, sessionCookieOptions(config, config.SESSION_MAX_DAYS * DAY_MS));
@@ -25,7 +27,10 @@ function createAuthController({ config }) {
 
     /** POST /api/auth/logout → 204. Works without a session too (logging out twice is fine). */
     async logout(req, res) {
-      if (req.authSession) await deleteSession(req.authSession._id);
+      if (req.authSession) {
+        await deleteSession(req.authSession._id);
+        await recordAudit({ actor: req.user, action: 'auth.logout', target: { type: 'user', id: req.user._id }, ctx: requestContext(req) });
+      }
       res.clearCookie(cookieName, clearSessionCookieOptions(config));
       res.status(204).end();
     },
@@ -35,9 +40,10 @@ function createAuthController({ config }) {
       res.json(toPublicUser(req.user));
     },
 
-    /** POST /api/auth/password/change → 204 */
+    /** POST /api/auth/password/change → 204 + a new session cookie (every old session ended) */
     async changePassword(req, res) {
-      await authService.changePassword(req.user, req.authSession, req.body, { ctx: requestContext(req) });
+      const { token } = await authService.changePassword(req.user, req.authSession, req.body, { config, ctx: requestContext(req) });
+      res.cookie(cookieName, token, sessionCookieOptions(config, config.SESSION_MAX_DAYS * DAY_MS));
       res.status(204).end();
     },
 

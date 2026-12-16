@@ -32,6 +32,8 @@ const submissionSchema = new Schema(
     activityId: { type: Schema.Types.ObjectId, ref: 'Activity', required: true },
     activityType: { type: String, required: true, enum: Object.values(ACTIVITY_TYPES) },
     attempt: { type: Number, required: true, min: 1 },
+    // The published course version the hand-in was made on (Course.version; audit 2026-12-15). null: older rows.
+    courseVersion: { type: Number, min: 0, default: null },
     text: { type: String, maxlength: HAND_IN_LIMITS.TEXT, default: null },
     link: { type: String, maxlength: HAND_IN_LIMITS.LINK, default: null },
     fileId: { type: Schema.Types.ObjectId, ref: 'File', default: null },
@@ -61,6 +63,7 @@ const submissionSchema = new Schema(
 
 submissionSchema.index({ userId: 1, activityId: 1, attempt: 1 }, { unique: true });
 submissionSchema.index({ status: 1, courseId: 1 }); // a trainer's review queue
+submissionSchema.index({ status: 1, submittedAt: 1 }); // the review queue in order (audit 2026-12-15)
 submissionSchema.index({ userId: 1, submittedAt: -1 }); // a trainee's own hand-ins
 submissionSchema.index({ reviewedById: 1 }, { partialFilterExpression: { reviewedById: { $type: 'objectId' } } }); // the delete rule of a user
 submissionSchema.index({ fileId: 1 }, { partialFilterExpression: { fileId: { $type: 'objectId' } } }); // "is this file used?"

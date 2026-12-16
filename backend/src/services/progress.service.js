@@ -16,6 +16,7 @@ const mongoose = require('mongoose');
 const { Activity, Module, Course, Enrollment, ActivityProgress, Submission, Certificate } = require('../models');
 const { REVIEW_STATUS } = require('../models/enums');
 const { env } = require('../config/env');
+const { logger } = require('../utils/logger');
 const { endOfDayAfter, addMonths } = require('../utils/dates');
 
 // The activity fields the learning lists need (no reading text, no questions).
@@ -119,17 +120,31 @@ async function syncEnrollment(userId, courseId) {
   return enrollment.toObject();
 }
 
+// How many enrollments are rechecked at the same time after a publish.
+const RECHECK_BATCH = 5;
+
 /**
  * Rechecks every enrollment of a course after the trainer published a new version (the
  * mock's syncCourseEnrollments): new activities make "all done" false again; removed ones
- * may complete a course. One transaction, so the course's numbers change together.
+ * may complete a course.
+ * Each enrollment has its own short transaction (audit finding M-9): one transaction for all of them
+ * passes MongoDB's 60-second limit on a large course, and then nothing at all is updated. The course is
+ * already published here, so one enrollment that fails is logged and does not stop the others; it is
+ * corrected the next time the trainee completes something. Returns { checked, failed }.
  */
 async function recheckCourse(courseId) {
   const enrollments = await Enrollment.find({ courseId }).select('userId').lean();
-  if (enrollments.length === 0) return;
-  await mongoose.connection.transaction(async () => {
-    for (const row of enrollments) await syncEnrollment(row.userId, courseId);
-  });
+  let failed = 0;
+  for (let start = 0; start < enrollments.length; start += RECHECK_BATCH) {
+    const batch = enrollments.slice(start, start + RECHECK_BATCH);
+    const results = await Promise.allSettled(batch.map((row) => mongoose.connection.transaction(() => syncEnrollment(row.userId, courseId))));
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') return;
+      failed += 1;
+      logger.error({ err: result.reason, courseId: String(courseId), enrollmentId: String(batch[index]._id) }, 'Recheck after publish failed');
+    });
+  }
+  return { checked: enrollments.length, failed };
 }
 
 module.exports = { outlineOf, progressOf, completedRows, currentActivityOf, activityDueAt, syncEnrollment, recheckCourse };

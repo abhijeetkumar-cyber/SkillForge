@@ -46,6 +46,12 @@ const courseSchema = new Schema(
     publishedAt: { type: Date, default: null }, // the first publish
     lastPublishedAt: { type: Date, default: null }, // the newest publish (Phase 4)
     archivedAt: { type: Date, default: null },
+    // Security audit 2026-12-15 (data integrity): who changed the course and which published version
+    // is live. version counts the publishes (0 = never published); quiz tries and hand-ins keep the
+    // version they were made on, so a later edit cannot mix old answers with new questions unseen.
+    // Older courses have no value: courseVersionOf() reads them as 1 when published, else 0.
+    version: { type: Number, min: 0, default: 0 },
+    lastPublishedById: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true },
 );

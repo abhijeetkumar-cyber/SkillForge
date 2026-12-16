@@ -30,7 +30,7 @@ const cookieParser = require('cookie-parser');
 const { pinoHttp } = require('pino-http');
 
 const { env } = require('./config/env');
-const { logger: baseLogger } = require('./utils/logger');
+const { logger: baseLogger, redactUrl } = require('./utils/logger');
 const { proxyGuard } = require('./middleware/proxyGuard');
 const { originCheck } = require('./middleware/originCheck');
 const { notFound } = require('./middleware/notFound');
@@ -62,8 +62,9 @@ function createApp({ config = env, logger = baseLogger } = {}) {
       },
       autoLogging: { ignore: (req) => req.url === '/api/health' },
       // Keep the log line short: method, path, status and time are enough.
+      // The path goes through redactUrl(): invite tokens and query strings never reach the log.
       serializers: {
-        req: (req) => ({ id: req.id, method: req.method, url: req.url }),
+        req: (req) => ({ id: req.id, method: req.method, url: redactUrl(req.url) }),
         res: (res) => ({ statusCode: res.statusCode }),
       },
     }),
@@ -86,7 +87,12 @@ function createApp({ config = env, logger = baseLogger } = {}) {
   // 6. POST/PUT/PATCH/DELETE must come from the SkillForge app.
   app.use(originCheck({ appOrigin: config.APP_ORIGIN }));
 
-  // 7. All API routes live under /api.
+  // 7. All API routes live under /api. "no-store": the answers are personal, so no browser or proxy may keep
+  //    a copy (after a logout on a shared computer, Back must not show the last person's data).
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api', createApiRoutes({ config }));
 
   // 8 and 9. Nothing matched → 404; any error → JSON error.

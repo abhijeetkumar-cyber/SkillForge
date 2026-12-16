@@ -2,11 +2,15 @@
  * Phase 1: the password helper, the create-admin script and the demo seed.
  */
 
+const request = require('supertest');
+const { createApp } = require('../src/app');
 const { startTestDb, clearTestDb, stopTestDb } = require('./helpers/testDb');
+const { loginAs } = require('./helpers/factories');
 const { User, Department, Counter, Settings, TrainerAssignment } = require('../src/models');
-const { hashPassword, verifyPassword, passwordProblem } = require('../src/utils/password');
+const { hashPassword, verifyPassword, passwordProblem, weakPasswordProblem } = require('../src/utils/password');
 const { createAdmin } = require('../scripts/create-admin');
-const { seedDev, DEMO_PASSWORD } = require('../scripts/seed-dev');
+const { seedDev } = require('../scripts/seed-dev');
+const { setPassword, setDemoPasswords } = require('../scripts/set-password');
 
 beforeAll(startTestDb);
 beforeEach(clearTestDb);
@@ -63,7 +67,8 @@ describe('seedDev', () => {
   const devConfig = { isProduction: false };
 
   test('seeds the frontend demo people, teams and trainers', async () => {
-    const counts = await seedDev({ config: devConfig });
+    const passwords = { admin: 'Amber-Canyon-31', others: 'Velvet-Harbor-58' };
+    const counts = await seedDev({ config: devConfig, passwords });
     expect(counts).toEqual({ departments: 5, users: 10 });
 
     const trainee = await User.findOne({ email: 'employee@skillforge.dev' }).select('+passwordHash');
@@ -73,7 +78,10 @@ describe('seedDev', () => {
     expect(trainee.managerId).toEqual(manager._id);
     expect(trainee.trainerId).toEqual(trainer._id);
     expect(trainer.managerId).toEqual(manager._id);
-    expect(await verifyPassword(DEMO_PASSWORD, trainee.passwordHash)).toBe(true);
+    expect(await verifyPassword(passwords.others, trainee.passwordHash)).toBe(true);
+    const demoAdmin = await User.findOne({ email: 'admin@skillforge.dev' }).select('+passwordHash');
+    expect(await verifyPassword(passwords.admin, demoAdmin.passwordHash)).toBe(true);
+    expect(await verifyPassword(passwords.others, demoAdmin.passwordHash)).toBe(false);
 
     // Karan has no trainer; the other four trainees have a history row.
     expect(await TrainerAssignment.countDocuments({ isCurrent: true })).toBe(4);
@@ -87,6 +95,28 @@ describe('seedDev', () => {
     await expect(seedDev({ config: devConfig })).rejects.toThrow('already has users');
     await expect(seedDev({ config: devConfig, reset: true })).resolves.toEqual({ departments: 5, users: 10 });
     expect(await User.countDocuments()).toBe(10);
+  });
+
+  test('set-password: new random demo passwords end the sessions; one account by email; unknown email', async () => {
+    const old = { admin: 'Amber-Canyon-31', others: 'Velvet-Harbor-58' };
+    await seedDev({ config: devConfig, passwords: old });
+    const app = createApp();
+    const agent = await loginAs(app, { email: 'employee@skillforge.dev' }, old.others);
+
+    const rows = await setDemoPasswords();
+    expect(rows).toHaveLength(10);
+    const passwordOf = (email) => rows.find((row) => row.email === email).password;
+    expect(passwordOf('admin@skillforge.dev')).not.toBe(passwordOf('employee@skillforge.dev'));
+    expect(weakPasswordProblem(passwordOf('admin@skillforge.dev'))).toBeNull();
+    await agent.get('/api/auth/me').expect(401);
+    const login = (email, password) => request(app).post('/api/auth/login').send({ email, password });
+    await login('employee@skillforge.dev', old.others).expect(401);
+    await login('admin@skillforge.dev', passwordOf('employee@skillforge.dev')).expect(401);
+    await login('employee@skillforge.dev', passwordOf('employee@skillforge.dev')).expect(200);
+
+    await setPassword(' Admin@SkillForge.dev ', 'Copper-Meadow-64');
+    await login('admin@skillforge.dev', 'Copper-Meadow-64').expect(200);
+    await expect(setPassword('nobody@test.dev', 'Copper-Meadow-64')).rejects.toThrow('No account');
   });
 
   test('--add puts the demo people next to the people already there', async () => {

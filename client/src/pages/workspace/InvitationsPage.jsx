@@ -35,7 +35,7 @@ const TABS = [
 /**
  * Invitations (/workspace/invitations, admin and manager): pending, accepted and expired invites in tabs.
  * A manager sees only the invites they sent (the server decides). Invite one person or many; resend
- * (a new link, a new expiry date and a new email; the new link is copied at once); cancel an invite that was not used.
+ * (a new link, a new expiry date and a new email; an admin's new link is copied at once); cancel an invite that was not used.
  * The API emails every link. It keeps only a hash of a link, so a list cannot show an old link again (C2).
  */
 export default function InvitationsPage() {
@@ -55,8 +55,13 @@ export default function InvitationsPage() {
     mutationFn: resendInvite,
     onSuccess: async (invite) => {
       queryClient.invalidateQueries({ queryKey: wsKeys.all });
-      // Copy the new link at once: the old one does not work any more.
-      const copied = await copyInviteLink(invite.invitePath);
+      // The new link went out by email; say so when it did not.
+      if (invite.emailStatus === 'failed' && !invite.invitePath) {
+        staffToast.error(`The email to ${invite.name} did not go out. Try again later, or ask an admin for help.`);
+        return;
+      }
+      // Admins get the new link too: copy it at once (the old one does not work any more). Managers get none.
+      const copied = invite.invitePath ? await copyInviteLink(invite.invitePath) : false;
       staffToast.success(copied ? `New link for ${invite.name} is copied. It works until ${formatDate(invite.expiresAt)}.` : `New link made and emailed to ${invite.name}.`);
     },
     onError: (error) => staffToast.error(error.message),
@@ -104,7 +109,7 @@ export default function InvitationsPage() {
       {/* How links reach people, said plainly. */}
       <p className="flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
         <Mail className="mt-0.5 size-4 flex-none" aria-hidden="true" />
-        SkillForge emails each invite link. A link shows only right after you make or resend it: to send a link by hand, use Resend and the new link is copied.
+        SkillForge emails each invite link, and the person sets their own password. If an email does not arrive, use Resend: the old link stops working. Admins can also copy a new link right after they make or resend an invite.
       </p>
       {query.isPending && <LoadingState label="Loading invitations…" />}
       {query.isError && <ErrorMessage error={query.error} onRetry={() => query.refetch()} />}

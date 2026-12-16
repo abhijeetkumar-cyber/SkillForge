@@ -21,9 +21,9 @@ function createInviteRoutes({ auth, limits }) {
 
   router.get('/', ...staff, controller.list);
   router.get('/options', ...staff, controller.options);
-  router.post('/', ...staff, validate({ body: createInviteBody }), controller.create);
-  router.post('/bulk', ...staff, validate({ body: bulkInviteBody }), controller.createBulk);
-  router.post('/:id/resend', ...staff, controller.resend);
+  router.post('/', ...staff, limits.inviteSend, validate({ body: createInviteBody }), controller.create);
+  router.post('/bulk', ...staff, limits.inviteBulk, validate({ body: bulkInviteBody }), controller.createBulk);
+  router.post('/:id/resend', ...staff, limits.inviteSend, limits.inviteResend, controller.resend);
   router.delete('/:id', ...staff, controller.revoke);
 
   router.get('/:token', limits.inviteOpen, controller.getPublic);

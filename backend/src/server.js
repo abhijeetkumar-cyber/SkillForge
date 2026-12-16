@@ -16,6 +16,7 @@ const { logger } = require('./utils/logger');
 const { connectDb, disconnectDb } = require('./config/db');
 const { createApp } = require('./app');
 const { syncAllIndexes } = require('./models');
+const { refuseDemoAccounts } = require('./services/productionCheck.service');
 const { startJobScheduler } = require('./jobs/scheduler');
 
 async function main() {
@@ -26,6 +27,9 @@ async function main() {
   // The unique rules (one account per email, one employee id ...) live in indexes.
   await syncAllIndexes();
   logger.info('Database indexes are up to date');
+
+  // Production only: never go live with the demo accounts and their public password.
+  await refuseDemoAccounts(env);
 
   // 3. Start the HTTP server.
   const app = createApp();

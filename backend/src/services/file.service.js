@@ -153,7 +153,29 @@ async function releaseFiles(fileIds, { logger = appLogger } = {}) {
  *        upload: { url, method: 'PUT', headers: { 'Content-Type' }, expiresAt } }
  * 413 FILE_TOO_LARGE   415 FILE_TYPE   422 FILE_EMPTY, VALIDATION_ERROR
  */
-async function startUpload(user, { kind, name, size, mimeType }, { baseUrl }) {
+// Which kinds each role may upload (security audit 2026-12-15, finding M-4). A trainee uploads
+// only hand-ins (kind "file", HandInForm); course videos, slides, PDFs and pictures are staff work.
+const TRAINEE_UPLOAD_KINDS = new Set(['file']);
+
+// The most bytes one person may start uploading in 24 hours (finding M-4). The B2 bucket is the free
+// 10 GB one: without a budget, one account could fill it and stop every upload of the company.
+const MB = 1024 * 1024;
+const DAILY_UPLOAD_BYTES = { trainee: 500 * MB, staff: 5 * 1024 * MB };
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+async function bytesStartedSince(userId, since) {
+  const [row] = await File.aggregate([
+    { $match: { uploadedById: new mongoose.Types.ObjectId(String(userId)), createdAt: { $gte: since }, status: { $ne: FILE_STATUS.DELETED } } },
+    { $group: { _id: null, bytes: { $sum: '$size' } } },
+  ]);
+  return row?.bytes ?? 0;
+}
+
+async function startUpload(user, { kind, name, size, mimeType }, { baseUrl, now = new Date() }) {
+  const isTraineeUser = user.role === ROLES.EMPLOYEE;
+  if (isTraineeUser && !TRAINEE_UPLOAD_KINDS.has(kind)) {
+    throw new ApiError({ status: 403, code: 'FORBIDDEN', message: 'You cannot upload this kind of file.', field: 'file' });
+  }
   const rules = FILE_RULES[kind];
   if (size <= 0) throw emptyFile();
   if (size > rules.maxBytes) throw tooLarge(size, rules);
@@ -162,6 +184,10 @@ async function startUpload(user, { kind, name, size, mimeType }, { baseUrl }) {
   const typeOk = !rules.mimeTypes || rules.mimeTypes.includes(mimeType) || (mimeType === '' && rules.extensions?.includes(extension));
   const extensionOk = !rules.extensions || rules.extensions.includes(extension);
   if (!typeOk || !extensionOk) throw wrongType(rules);
+  const budget = isTraineeUser ? DAILY_UPLOAD_BYTES.trainee : DAILY_UPLOAD_BYTES.staff;
+  if ((await bytesStartedSince(user._id, new Date(now.getTime() - DAY_MS))) + size > budget) {
+    throw new ApiError({ status: 429, code: 'UPLOAD_LIMIT', message: `You can upload up to ${sizeText(budget)} in 24 hours. Try again tomorrow.`, field: 'file' });
+  }
 
   const id = new mongoose.Types.ObjectId();
   const type = mimeType || MIME_BY_EXTENSION[extension] || 'application/octet-stream';
@@ -215,12 +241,20 @@ const VIDEO_WATCH_URL_SECONDS = 4 * 60 * 60;
  * It lasts STORAGE_DOWNLOAD_URL_SECONDS; a video to watch (not to download) lasts at least VIDEO_WATCH_URL_SECONDS.
  * 404 FILE_NOT_FOUND (also when the user may not open it)
  */
-async function getFileUrl(user, fileId, { download = false, baseUrl }) {
+// The only types a link may open in the browser (finding M-5). The "file" kind accepts any type the
+// browser names, so an uploaded HTML or SVG file would otherwise open as a web page on the storage
+// address. Every other type is sent as a download, as plain bytes.
+const INLINE_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime']);
+
+async function getFileUrl(user, fileId, { download: wantsDownload = false, baseUrl }) {
   const file = await findFile(fileId);
   if (!file || file.status !== FILE_STATUS.READY || !(await canOpenFile(user, file))) throw fileNotFound();
+  const inlineSafe = INLINE_TYPES.has(file.mimeType);
+  const download = wantsDownload || !inlineSafe;
+  const servedType = inlineSafe ? file.mimeType : 'application/octet-stream';
   const isVideoToWatch = !download && file.mimeType.startsWith('video/');
   const expiresIn = isVideoToWatch ? Math.max(env.STORAGE_DOWNLOAD_URL_SECONDS, VIDEO_WATCH_URL_SECONDS) : env.STORAGE_DOWNLOAD_URL_SECONDS;
-  const url = await storage.presignDownload({ key: file.storageKey, fileName: file.name, mimeType: file.mimeType, download, expiresIn, baseUrl });
+  const url = await storage.presignDownload({ key: file.storageKey, fileName: file.name, mimeType: servedType, download, expiresIn, baseUrl });
   return { url, file: toPublicFile(file), expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString() };
 }
 

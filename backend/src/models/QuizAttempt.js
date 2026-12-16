@@ -18,6 +18,8 @@ const quizAttemptSchema = new Schema(
     answers: { type: Schema.Types.Mixed, default: {} },
     score: { type: Number, min: 0, max: 100, default: null }, // null: every question is a short answer
     passed: { type: Boolean, required: true },
+    // The published course version the try was made on (Course.version; audit 2026-12-15). null: before the field existed.
+    courseVersion: { type: Number, min: 0, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

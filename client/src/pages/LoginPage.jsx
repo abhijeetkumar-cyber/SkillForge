@@ -40,7 +40,7 @@ export default function LoginPage() {
       </div>
 
       {/* There is no sign-up page: new users get an invite. &amp; shows the "&" character. */}
-      {/* A thin line above it splits it from the demo accounts. */}
+      {/* A thin line above it splits it from the form. */}
       <p className="mt-8 border-t border-line pt-5 text-center text-sm text-slate-600">
         No account yet? Your HR or L&amp;D admin sends you an invite by email.
       </p>

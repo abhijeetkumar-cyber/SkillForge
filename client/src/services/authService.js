@@ -10,6 +10,25 @@ import { api } from '@/lib/apiClient';
  * There is no sign-up: an account exists only after a person accepts an invite (decision D1).
  */
 
+// The waits before a new try when the server does not answer (the free Render server sleeps and needs about a minute to wake).
+const RETRY_DELAYS_MS = [1000, 3000, 8000, 15000, 25000];
+
+/** true when the API itself did not answer: no network (0), or the proxy could not reach it (502, 503, 504). */
+const isUnreachable = (error) => [0, 502, 503, 504].includes(error?.status);
+
+/** Runs `request` and tries again while the server is unreachable. Any real answer (also a 401) ends it at once. */
+async function withRetry(request) {
+  for (const delay of RETRY_DELAYS_MS) {
+    try {
+      return await request();
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  return request();
+}
+
 // The last log out request (already settled: a resolved Promise until the first log out).
 let pendingLogout = Promise.resolve();
 
@@ -32,8 +51,10 @@ export async function login({ email, password }) {
  * 204: the server deletes the session and clears the cookie. A second logout also gives 204.
  */
 export async function logout() {
-  // Keep the request, so login() can wait for it; a failure only means the session ends at its expiry.
-  const request = api.post('/auth/logout');
+  // Keep the request, so login() can wait for it. Only the server can end the session (the page cannot delete
+  // an httpOnly cookie), so a log out that did not arrive is sent again: without it, a reload on a shared
+  // computer would open the account again.
+  const request = withRetry(() => api.post('/auth/logout'));
   pendingLogout = request.catch(() => {});
   return request;
 }
@@ -42,9 +63,10 @@ export async function logout() {
  * GET /api/auth/me
  * 200: the user of the session cookie (no wrapper)     401: UNAUTHENTICATED
  * The app calls it once when it starts, to find out if the session is still valid.
+ * A server that is still waking up is asked again, so a logged-in person is not shown as logged out.
  */
 export async function getCurrentUser() {
-  return api.get('/auth/me');
+  return withRetry(() => api.get('/auth/me'));
 }
 
 /**

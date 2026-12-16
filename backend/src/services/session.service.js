@@ -74,6 +74,15 @@ async function findSession(token, { config, now = new Date() }) {
   return { session, user };
 }
 
+/**
+ * Deletes the session of a cookie token, if there is one (login: the browser's old session ends
+ * before a new one starts, so a session never carries over into another login; finding L-1).
+ */
+async function deleteSessionByToken(token) {
+  if (!looksLikeToken(token)) return;
+  await Session.deleteOne({ tokenHash: hashToken(token) });
+}
+
 /** Deletes one session (logout). */
 async function deleteSession(sessionId) {
   await Session.deleteOne({ _id: sessionId });
@@ -91,4 +100,4 @@ async function deleteUserSessions(userId, { exceptSessionId = null } = {}) {
   return deletedCount;
 }
 
-module.exports = { createSession, findSession, deleteSession, deleteUserSessions, DAY_MS };
+module.exports = { createSession, findSession, deleteSession, deleteSessionByToken, deleteUserSessions, DAY_MS };

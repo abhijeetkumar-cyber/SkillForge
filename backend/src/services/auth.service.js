@@ -10,7 +10,7 @@ const { User, PasswordReset } = require('../models');
 const { USER_STATUS } = require('../models/enums');
 const { ApiError } = require('../utils/ApiError');
 const { logger } = require('../utils/logger');
-const { hashPassword, verifyPassword } = require('../utils/password');
+const { hashPassword, verifyPassword, weakPasswordProblem } = require('../utils/password');
 const { generateToken, hashToken, looksLikeToken } = require('../utils/tokens');
 const { createSession, deleteUserSessions } = require('./session.service');
 const { recordAudit } = require('./audit.service');
@@ -41,6 +41,7 @@ async function login({ email, password }, { config, ctx }) {
     throw invalidCredentials();
   }
   if (user.status !== USER_STATUS.ACTIVE) {
+    await recordAudit({ action: 'auth.login.blocked', target: { type: 'user', id: user._id }, ctx });
     throw new ApiError({ status: 403, code: 'ACCOUNT_DEACTIVATED', message: 'This account is deactivated. Contact your HR or L&D admin.' });
   }
 
@@ -53,18 +54,25 @@ async function login({ email, password }, { config, ctx }) {
 
 /**
  * POST /auth/password/change: the logged-in user changes their password.
- * Ends every OTHER session (other devices); this one stays logged in.
+ * Ends EVERY session of the account, then starts a new one for this browser and returns
+ * { token } for the cookie (security audit 2026-12-15, finding L-2): the person stays logged in
+ * here, but a copy of the old cookie, on another device or in an attacker's hands, stops working.
  */
-async function changePassword(user, session, { currentPassword, newPassword }, { ctx }) {
+async function changePassword(user, session, { currentPassword, newPassword }, { config, ctx }) {
   const withHash = await User.findById(user._id).select('+passwordHash');
   if (!(await verifyPassword(currentPassword, withHash.passwordHash))) {
     throw new ApiError({ status: 422, code: 'VALIDATION_ERROR', message: 'Your current password is not correct.', field: 'currentPassword' });
   }
+  const weak = weakPasswordProblem(newPassword, { email: user.email });
+  if (weak) throw new ApiError({ status: 422, code: 'VALIDATION_ERROR', message: weak, field: 'newPassword' });
   withHash.passwordHash = await hashPassword(newPassword);
   withHash.passwordChangedAt = new Date();
   await withHash.save();
-  const endedSessions = await deleteUserSessions(user._id, { exceptSessionId: session._id });
-  await recordAudit({ actor: user, action: 'auth.password.change', target: { type: 'user', id: user._id }, changes: { endedSessions }, ctx });
+  // Every old session ends (this one too); the new session below replaces this browser's.
+  const endedSessions = await deleteUserSessions(user._id);
+  const { token } = await createSession(withHash, { config, ...ctx });
+  await recordAudit({ actor: user, action: 'auth.password.change', target: { type: 'user', id: user._id }, changes: { endedSessions: Math.max(0, endedSessions - 1) }, ctx });
+  return { token };
 }
 
 /**
@@ -117,6 +125,9 @@ async function resetPassword({ token, password }, { ctx }) {
 
     const user = await User.findById(reset.userId);
     if (!user || user.status !== USER_STATUS.ACTIVE) throw linkInvalid();
+    // Inside the transaction: a refused password leaves the link unused, so the person can try again.
+    const weak = weakPasswordProblem(password, { email: user.email });
+    if (weak) throw new ApiError({ status: 422, code: 'VALIDATION_ERROR', message: weak, field: 'password' });
     user.passwordHash = passwordHash;
     user.passwordChangedAt = now;
     await user.save();

@@ -75,6 +75,8 @@ const learningPathSchema = new Schema(
 );
 
 learningPathSchema.index({ traineeId: 1 }, { unique: true }); // one path per trainee
+// The services read the limit from here (addPathEntries checks it: $push skips the model's validators).
+learningPathSchema.statics.MAX_ENTRIES = MAX_ENTRIES;
 
 learningPathSchema.plugin(toJSON);
 

@@ -159,7 +159,7 @@ async function latestSubmissionOf(userId, activityId) {
  * Saves a hand-in. Returns the new row. The attempt number is one more than the trainee's
  * earlier hand-ins of this activity; two hand-ins at the same moment meet the unique index.
  */
-async function recordSubmission({ user, activity, text = null, link = null, fileId = null, answers = null, autoScore = null, now = new Date() }) {
+async function recordSubmission({ user, activity, text = null, link = null, fileId = null, answers = null, autoScore = null, courseVersion = null, now = new Date() }) {
   const attempt = (await Submission.countDocuments({ userId: user._id, activityId: activity._id })) + 1;
   const shortQuestions = (activity.questions ?? []).filter((question) => question.kind === QUESTION_KINDS.SHORT_ANSWER);
   // Quiz: one mark per short-answer question. Assignment and practical task: the activity's marks.
@@ -172,6 +172,7 @@ async function recordSubmission({ user, activity, text = null, link = null, file
         activityId: activity._id,
         activityType: activity.type,
         attempt,
+        courseVersion,
         text,
         link,
         fileId,
@@ -199,24 +200,40 @@ async function recordSubmission({ user, activity, text = null, link = null, file
 // Endpoints
 // ---------------------------------------------------------------------------
 
+// The most rows one list answer holds (scalability audit 2026-12-15).
+const LIST_LIMIT = 500;
+
 /**
  * GET /submissions?status=pending|passed|returned|all&courseId=&traineeId= (staff; the route checks the role)
  * 200: { items: [submission], summary: { pending, passed, returned } }
  * Pending work: the oldest first (it has waited longest). Reviewed work: the newest first.
  */
 async function listSubmissions(viewer, { status = REVIEW_STATUS.PENDING, courseId = '', traineeId = '' } = {}) {
-  const scope = await scopeFilter(viewer);
-  const visible = await Submission.find(scope).lean();
-  const items = visible
-    .filter((row) => status === 'all' || row.status === status)
-    .filter((row) => !courseId || String(row.courseId) === courseId)
-    .filter((row) => !traineeId || String(row.userId) === traineeId)
-    .sort((a, b) => (status === REVIEW_STATUS.PENDING ? a.submittedAt - b.submittedAt : b.submittedAt - a.submittedAt));
+  const scope = (await scopeFilter(viewer)) ?? {};
+  // The filters run in the database, with a cap (scalability audit 2026-12-15): before, every
+  // submission the viewer may see was loaded and filtered in memory, all of them for an admin.
+  const badId = (value) => value && !mongoose.isValidObjectId(value);
+  const extra = {};
+  if (status !== 'all') extra.status = status;
+  if (courseId) extra.courseId = badId(courseId) ? null : new mongoose.Types.ObjectId(courseId);
+  if (traineeId) extra.userId = badId(traineeId) ? null : new mongoose.Types.ObjectId(traineeId);
+  const filter = mongoose.trusted({ $and: [scope, extra] });
+  const order = status === REVIEW_STATUS.PENDING ? 1 : -1;
+  // countDocuments (not an aggregate): Mongoose turns the scope's text ids into ObjectIds only in queries.
+  const countOf = (value) => Submission.countDocuments(mongoose.trusted({ $and: [scope, { status: value }] }));
+  const [rows, pending, passed, returned] = await Promise.all([
+    Submission.find(filter).sort({ submittedAt: order, _id: order }).limit(LIST_LIMIT + 1).lean(),
+    countOf(REVIEW_STATUS.PENDING),
+    countOf(REVIEW_STATUS.PASSED),
+    countOf(REVIEW_STATUS.RETURNED),
+  ]);
+  const items = rows.slice(0, LIST_LIMIT);
   const lookups = await partsOf(items);
-  const count = (value) => visible.filter((row) => row.status === value).length;
   return {
     items: items.map((row) => toListItem(row, viewer, lookups)),
-    summary: { pending: count(REVIEW_STATUS.PENDING), passed: count(REVIEW_STATUS.PASSED), returned: count(REVIEW_STATUS.RETURNED) },
+    summary: { pending, passed, returned },
+    // true when more than LIST_LIMIT rows match: narrow the list with a course or a trainee.
+    hasMore: rows.length > LIST_LIMIT,
   };
 }
 

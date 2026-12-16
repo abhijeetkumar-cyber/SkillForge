@@ -8,6 +8,9 @@ const { sessionCookieName, sessionCookieOptions, clearSessionCookieOptions } = r
 const { hideCredentials } = require('../src/config/db');
 
 // A complete, valid development setup. Each test changes one thing.
+// Production sends real email.
+const BREVO_VALUES = { EMAIL_PROVIDER: 'brevo', BREVO_API_KEY: 'xkeysib-test', EMAIL_FROM_ADDRESS: 'training@company.com' };
+
 const VALID = {
   NODE_ENV: 'development',
   APP_ORIGIN: 'http://localhost:5173',
@@ -63,10 +66,22 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...VALID, NODE_ENV: 'production' })).toThrow(/PROXY_SECRET/);
     expect(() => loadEnv({ ...VALID, NODE_ENV: 'production', PROXY_SECRET: 'x'.repeat(64) })).toThrow(/APP_ORIGIN: must start with https/);
 
-    const production = { ...VALID, NODE_ENV: 'production', PROXY_SECRET: 'x'.repeat(64), APP_ORIGIN: 'https://skillforge.pages.dev', ...B2_VALUES };
+    const production = { ...VALID, NODE_ENV: 'production', PROXY_SECRET: 'x'.repeat(64), APP_ORIGIN: 'https://skillforge.pages.dev', ...BREVO_VALUES, ...B2_VALUES };
     const config = loadEnv(production);
     expect(config.isProduction).toBe(true);
     expect(config.storageProvider).toBe('b2');
+  });
+
+  test('production needs Brevo, a named database and an encrypted database connection', () => {
+    const production = { ...VALID, NODE_ENV: 'production', PROXY_SECRET: 'x'.repeat(64), APP_ORIGIN: 'https://skillforge.pages.dev', ...BREVO_VALUES, ...B2_VALUES };
+    expect(() => loadEnv({ ...production, EMAIL_PROVIDER: 'log' })).toThrow(/EMAIL_PROVIDER: must be brevo in production/);
+    for (const uri of ['mongodb+srv://u:p@c.mongodb.net', 'mongodb+srv://u:p@c.mongodb.net/', 'mongodb+srv://u:p@c.mongodb.net/?retryWrites=true']) {
+      expect(() => loadEnv({ ...production, MONGODB_URI: uri })).toThrow(/MONGODB_URI: must name the database/);
+    }
+    expect(() => loadEnv({ ...production, MONGODB_URI: 'mongodb://u:p@db.example.com:27017/live' })).toThrow(/MONGODB_URI: must use an encrypted connection/);
+    expect(loadEnv({ ...production, MONGODB_URI: 'mongodb://u:p@db.example.com:27017/live?tls=true' }).isProduction).toBe(true);
+    // Development is not affected.
+    expect(loadEnv({ ...VALID, MONGODB_URI: 'mongodb://localhost:27017' }).isProduction).toBe(false);
   });
 
   test('file storage: memory without B2 values in development; B2 needs its four values; production must use B2', () => {
@@ -75,7 +90,7 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...VALID, STORAGE_PROVIDER: 'b2' })).toThrow(/B2_ENDPOINT[\s\S]*B2_KEY_ID[\s\S]*B2_APPLICATION_KEY[\s\S]*B2_BUCKET/);
     // An endpoint that is not a B2 S3 endpoint is refused.
     expect(() => loadEnv({ ...VALID, ...B2_VALUES, B2_ENDPOINT: 'https://example.com' })).toThrow(/B2_ENDPOINT/);
-    const production = { ...VALID, NODE_ENV: 'production', PROXY_SECRET: 'x'.repeat(64), APP_ORIGIN: 'https://skillforge.pages.dev' };
+    const production = { ...VALID, NODE_ENV: 'production', PROXY_SECRET: 'x'.repeat(64), APP_ORIGIN: 'https://skillforge.pages.dev', ...BREVO_VALUES };
     expect(() => loadEnv(production)).toThrow(/STORAGE_PROVIDER: must be b2 in production/);
     expect(() => loadEnv({ ...production, ...B2_VALUES, STORAGE_PROVIDER: 'memory' })).toThrow(/STORAGE_PROVIDER/);
     // The secret key never appears in an error.

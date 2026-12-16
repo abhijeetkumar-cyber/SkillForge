@@ -10,6 +10,7 @@
  * either cost still verify.
  */
 
+const crypto = require('node:crypto');
 const bcrypt = require('bcrypt');
 const { env } = require('../config/env');
 
@@ -30,6 +31,51 @@ function passwordProblem(password) {
   return null;
 }
 
+// Words that start almost every guessing list. A password made of one of these plus digits or
+// symbols ("Password123", "P@ssw0rd!", "Welcome2026") follows the length rule but falls in minutes.
+const COMMON_WORDS = new Set([
+  'password', 'passwort', 'passcode', 'pass', 'welcome', 'admin', 'administrator', 'root', 'user', 'guest', 'test', 'testing', 'demo', 'default',
+  'login', 'letmein', 'changeme', 'secret', 'master', 'access', 'hello', 'qwerty', 'qwertyuiop', 'qwert', 'asdf', 'asdfgh', 'asdfghjkl', 'zxcvbn',
+  'zxcvbnm', 'abc', 'abcd', 'abcde', 'abcdef', 'abcdefg', 'abcdefgh', 'iloveyou', 'monkey', 'dragon', 'football', 'baseball', 'cricket', 'sunshine',
+  'princess', 'superman', 'batman', 'shadow', 'michael', 'trustno', 'starwars', 'freedom', 'whatever', 'computer', 'internet', 'samsung', 'google',
+  'india', 'bharat', 'krishna', 'summer', 'winter', 'spring', 'autumn', 'january', 'december', 'monday', 'friday',
+  'company', 'office', 'employee', 'manager', 'trainer', 'trainee', 'training', 'skillforge', 'edunova',
+]);
+// Keyboard patterns where the digits sit between the letters.
+const COMMON_PATTERNS = new Set(['1q2w3e4r', '1q2w3e4r5t', 'q1w2e3r4', '1qaz2wsx', 'qazwsx123', 'a1b2c3d4', '1a2b3c4d', 'abcd1234', '123qweasd', '123456789a']);
+// Letters that people swap for look-alikes: "p@ssw0rd" is still "password".
+const LOOK_ALIKES = { '@': 'a', 4: 'a', 3: 'e', 1: 'i', '!': 'i', 0: 'o', $: 's', 5: 's', 7: 't' };
+
+/**
+ * Returns a message when a NEW password is easy to guess, or null when it is fine.
+ * email (optional): the password must not be built from the account's own address.
+ * This check is for passwords people choose (invite, reset, change, create-admin). It is not part
+ * of passwordProblem(), because a login must still accept an older password.
+ */
+function weakPasswordProblem(password, { email } = {}) {
+  const lower = String(password ?? '').toLowerCase();
+  // The word that is left without the digits and symbols around it.
+  const core = lower.replace(/^[^a-z@$]+|[^a-z]+$/g, '');
+  const word = core.replace(/[@$!013457]/g, (character) => LOOK_ALIKES[character]);
+  const tooCommon = COMMON_PATTERNS.has(lower) || COMMON_WORDS.has(core) || COMMON_WORDS.has(word) || new Set(word).size <= 2;
+  if (tooCommon) return 'This password is too easy to guess. Use a few unrelated words, or a longer mix of letters and numbers.';
+  const account = String(email ?? '').toLowerCase().split('@')[0];
+  if (account.length >= 4 && lower.includes(account)) return 'Do not use your email address in your password.';
+  return null;
+}
+
+// No 0/O, 1/l/I: easy to read and type.
+const READABLE = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/** A random password like "kT7m-Xw4p-Rb9d-Hq3s" (for the scripts). It always follows the password rule. */
+function generatePassword() {
+  for (;;) {
+    const groups = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => READABLE[crypto.randomInt(READABLE.length)]).join(''));
+    const password = groups.join('-');
+    if (!passwordProblem(password) && !weakPasswordProblem(password)) return password;
+  }
+}
+
 /** Returns the bcrypt hash of a password. Throws if the password breaks the rule. */
 async function hashPassword(password) {
   const problem = passwordProblem(password);
@@ -43,4 +89,4 @@ async function verifyPassword(password, hash) {
   return bcrypt.compare(password, hash);
 }
 
-module.exports = { hashPassword, verifyPassword, passwordProblem, PASSWORD_MIN, PASSWORD_MAX };
+module.exports = { hashPassword, verifyPassword, passwordProblem, weakPasswordProblem, generatePassword, PASSWORD_MIN, PASSWORD_MAX };

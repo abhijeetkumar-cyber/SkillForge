@@ -7,7 +7,7 @@
 
 const { z } = require('zod');
 const { Types } = require('mongoose');
-const { PASSWORD_MIN, PASSWORD_MAX } = require('../utils/password');
+const { PASSWORD_MIN, PASSWORD_MAX, weakPasswordProblem } = require('../utils/password');
 
 /** An email: trimmed, lower case, valid (authSchemas emailField). */
 const email = (requiredMessage = 'Enter your email address.') =>
@@ -28,7 +28,12 @@ const newPassword = z
   .min(PASSWORD_MIN, 'Use at least 8 characters.')
   .refine((value) => Buffer.byteLength(value, 'utf8') <= PASSWORD_MAX, 'Use 72 characters or fewer.')
   .regex(/[A-Za-z]/, 'Include at least one letter.')
-  .regex(/\d/, 'Include at least one number.');
+  .regex(/\d/, 'Include at least one number.')
+  // Not "Password123" and its relatives (the services also compare it with the account's email).
+  .superRefine((value, ctx) => {
+    const message = weakPasswordProblem(value);
+    if (message) ctx.addIssue({ code: 'custom', message });
+  });
 
 /** A MongoDB id as a 24-character hex string. */
 const objectId = (message = 'Choose a value from the list.') =>

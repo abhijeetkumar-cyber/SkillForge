@@ -71,7 +71,7 @@ skillforge/                     # Project folder and Git root (first named eduno
 │       ├── components/learning/ # learningIcons (ACTIVITY_ICONS)
 │       ├── components/courses/  # CourseCard, CourseArt (picture or drawn pines), CourseStatusTag, topicLooks
 │       ├── components/home/     # SceneErrorBoundary (catches a 3D failure)
-│       ├── components/auth/     # LoginForm, AcceptInviteForm, InviteDetails, DemoAccounts, AuthProvider, RequireAuth, RequireRole (403 panel), StaffRedirect (staff to the workspace)
+│       ├── components/auth/     # LoginForm, AcceptInviteForm, InviteDetails, AuthProvider, RequireAuth, RequireRole (403 panel), StaffRedirect (staff to the workspace)
 │       ├── components/portal/   # LoadError (the other portal parts were replaced by the workspace in 4.41)
 │       ├── components/resources/ # ResourceCard, ResourceFilters, AddResourceForm, RemoveResourceModal, PersonalResources (from the trainer and manager)
 │       ├── components/profile/  # ProfileHeader, TrainingSummary, StatTile, EnrollmentItem, CertificateItem, PersonCard
@@ -99,10 +99,12 @@ skillforge/                     # Project folder and Git root (first named eduno
 │   ├── features.md, features.pdf # every feature of each role (trainee, trainer, manager, admin), who can do what; demo-accounts.md (the demo logins)
 │   ├── feature-tour.md → SkillForge-Feature-Tour.pdf  # 56 pages: every page by role, a screenshot and a few plain words each; screenshots in guides/images/tour/
 │   ├── simple-guide.md → SkillForge-Simple-Guide.pdf  # 22 pages: the main pages of each role, one screenshot and a few plain words each
+│   ├── SkillForge-Components.pptx  # 13-slide deck: the components and how they work (stack, architecture, frontend start-up and layers, middleware, routes → controllers → services → models, services, data, files/email/jobs, one click end to end, security); built by tools/build-deck.cjs (4.75)
 │   ├── guides/demo-guide.md → SkillForge-Demo-Guide.pdf  # 30 pages: how to explain and present the project in a live demo (story, setup, a 15-minute plan with show/do/say per role, plain-word explanations, recovery, questions, cheat sheet; 4.74); screenshots in guides/images/demo/
 │   ├── guides/data-and-technology.md → SkillForge-Data-and-Technology-Guide.pdf  # 57 pages: every technology, where each piece of data is stored (regions, collections, how long), who sees it, how people are notified, the course assignment step by step (4.71); email pictures in guides/images/data/
 │   ├── guides/                  # app-walkthrough.md, project-summary.md, presentation-script.md, code-explained.md, backend-explained.md (sources of the guide PDFs);
 │   │                            #   backend-api-reference.md (every endpoint), deployment-guide.md (Atlas, Backblaze B2, Brevo, Render, Pages, first admin, smoke test)
+│   ├── study-guide.md           # the study reference: parts, routes, database, call flows, the invite ("signup") flow, topics to study
 │   ├── project-history.md       # process and prompt log
 │   ├── course-files/            # documents written for courses (ui-ux/*.md, cover.html) and build-course-files.mjs (→ PDFs and the course picture in ui-ux/out/, uploaded to B2 by tools/demo-content/seed-uiux.mjs: 4.70)
 │   └── tools/                   # build-pdf.mjs (all docs), build-guide-pdf.mjs (walkthrough, summary, script, code, backend, design, features, tour, simple, data, demo); demo-content/ (real course content and the script that loads it through the API: 4.69)
@@ -119,6 +121,7 @@ skillforge/                     # Project folder and Git root (first named eduno
 
 - `npm run dev` / `npm run build` / `npm run preview` (in `client/`)
 - `npm run create-admin` (the first admin) / `npm run seed` (demo users, development only; `-- --add` beside existing people, `-- --reset` deletes people first) (in `backend/`)
+- `npm run set-password -- --email <address>` (a new random password for one account) / `-- --demo` (for the demo accounts; write them in `docs/demo-accounts.md`, never in the code) (in `backend/`)
 - `npm run dev` / `npm start` / `npm test` (in `backend/`): the API on http://localhost:4000 (needs `backend/.env`); tests use an in-memory MongoDB. Run the client at the same time: Vite proxies `/api` to port 4000
 - `/doc-superpowers audit` - find docs made stale by code changes
 - `/doc-superpowers update` - apply audit fixes
@@ -189,6 +192,8 @@ skillforge/                     # Project folder and Git root (first named eduno
 | `backend/src/models/index.js` | Every Mongoose model and `syncAllIndexes()` (run at start-up). Quiz answers (`questions.answerIndex`) are hidden from every activity query unless it names them |
 | `backend/src/services/invite.service.js` | Invitations: admin and manager (D14) rules, one-time links, emails after the commit, accept in one transaction |
 | `backend/src/services/auth.service.js` | Login, password change, forgot and reset; sessions in `session.service.js`, cookie in `auth.controller.js` |
+| `backend/src/services/productionCheck.service.js` | The production server does not start while the database has an active demo account (`@skillforge.dev`, public password) |
+| `client/public/_headers` | Security headers of the live site, with the Content-Security-Policy: a new outside address (video, storage, API) must be added there |
 | `backend/src/services/access.service.js` | Who may see whom on the backend (the copy of `accessRules.js`): `findVisibleUser` answers 404 for someone else's record |
 | `backend/src/services/user.service.js` | Admin users: list, edit, deactivate (ends sessions), reactivate (email), delete only without history (`HISTORY_CHECKS`: later phases add their collections) |
 | `backend/src/services/courseBuilder.service.js` | The course builder (the mock's 23 functions): every change goes to the `CourseDraft` (`changeDraft`, 409 `DRAFT_CHANGED`); publish in one transaction with the draft's ids; final assessment rules; another trainer's course is 404 |
@@ -234,7 +239,7 @@ skillforge/                     # Project folder and Git root (first named eduno
 - Uploaded files go through `fileStorageService.saveFile()` (signed upload link to Backblaze B2, then complete); bodies send the `fileId`. The server decides who may open a file (`registerFileAccess()` in `backend/src/services/file.service.js`). Viewers use `SIGNED_LINK_QUERY` for signed links; downloads use `downloadFile()`.
 - Trainees follow the learning path in order (`/path`; the server keeps the order and the lock in `backend/src/services/learningPath.service.js`): a course that is not reached yet answers 403 `COURSE_LOCKED`. A course card opens the course page; each item opens on the lesson page. Every course ends with a required final section (final quiz and final assignment). A quiz or a piece of work with no tries left waits for staff to give one more attempt.
 - Server data through TanStack Query (`useQuery`/`useMutation`, keys in `queryKeys` from `@/lib/queryClient`). Logged-in user through `useAuth()`; pages that need a login go inside `RequireAuth` > `AppLayout`; role pages also go inside `RequireRole` (the services still check). Links to a role's home use `homePathOf(user)`, links to a people list use `PEOPLE_LIST`.
-- Access rules live in the backend services (401 → 403 → 404); responses carry `permissions` flags that pages read. A 401 on any call logs the app out (`apiClient.onUnauthorized`). Never put a storage, email or database secret in the client: file storage goes through the API (ADR-008, ADR-010). Demo accounts exist only in development builds.
+- Access rules live in the backend services (401 → 403 → 404); responses carry `permissions` flags that pages read. A 401 on any call logs the app out (`apiClient.onUnauthorized`). Never put a storage, email or database secret in the client: file storage goes through the API (ADR-008, ADR-010). Demo accounts exist only in a development database, and the login page never lists them.
 - Accessible (labels, aria, focus-visible) and responsive from 360px. Grids whose children truncate text need `grid-cols-1` (`minmax(0,1fr)`), or they overflow at 360px.
 - Every file in `client/src/` has line-by-line comments; keep them when you change code. Comments must not use bare Tailwind class words (`blur`, `invisible`, `visible`, `shrink`, `ring`): Tailwind scans comments and adds CSS for them.
 - Training numbers (status, overdue, progress, certificate status) are made by the backend (`progress.service.js`, `enrollmentView.js`, `supervision.service.js`), never in pages.

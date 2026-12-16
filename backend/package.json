@@ -14,9 +14,11 @@
     "test": "jest --runInBand",
     "test:watch": "jest --watch --runInBand",
     "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
+    "set-password": "node --env-file-if-exists=.env scripts/set-password.js",
     "seed": "node --env-file-if-exists=.env scripts/seed-dev.js",
     "jobs": "node --env-file-if-exists=.env scripts/run-jobs.js",
-    "storage-cors": "node --env-file-if-exists=.env scripts/setup-storage-cors.js"
+    "storage-cors": "node --env-file-if-exists=.env scripts/setup-storage-cors.js",
+    "check-integrity": "node --env-file-if-exists=.env scripts/check-integrity.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",

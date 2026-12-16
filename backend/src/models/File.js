@@ -34,6 +34,7 @@ const fileSchema = new Schema(
 );
 
 fileSchema.index({ uploadedById: 1, status: 1 });
+fileSchema.index({ uploadedById: 1, createdAt: -1 }); // the 24-hour upload budget of one person (audit 2026-12-15)
 fileSchema.index({ status: 1, createdAt: 1 }); // unfinished uploads to clean up (Phase 8 job)
 
 fileSchema.plugin(toJSON);

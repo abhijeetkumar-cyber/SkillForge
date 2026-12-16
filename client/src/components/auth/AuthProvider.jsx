@@ -31,14 +31,18 @@ export default function AuthProvider({ children }) {
     // the cleanup below sets it to true, and we skip the state update.
     let ignore = false;
 
+    // Only the first answer counts: while the server wakes up the check can take a minute, and a person who
+    // logs in (or out) in that time must not be changed back by a late answer.
+    const settle = (next) => setSession((current) => (current.status === 'checking' ? next : current));
+
     getCurrentUser()
       // 200: the cookie is valid, so the person is logged in.
       .then((user) => {
-        if (!ignore) setSession({ status: 'authenticated', user });
+        if (!ignore) settle({ status: 'authenticated', user });
       })
       // 401 (no cookie or an ended session) or no server: show the app as logged out.
       .catch(() => {
-        if (!ignore) setSession({ status: 'anonymous', user: null });
+        if (!ignore) settle({ status: 'anonymous', user: null });
       });
 
     // The cleanup function (React calls it on removal, and twice in development Strict Mode).

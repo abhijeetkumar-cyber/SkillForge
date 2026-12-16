@@ -32,7 +32,8 @@ const EMPTY = { name: '', email: '', role: ROLES.EMPLOYEE, departmentId: '', job
 /**
  * Invite one person (admin, or a manager into their own team): name, email, role, department, job title;
  * a trainee also gets a manager (required; a manager's own id) and a trainer (optional). The API emails the
- * link (Brevo). The dialog also shows the link once, to copy: the server keeps only a hash of it.
+ * link (Brevo). An admin also sees the link once, to copy: the server keeps only a hash of it. A manager never gets
+ * the link (invitePath is null), because whoever holds it can make the account.
  */
 export default function InviteDialog({ open, onClose }) {
   const queryClient = useQueryClient();
@@ -100,13 +101,21 @@ export default function InviteDialog({ open, onClose }) {
           </p>
           {/* The API sends the invite email; when the email failed, the link must go by hand. */}
           {created.emailStatus === 'failed' ? (
-            <p className="text-amber-800">The invite email to {created.email} did not go out. Copy the link and send it yourself.</p>
+            <p className="text-amber-800">
+              The invite email to {created.email} did not go out. {created.invitePath ? 'Copy the link and send it yourself.' : 'Check the address, then use Resend in the Pending list, or ask an admin for help.'}
+            </p>
           ) : (
-            <p className="text-zinc-700">We emailed the link to {created.email}. You can also copy it now: later lists cannot show it again.</p>
+            <p className="text-zinc-700">
+              We emailed the link to {created.email}. {created.invitePath ? 'You can also copy it now: later lists cannot show it again.' : 'Only they can open it. If it does not arrive, use Resend in the Pending list.'}
+            </p>
           )}
-          {/* The full link, readable and selectable. */}
-          <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs break-all text-zinc-800">{`${window.location.origin}${created.invitePath}`}</p>
-          <StaffButton variant="secondary" leftIcon={Copy} onClick={copy}>Copy link</StaffButton>
+          {/* Admins only: the full link, readable and selectable. */}
+          {created.invitePath && (
+            <>
+              <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs break-all text-zinc-800">{`${window.location.origin}${created.invitePath}`}</p>
+              <StaffButton variant="secondary" leftIcon={Copy} onClick={copy}>Copy link</StaffButton>
+            </>
+          )}
         </div>
       ) : (
         <>

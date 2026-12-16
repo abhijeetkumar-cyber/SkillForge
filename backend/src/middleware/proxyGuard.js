@@ -21,6 +21,7 @@
  * Also sets req.clientIp for later middleware (rate limits, audit logs).
  */
 
+const net = require('node:net');
 const { ApiError } = require('../utils/ApiError');
 const { safeCompare } = require('../utils/safeCompare');
 
@@ -35,8 +36,8 @@ function proxyGuard({ isProduction, proxySecret }) {
       return next();
     }
 
-    // Render's health check calls the API directly.
-    if (req.method === 'GET' && req.path === '/api/health') {
+    // Render's health check and the uptime monitor call the API directly (some monitors send HEAD).
+    if (['GET', 'HEAD'].includes(req.method) && req.path === '/api/health') {
       req.clientIp = connectionIp;
       return next();
     }
@@ -47,8 +48,12 @@ function proxyGuard({ isProduction, proxySecret }) {
       return next(new ApiError({ status: 403, code: 'FORBIDDEN', message: 'This request is not allowed.' }));
     }
 
-    // The request came through Cloudflare, so its CF-Connecting-IP is the real visitor.
-    req.clientIp = req.get('cf-connecting-ip') || connectionIp;
+    // The request came through the Pages Function, so its client IP headers can be trusted.
+    // X-SF-Client-IP is set by the Pages Function itself (security audit 2026-12-15, finding M-2):
+    // on the hop from Cloudflare to Render, Cloudflare may write its own address into
+    // CF-Connecting-IP, which would put every visitor under one rate-limit key.
+    // CF-Connecting-IP stays as the fallback for an older proxy. A value that is not an IP is ignored.
+    req.clientIp = [req.get('x-sf-client-ip'), req.get('cf-connecting-ip')].find((ip) => ip && net.isIP(ip)) || connectionIp;
     return next();
   };
 }

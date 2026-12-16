@@ -18,6 +18,7 @@
  */
 
 const mongoose = require('mongoose');
+const { courseVersionOf } = require('../models/courseVersion');
 const { Course, Activity, User, ActivityProgress, QuizAttempt, Submission, Enrollment, Certificate } = require('../models');
 const {
   ACTIVITY_TYPES,
@@ -576,7 +577,7 @@ async function completeActivity(user, activityId, evidence = {}) {
     ({ score, results } = graded);
     const passPercent = activity.passPercent ?? QUIZ_PASS_PERCENT;
     const passed = score === null || score >= passPercent;
-    quizTry = { userId: user._id, courseId: course._id, activityId: activity._id, attempt: rule.used + 1, answers: graded.saved, score, passed };
+    quizTry = { userId: user._id, courseId: course._id, activityId: activity._id, attempt: rule.used + 1, answers: graded.saved, score, passed, courseVersion: courseVersionOf(course) };
     if (!passed) {
       // Below the pass mark: the graded try counts against the limit; no credit.
       try {
@@ -588,7 +589,9 @@ async function completeActivity(user, activityId, evidence = {}) {
       return {
         passed: false,
         score,
-        results,
+        // No right/wrong mark per question after a failed try (security audit 2026-12-15, finding H-2):
+        // with unlimited tries the marks let a trainee find every answer by trial in a few tries.
+        results: null,
         attempts: await attempts.attemptInfo(user._id, activity),
         xpAwarded: 0,
         learning: null,
@@ -609,7 +612,7 @@ async function completeActivity(user, activityId, evidence = {}) {
   try {
     await mongoose.connection.transaction(async () => {
       if (quizTry) await QuizAttempt.create([quizTry], { ordered: true });
-      if (handIn) submissionRow = await submissions.recordSubmission({ user, activity, ...handIn, now });
+      if (handIn) submissionRow = await submissions.recordSubmission({ user, activity, ...handIn, courseVersion: courseVersionOf(course), now });
       // Only a row that is still not complete: a second request at the same moment gets 409.
       const { modifiedCount } = await ActivityProgress.updateOne(
         { userId: user._id, activityId: activity._id, completedAt: null },

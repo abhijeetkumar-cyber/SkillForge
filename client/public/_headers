@@ -1,10 +1,16 @@
 # Security headers for the static site on Cloudflare Pages (Phase 10).
 # The API answers (/api/*) come from Express with its own helmet headers; these rules are for the pages and files.
+# Content-Security-Policy: the browser runs scripts only from this site, so text that someone typed can never run as code.
+# The other addresses are the ones the pages use: Backblaze B2 (signed file links), YouTube and Vimeo (lesson videos).
+# 'unsafe-inline' is for styles only (toasts and charts add their own style tags). A new outside service must be added here.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.backblazeb2.com; font-src 'self' data:; media-src 'self' blob: https://*.backblazeb2.com; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://*.backblazeb2.com; connect-src 'self' https://*.backblazeb2.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 # Vite gives each built file a content hash in its name, so the browser may keep it for a year.
 /assets/*

@@ -27,6 +27,7 @@
  * Every change answers with the builder course (courseView.toBuilderCourse, draft version).
  */
 
+const { courseVersionOf } = require('../models/courseVersion');
 const mongoose = require('mongoose');
 const { Course, CourseDraft, Module, Activity } = require('../models');
 const { ROLES, COURSE_STATUS, COURSE_CATEGORY_LABELS, COURSE_LEVEL_LABELS, ACTIVITY_TYPES, MATERIAL_KINDS, QUESTION_KINDS, LIMITS } = require('../models/enums');
@@ -502,8 +503,10 @@ async function publishCourse(user, courseId, { ctx }) {
       // 3. The numbers, the status and the dates.
       course.lessonCount = view.activities.length;
       if (course.status === COURSE_STATUS.DRAFT) course.status = COURSE_STATUS.PUBLISHED;
+      course.version = courseVersionOf(course) + 1; // read before publishedAt is set below
       course.publishedAt ??= now;
       course.lastPublishedAt = now;
+      course.lastPublishedById = user._id;
       await saveCourse(course);
       // 4. The draft is done. Only the version we read: a change saved meanwhile undoes the whole publish.
       if (draft) {

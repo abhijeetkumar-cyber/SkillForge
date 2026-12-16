@@ -43,7 +43,7 @@ const traineeInvite = (fields = {}) => ({
   ...fields,
 });
 const tokenOf = (invite) => invite.invitePath.split('/').at(-1);
-const acceptBody = { password: 'Welcome123', confirmPassword: 'Welcome123', acceptTerms: true };
+const acceptBody = { password: 'Orchid-4821', confirmPassword: 'Orchid-4821', acceptTerms: true };
 
 describe('creating invites', () => {
   test('admin: 201 with a one-time link, the email is sent, only the token hash is stored', async () => {
@@ -346,7 +346,7 @@ describe('opening and accepting an invite (no login)', () => {
     const welcome = await waitFor(() => outbox.find((m) => m.template === 'accountCreated'));
     expect(welcome.to.email).toBe('rahul@test.dev');
 
-    await request(app).post('/api/auth/login').send({ email: 'rahul@test.dev', password: 'Welcome123' }).expect(200);
+    await request(app).post('/api/auth/login').send({ email: 'rahul@test.dev', password: 'Orchid-4821' }).expect(200);
     const again = await request(app).post(`/api/invites/${tokenOf(created)}/accept`).send(acceptBody).expect(409);
     expect(again.body.error.code).toBe('INVITE_ALREADY_USED');
   });
@@ -391,7 +391,8 @@ describe('opening and accepting an invite (no login)', () => {
     const agent = await loginAs(app, manager);
     const { body } = await agent.post('/api/invites').send(traineeInvite({ role: 'trainer', trainerId: null, email: 'newtrainer@test.dev' })).expect(201);
     const token = tokenInEmail(lastEmailTo('newtrainer@test.dev'), 'invite');
-    expect(token).toBe(tokenOf(body));
+    // A manager never gets the link itself: it is only in the new person's inbox (audit finding M-8).
+    expect(body).toMatchObject({ invitePath: null, emailStatus: 'sent', permissions: { canCopyLink: false, canResend: true } });
     const accepted = await request(app).post(`/api/invites/${token}/accept`).send(acceptBody).expect(201);
     expect(accepted.body.user).toMatchObject({ role: 'trainer', managerId: ids(manager), trainerId: null });
   });

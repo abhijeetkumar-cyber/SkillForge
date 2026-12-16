@@ -19,7 +19,8 @@
  */
 
 // Request headers that must not go on to Render: the Host of pages.dev, and any proxy secret a caller tries to send.
-const DROPPED_REQUEST_HEADERS = ['host', 'x-proxy-secret'];
+// x-sf-client-ip: only this function may set it (the browser's own value is removed first).
+const DROPPED_REQUEST_HEADERS = ['host', 'x-proxy-secret', 'x-sf-client-ip'];
 
 /** An error answer in the API's own shape, so the app shows the message like any API error. */
 function errorResponse(status, code, message) {
@@ -50,6 +51,11 @@ export async function onRequest(context) {
   const headers = new Headers(request.headers);
   DROPPED_REQUEST_HEADERS.forEach((name) => headers.delete(name));
   headers.set('X-Proxy-Secret', env.PROXY_SECRET);
+  // The visitor's IP address, as Cloudflare saw it. Render is also behind Cloudflare, and on that
+  // second hop CF-Connecting-IP can become Cloudflare's own address; the API's rate limits read
+  // this header instead (security audit 2026-12-15, finding M-2).
+  const clientIp = request.headers.get('cf-connecting-ip');
+  if (clientIp) headers.set('X-SF-Client-IP', clientIp);
 
   // GET and HEAD have no body. Other bodies are read whole: API bodies are small JSON (the API refuses more
   // than 100 KB), and file bytes never pass here (they go straight to B2 with a signed link).
