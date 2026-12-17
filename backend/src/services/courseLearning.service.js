@@ -115,7 +115,7 @@ async function requireEnrollment(user, courseId) {
 async function requireOpenEnrollment(user, courseId) {
   const enrollment = await requireEnrollment(user, courseId);
   if (enrollment.completedAt) {
-    throw new ApiError({ status: 403, code: 'COURSE_COMPLETED', message: 'You completed this course. Its activities are locked.' });
+    throw new ApiError({ status: 403, code: 'COURSE_COMPLETED', message: 'You completed this course. You can review it, but no new work is saved.' });
   }
   return enrollment;
 }
