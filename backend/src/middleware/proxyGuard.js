@@ -15,6 +15,11 @@
  * Exception: GET /api/health works without the secret, because Render's own
  * health check calls the service directly.
  *
+ * With SERVE_CLIENT=true (ADR-013) there is no Pages proxy: the browser calls Render directly, so no
+ * secret is asked. Render's own edge is Cloudflare, which writes the visitor's address into
+ * CF-Connecting-IP and replaces a value that the visitor sends. X-SF-Client-IP is ignored there,
+ * because anybody could send it.
+ *
  * In development and tests there is no proxy, so every request passes and the
  * client IP is the address of the connection.
  *
@@ -25,7 +30,7 @@ const net = require('node:net');
 const { ApiError } = require('../utils/ApiError');
 const { safeCompare } = require('../utils/safeCompare');
 
-function proxyGuard({ isProduction, proxySecret }) {
+function proxyGuard({ isProduction, proxySecret, serveClient = false }) {
   return function checkProxySecret(req, res, next) {
     // The IP address of whoever opened the connection to this server.
     const connectionIp = req.socket.remoteAddress;
@@ -33,6 +38,13 @@ function proxyGuard({ isProduction, proxySecret }) {
     // No proxy outside production.
     if (!isProduction) {
       req.clientIp = connectionIp;
+      return next();
+    }
+
+    // This server sends the website itself: browsers call it directly, through Render's edge.
+    if (serveClient) {
+      const edgeIp = req.get('cf-connecting-ip');
+      req.clientIp = edgeIp && net.isIP(edgeIp) ? edgeIp : connectionIp;
       return next();
     }
 

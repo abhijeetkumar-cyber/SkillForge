@@ -6,7 +6,8 @@
  *
  *   1. helmet        security headers on every response
  *   2. pino-http     a request id + one log line per request
- *   3. proxyGuard    production: refuse requests that skipped the Cloudflare proxy
+ *   -  clientSite    only with SERVE_CLIENT=true: the website itself (client/dist), for every address outside /api
+ *   3. proxyGuard    production: refuse requests that skipped the Cloudflare proxy (not with SERVE_CLIENT=true)
  *   4. express.json  read JSON bodies (max 100 KB)
  *   5. cookieParser  read cookies into req.cookies (the session cookie)
  *   6. originCheck   refuse data changes that come from another website (CSRF)
@@ -31,6 +32,7 @@ const { pinoHttp } = require('pino-http');
 
 const { env } = require('./config/env');
 const { logger: baseLogger, redactUrl } = require('./utils/logger');
+const { clientSite } = require('./middleware/clientSite');
 const { proxyGuard } = require('./middleware/proxyGuard');
 const { originCheck } = require('./middleware/originCheck');
 const { notFound } = require('./middleware/notFound');
@@ -42,7 +44,7 @@ const { storage } = require('./services/storage');
  * Creates the app. Tests pass their own `config` (for example production
  * settings) without changing process.env.
  */
-function createApp({ config = env, logger = baseLogger } = {}) {
+function createApp({ config = env, logger = baseLogger, clientDist } = {}) {
   const app = express();
 
   // 1. Security headers: no MIME sniffing, no framing (clickjacking), HSTS,
@@ -60,7 +62,8 @@ function createApp({ config = env, logger = baseLogger } = {}) {
         res.setHeader('X-Request-Id', id);
         return id;
       },
-      autoLogging: { ignore: (req) => req.url === '/api/health' },
+      // With SERVE_CLIENT=true the website's own files are not logged either.
+      autoLogging: { ignore: (req) => req.url === '/api/health' || (config.serveClient && !req.url.startsWith('/api')) },
       // Keep the log line short: method, path, status and time are enough.
       // The path goes through redactUrl(): invite tokens and query strings never reach the log.
       serializers: {
@@ -70,8 +73,11 @@ function createApp({ config = env, logger = baseLogger } = {}) {
     }),
   );
 
+  // The website, when this server sends it (ADR-013). Before the API's middleware: pages need no cookie or body.
+  if (config.serveClient) app.use(clientSite({ dist: clientDist }));
+
   // 3. Production only: the request must come through the Cloudflare proxy.
-  app.use(proxyGuard({ isProduction: config.isProduction, proxySecret: config.PROXY_SECRET }));
+  app.use(proxyGuard({ isProduction: config.isProduction, proxySecret: config.PROXY_SECRET, serveClient: config.serveClient }));
 
   // 4. JSON bodies. 100 KB is plenty for forms; files never pass through the
   //    API (they go straight to B2, Phase 5).

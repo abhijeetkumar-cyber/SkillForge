@@ -1,6 +1,6 @@
-# Render Blueprint for the SkillForge API (Phase 10, ADR-010, ADR-011).
+# Render Blueprint for SkillForge: one service gives the website and the API (Phase 10, ADR-010, ADR-013).
 # Render reads this file when you create a Blueprint from the GitHub repository (New → Blueprint).
-# It makes one web service from the backend/ folder. Secrets have "sync: false": Render asks for each value
+# It builds client/ and runs backend/, which also sends the website (SERVE_CLIENT). Secrets have "sync: false": Render asks for each value
 # in its dashboard; they are never stored in this file or in GitHub.
 # Step by step: docs/guides/deployment-guide.md.
 
@@ -13,14 +13,14 @@ services:
     plan: free
     # Nearest Render region to India (APP_TIMEZONE Asia/Kolkata). Assumed; change it before the first deploy if needed.
     region: singapore
-    # The API lives in backend/; changes elsewhere (the React app, docs) do not start a new deploy.
-    rootDir: backend
+    # No rootDir: the service needs both folders. Changes outside them do not start a new deploy.
     buildFilter:
       paths:
         - backend/**
-    buildCommand: npm ci --omit=dev
-    startCommand: npm start
-    # Render calls this without the proxy secret (proxyGuard lets only GET /api/health through).
+        - client/**
+    # --include=dev: Vite is a dev dependency, and NODE_ENV=production would leave it out.
+    buildCommand: npm ci --omit=dev --prefix backend && npm ci --include=dev --prefix client && npm run build --prefix client
+    startCommand: npm start --prefix backend
     healthCheckPath: /api/health
     envVars:
       # Node 22 LTS (package.json "engines": >=22.9).
@@ -35,14 +35,14 @@ services:
       # Daily jobs (reminders, clean-up) run hourly inside the API (assumed decision N4).
       - key: JOBS_ENABLED
         value: "true"
-      # The Cloudflare Pages address, for example https://skillforge.pages.dev (https, no slash at the end).
+      # This server also sends the website, so there is no proxy and no PROXY_SECRET (ADR-013).
+      - key: SERVE_CLIENT
+        value: "true"
+      # The address of this service, for example https://skillforge-api.onrender.com (https, no slash at the end).
       - key: APP_ORIGIN
         sync: false
       # MongoDB Atlas connection string of the production database (Atlas → Connect → Drivers).
       - key: MONGODB_URI
-        sync: false
-      # The same long random text as the Pages variable PROXY_SECRET (32 characters or more).
-      - key: PROXY_SECRET
         sync: false
       # Brevo email.
       - key: EMAIL_PROVIDER

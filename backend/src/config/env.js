@@ -69,7 +69,10 @@ const schema = z
     SESSION_DAYS: wholeNumber(7, { min: 1, max: 30 }),
     SESSION_MAX_DAYS: wholeNumber(30, { min: 1, max: 365 }),
 
-    // 4. Proxy secret (required in production only)
+    // 4. How the website reaches the API (ADR-013).
+    // 'true': this server also sends the website (client/dist), on one address, without a proxy.
+    // 'false' (default): the website is on Cloudflare Pages, and its proxy must send PROXY_SECRET in production.
+    SERVE_CLIENT: z.preprocess((v) => (v === '' || v === undefined ? 'false' : v), z.enum(['true', 'false'], { error: 'Use true or false.' })),
     PROXY_SECRET: optionalText,
 
     // 5. Email (used from Phase 2)
@@ -96,9 +99,9 @@ const schema = z
     if (values.NODE_ENV !== 'test' && !values.MONGODB_URI) {
       ctx.addIssue({ code: 'custom', path: ['MONGODB_URI'], message: 'is required (see section 2 of .env.example)' });
     }
-    // In production every request must come through the Cloudflare proxy (ADR-011).
-    if (values.NODE_ENV === 'production' && (!values.PROXY_SECRET || values.PROXY_SECRET.length < 32)) {
-      ctx.addIssue({ code: 'custom', path: ['PROXY_SECRET'], message: 'is required in production and must be at least 32 characters' });
+    // In production every request must come through the Cloudflare proxy (ADR-011), unless this server sends the website itself (ADR-013).
+    if (values.NODE_ENV === 'production' && values.SERVE_CLIENT !== 'true' && (!values.PROXY_SECRET || values.PROXY_SECRET.length < 32)) {
+      ctx.addIssue({ code: 'custom', path: ['PROXY_SECRET'], message: 'is required in production and must be at least 32 characters (or set SERVE_CLIENT=true when this server also sends the website)' });
     }
     // A production site must be served over https, or the Secure cookie is never sent.
     if (values.NODE_ENV === 'production' && values.APP_ORIGIN && !values.APP_ORIGIN.startsWith('https://')) {
@@ -162,6 +165,7 @@ function loadEnv(source = process.env) {
     ...result.data,
     isProduction: result.data.NODE_ENV === 'production',
     isTest: result.data.NODE_ENV === 'test',
+    serveClient: result.data.SERVE_CLIENT === 'true',
     jobsEnabled: result.data.JOBS_ENABLED ? result.data.JOBS_ENABLED === 'true' : result.data.NODE_ENV !== 'test',
     // The file storage in use (see STORAGE_PROVIDER above).
     storageProvider: result.data.STORAGE_PROVIDER ?? (hasB2Values(result.data) ? 'b2' : 'memory'),

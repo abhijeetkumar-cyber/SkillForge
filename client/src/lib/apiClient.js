@@ -25,6 +25,9 @@ const API_BASE = '/api';
 // The message when the request never reached the server (no internet, server down).
 const NETWORK_MESSAGE = 'SkillForge cannot reach the server. Check your connection and try again.';
 
+// The message when something answered, but it was not the SkillForge API (the site is not connected to it).
+const NOT_API_MESSAGE = 'This site is not connected to the SkillForge server yet. Please tell your administrator.';
+
 // The message when the server answered with an error but no readable error body.
 const FALLBACK_MESSAGE = 'The server could not complete the request. Try again.';
 
@@ -96,11 +99,21 @@ export async function apiRequest(path, { method = 'GET', body, query, signal } =
   // 204 No Content (for example a delete): nothing to read.
   if (response.status === 204) return null;
 
-  // Read the JSON body. A broken or empty body becomes null instead of a crash.
-  const data = await response.json().catch(() => null);
+  // Read the JSON body. A body that is not JSON (a web page, or nothing) is remembered instead of a crash.
+  let isJson = true;
+  const data = await response.json().catch((error) => {
+    // The request was cancelled while the body was on its way: the same as a cancel before it.
+    if (error?.name === 'AbortError') throw error;
+    isJson = false;
+    return null;
+  });
 
-  // 2xx: success, return the data exactly as the API sent it.
-  if (response.ok) return data;
+  // 2xx with JSON: success, return the data exactly as the API sent it.
+  if (response.ok && isJson) return data;
+
+  // 2xx without JSON: this was not the API. A host without the /api proxy answers every address with the
+  // app's own index.html and status 200. Say that the server is missing, not that the person did something wrong.
+  if (response.ok) throw new ApiError({ status: response.status, code: 'NOT_THE_API', message: NOT_API_MESSAGE });
 
   // Any other status: the API's error body, or a general message.
   const error = data?.error;
