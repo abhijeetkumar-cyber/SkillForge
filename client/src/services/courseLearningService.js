@@ -49,8 +49,9 @@ export function getCourseLearning(courseId) {
 /**
  * POST /api/activities/:activityId/open: start (or review) an activity.
  * The server saves the start time and sends the activity body. Quiz questions come without their answers.
- * 200: { status, startedAt, position, chapter, attempts, lastAttempt, videoOpened, watchedSeconds, rules, activity, submission }
- * 403: NOT_ENROLLED, COURSE_LOCKED, COURSE_COMPLETED   409: ACTIVITY_LOCKED
+ * A completed course opens for review: reviewOnly is true, no timer starts and nothing new is saved.
+ * 200: { status, reviewOnly, startedAt, position, chapter, attempts, lastAttempt, videoOpened, watchedSeconds, rules, activity, submission }
+ * 403: NOT_ENROLLED, COURSE_LOCKED   409: ACTIVITY_LOCKED
  */
 export function openActivity(activityId) {
   return api.post(`${activityPath(activityId)}/open`);

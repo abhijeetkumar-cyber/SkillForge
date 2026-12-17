@@ -67,8 +67,8 @@ function ActivityRow({ courseId, activity, activeId, canOpen }) {
  * assignment, and "Completed" at the end. Used on the course page and next to every lesson.
  * A module opens and closes with a short height change (grove-details) and its arrow turns.
  * Completed modules have a gold number, the module of the next item an emerald one.
- * learning: getCourseLearning(). activeId: the open activity (highlighted). canOpen: false shows no links
- * (a completed course is locked).
+ * learning: getCourseLearning(). activeId: the open activity (highlighted). canOpen: false shows no links.
+ * A completed course keeps its links: its items open again for review (4.86).
  */
 export default function CourseOutlineList({ courseId, learning, activeId = null, canOpen = true, className }) {
   const modules = learning.chapters.filter((chapter) => !chapter.isFinal);

@@ -12,8 +12,9 @@
  * which checks the evidence HERE: reading time on the server's clock, the video time the server
  * counted from heartbeats, quiz answers against a key the browser never gets, and real written work.
  *
- * Only an assigned course opens (403 NOT_ENROLLED), a completed course is locked (403
- * COURSE_COMPLETED), and a trainee follows the learning path (403 COURSE_LOCKED). Inside a course
+ * Only an assigned course opens (403 NOT_ENROLLED), and a trainee follows the learning path (403
+ * COURSE_LOCKED). A completed course opens for REVIEW only (4.86): the trainee reads every lesson,
+ * video and their own results again, but no new work is saved (403 COURSE_COMPLETED on complete). Inside a course
  * the activities go in order: only the current one can be completed (409 ACTIVITY_LOCKED).
  */
 
@@ -110,7 +111,7 @@ async function requireEnrollment(user, courseId) {
   return enrollment;
 }
 
-/** The same, plus 403 COURSE_COMPLETED: a finished course is locked. */
+/** The same, plus 403 COURSE_COMPLETED: a finished course takes no new work (it still opens for review). */
 async function requireOpenEnrollment(user, courseId) {
   const enrollment = await requireEnrollment(user, courseId);
   if (enrollment.completedAt) {
@@ -290,17 +291,20 @@ async function fileRefs(fileIds) {
  * POST /activities/:activityId/open: start (or review) an activity.
  * It saves the start time on the server and sends the activity body. Quiz questions come
  * without their answers.
- * 200: { status, startedAt, position, chapter, attempts, lastAttempt, videoOpened, watchedSeconds, rules, activity, submission }
- * 403 NOT_ENROLLED, COURSE_LOCKED, COURSE_COMPLETED.  404 ACTIVITY_NOT_FOUND.  409 ACTIVITY_LOCKED.
+ * A completed course opens every item for review (reviewOnly: true): no timer starts and nothing is saved.
+ * 200: { status, reviewOnly, startedAt, position, chapter, attempts, lastAttempt, videoOpened, watchedSeconds, rules, activity, submission }
+ * 403 NOT_ENROLLED, COURSE_LOCKED.  404 ACTIVITY_NOT_FOUND.  409 ACTIVITY_LOCKED.
  */
 async function openActivity(user, activityId) {
   const activity = await findActivity(activityId);
-  const enrollment = await requireOpenEnrollment(user, activity.courseId);
+  const enrollment = await requireEnrollment(user, activity.courseId);
+  const reviewOnly = Boolean(enrollment.completedAt);
   const [{ modules, activities }, progress] = await Promise.all([progressStore.outlineOf(activity.courseId), progressStore.progressOf(user._id, activity.courseId)]);
   const status = statusIn(activity, activities, progress, enrollment);
-  if (status === ACTIVITY_STATUS.LOCKED) throw activityLocked();
-  // The timer starts only for work still to do. A completed activity opens for review.
-  const startedAt = status === ACTIVITY_STATUS.CURRENT ? await recordStart(user, activity, new Date()) : null;
+  // In a completed course every item opens (even one the trainer added after the completion).
+  if (status === ACTIVITY_STATUS.LOCKED && !reviewOnly) throw activityLocked();
+  // The timer starts only for work still to do. A completed activity, or any item of a completed course, opens for review.
+  const startedAt = status === ACTIVITY_STATUS.CURRENT && !reviewOnly ? await recordStart(user, activity, new Date()) : null;
   const row = progress.get(String(activity._id));
   const index = activities.findIndex((candidate) => String(candidate._id) === String(activity._id));
   const chapter = modules.find((module) => String(module._id) === String(activity.moduleId)) ?? null;
@@ -313,6 +317,7 @@ async function openActivity(user, activityId) {
   const isFinal = Boolean(chapter?.isFinal);
   return {
     status,
+    reviewOnly,
     startedAt: iso(startedAt),
     position: {
       index: index + 1,
@@ -385,11 +390,11 @@ async function openActivity(user, activityId) {
 // Videos
 // ---------------------------------------------------------------------------
 
-/** The activity, the open enrollment and the status, for the two video routes. */
+/** The activity and the enrollment, for the two video routes. reviewOnly: the course is completed (nothing is saved). */
 async function videoContext(user, activityId) {
   const activity = await findActivity(activityId);
-  const enrollment = await requireOpenEnrollment(user, activity.courseId);
-  return { activity, enrollment };
+  const enrollment = await requireEnrollment(user, activity.courseId);
+  return { activity, enrollment, reviewOnly: Boolean(enrollment.completedAt) };
 }
 
 /** 409 ACTIVITY_LOCKED unless the activity is current or completed. Returns the status. */
@@ -403,11 +408,13 @@ async function requireReached(user, activity, enrollment) {
 /**
  * POST /activities/:activityId/video-opened: the trainee started the video LINK (pressed play
  * on the embedded player, or opened the link). The completion check needs it.
- * 200: { videoOpened: true }. 403 NOT_ENROLLED, COURSE_COMPLETED. 409 ACTIVITY_LOCKED. 422 NO_VIDEO_LINK.
+ * 200: { videoOpened: true }. 403 NOT_ENROLLED. 409 ACTIVITY_LOCKED. 422 NO_VIDEO_LINK.
+ * In a completed course (review) the video plays, and nothing is saved.
  */
 async function markVideoOpened(user, activityId) {
-  const { activity, enrollment } = await videoContext(user, activityId);
+  const { activity, enrollment, reviewOnly } = await videoContext(user, activityId);
   if (!activity.videoUrl) throw new ApiError({ status: 422, code: 'NO_VIDEO_LINK', message: 'This lesson has no video link.' });
+  if (reviewOnly) return { videoOpened: true };
   await requireReached(user, activity, enrollment);
   // The first start counts; later starts change nothing.
   await ensureRow(user, activity);
@@ -425,20 +432,22 @@ const neededSecondsOf = (activity) => (activity.durationSeconds ?? 0) * VIDEO_WA
  * Each beat adds the time since the previous beat, never more than VIDEO_BEAT_MAX_SECONDS, so
  * the server's count can never run faster than the clock. A paused beat stops the clock.
  * 200: { watchedSeconds, neededSeconds, durationSeconds }
- * 403 NOT_ENROLLED, COURSE_LOCKED, COURSE_COMPLETED   409 ACTIVITY_LOCKED, NOT_STARTED   422 NO_VIDEO_FILE
+ * 403 NOT_ENROLLED, COURSE_LOCKED   409 ACTIVITY_LOCKED, NOT_STARTED   422 NO_VIDEO_FILE
+ * In a completed course (review) a beat changes nothing and answers the saved count.
  */
 async function recordVideoProgress(user, activityId, { paused = false } = {}) {
-  const { activity, enrollment } = await videoContext(user, activityId);
+  const { activity, enrollment, reviewOnly } = await videoContext(user, activityId);
   if (activity.type !== ACTIVITY_TYPES.VIDEO || activity.videoUrl) {
     throw new ApiError({ status: 422, code: 'NO_VIDEO_FILE', message: 'This activity has no video that counts watch time.' });
   }
-  const status = await requireReached(user, activity, enrollment);
   const answer = (row) => ({
     watchedSeconds: Math.floor((row?.watchedSeconds ?? 0) * 10) / 10,
     neededSeconds: neededSecondsOf(activity),
     durationSeconds: activity.durationSeconds ?? null,
   });
   const filter = { userId: user._id, activityId: activity._id };
+  if (reviewOnly) return answer(await ActivityProgress.findOne(filter).lean());
+  const status = await requireReached(user, activity, enrollment);
   const row = await ActivityProgress.findOne(filter).lean();
   // A completed video changes nothing.
   if (status === ACTIVITY_STATUS.COMPLETED) return answer(row);

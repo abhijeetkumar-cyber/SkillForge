@@ -159,10 +159,20 @@ describe('reviews', () => {
     const { body: learning } = await trainee.get(`/api/courses/${lab.courseId}/learning`).expect(200);
     expect(learning.progress).toMatchObject({ isCompleted: true, completedCount: 4, percent: 100, stage: { id: 'master' } });
     expect(learning.currentActivityId).toBeNull();
-    expect((await L.open(trainee, lab.lessonId).expect(403)).body.error.code).toBe('COURSE_COMPLETED');
+    // A completed course opens for review: the lesson and the trainee's own hand-in show again,
+    // no timer starts, and no new work is saved (4.86).
+    const { body: reviewed } = await L.open(trainee, lab.lessonId).expect(200);
+    expect(reviewed).toMatchObject({ status: 'completed', reviewOnly: true, startedAt: null });
+    expect(reviewed.activity.content).toBeTruthy();
+    expect((await L.open(trainee, lab.assignmentId).expect(200)).body.submission).toMatchObject({ status: 'passed', marks: 9 });
+    const redo = await trainee.post(`/api/activities/${lab.lessonId}/complete`).send({ reachedEnd: true }).expect(403);
+    expect(redo.body.error.code).toBe('COURSE_COMPLETED');
+    const again = await trainee.post(`/api/activities/${lab.assignmentId}/complete`).send({ text: `${L.GOOD_ANSWER} Again.` }).expect(403);
+    expect(again.body.error.code).toBe('COURSE_COMPLETED');
+    expect(await Enrollment.countDocuments({ userId: org.trainee._id, completedAt: null })).toBe(0);
     const { body: page } = await trainee.get(`/api/courses/${lab.courseId}`).expect(200);
     expect(page.certificate).toEqual({ id: String(certificate._id), issuedAt: certificate.issuedAt.toISOString(), expiresAt: certificate.expiresAt.toISOString() });
-    expect(page.permissions).toMatchObject({ isCompleted: true, canOpenActivities: false });
+    expect(page.permissions).toMatchObject({ isCompleted: true, canOpenActivities: true });
     expect((await trainer.get('/api/submissions?status=all').expect(200)).body.summary).toEqual({ pending: 0, passed: 1, returned: 1 });
   });
 

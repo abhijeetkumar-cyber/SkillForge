@@ -112,6 +112,8 @@ export default function CourseDetailsPage() {
   // The next item to open, and the button text.
   const nextId = learning?.currentActivityId ?? null;
   const started = (progress?.completedCount ?? 0) > 0;
+  // The first item of the course: where "Review course" starts after the course is completed.
+  const firstId = learning?.chapters?.[0]?.activities?.[0]?.id ?? null;
 
   return (
     <div className="world-page container-page pt-6 lg:pt-10">
@@ -125,6 +127,11 @@ export default function CourseDetailsPage() {
           canLearn && !isCompleted && nextId ? (
             <Link to={`/courses/${course.id}/learn/${nextId}`} className={buttonClasses({ variant: 'game' })}>
               {started ? 'Continue' : 'Start course'} <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          ) : canLearn && isCompleted && firstId ? (
+            // A completed course opens again for review, from its first item (nothing new is saved).
+            <Link to={`/courses/${course.id}/learn/${firstId}`} className={buttonClasses({ variant: 'game' })}>
+              Review course <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           ) : (
             <Link to="/path" className="lux-btn-ghost min-h-11 px-5 text-sm"><Route className="size-4" aria-hidden="true" /> My learning path</Link>
@@ -148,13 +155,13 @@ export default function CourseDetailsPage() {
         <section className="toon-panel p-5 sm:p-7" aria-labelledby="outline-title">
           <p className="grove-eyebrow">Modules and lessons</p>
           <h2 id="outline-title" className="mt-1 mb-5 text-2xl">Course outline</h2>
-          {/* The completed course: said clearly, and locked (its items do not open again). */}
+          {/* The completed course: said clearly. Its items open again for review; the results stay as they are. */}
           {isCompleted && (
             <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-gold-500/40 bg-gold-200/30 p-4">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gold-500 text-forest-950" aria-hidden="true"><Check className="size-4" /></span>
               <p className="text-sm text-slate-700">
                 <span className="block font-medium text-slate-900">You completed this course{enrollment?.completedAt ? ` on ${formatDate(enrollment.completedAt)}` : ''}.</span>
-                Its items are locked now. Your next course is on <Link to="/path" className="font-medium text-forest-700 underline decoration-gold-500/60 underline-offset-4">your path</Link>.
+                Open any item to review it: your results and certificate stay as they are. Your next course is on <Link to="/path" className="font-medium text-forest-700 underline decoration-gold-500/60 underline-offset-4">your path</Link>.
               </p>
             </div>
           )}
@@ -162,7 +169,7 @@ export default function CourseDetailsPage() {
             <Alert variant="info" title="Waiting for your trainer" className="mb-4">Everything is handed in. The course is completed when your trainer passes all of your work.</Alert>
           )}
           {learning ? (
-            <CourseOutlineList courseId={course.id} learning={learning} canOpen={!isCompleted} />
+            <CourseOutlineList courseId={course.id} learning={learning} />
           ) : (
             <>
               {!canLearn && <Alert variant="info" className="mb-4">This course is not assigned to you. Your manager or trainer can add it to your path.</Alert>}

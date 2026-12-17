@@ -173,7 +173,8 @@ async function getCourseDetails(user, courseId) {
     enrollment,
     // The certificate of a completed course as { id, issuedAt, expiresAt }, or null.
     certificate: certificate ? { id: idOf(certificate), issuedAt: certificate.issuedAt.toISOString(), expiresAt: certificate.expiresAt ? certificate.expiresAt.toISOString() : null } : null,
-    permissions: { canLearn: Boolean(enrollment), canOpenActivities: Boolean(enrollment) && !isCompleted, isCompleted },
+    // A completed course still opens its items, for review only (4.86).
+    permissions: { canLearn: Boolean(enrollment), canOpenActivities: Boolean(enrollment), isCompleted },
   };
 }
 

@@ -237,7 +237,9 @@ export default function LearnPage() {
   }
 
   const learning = learningQuery.data;
-  const isCompleted = data.status === ACTIVITY_STATUS.COMPLETED || Boolean(saved);
+  // reviewOnly: the course is completed, so the item opens to read again and nothing new is saved.
+  const reviewOnly = Boolean(data.reviewOnly);
+  const isCompleted = data.status === ACTIVITY_STATUS.COMPLETED || Boolean(saved) || reviewOnly;
   const isQuiz = activity.type === ACTIVITY_TYPES.QUIZ;
   const isReviewed = REVIEWED_TYPES.includes(activity.type);
   const isReading = !isQuiz && !isReviewed;
@@ -287,7 +289,8 @@ export default function LearnPage() {
 
   // The status line of the action bar.
   let status = null;
-  if (isCompleted) status = submission?.status === REVIEW_STATUS.PENDING ? 'Handed in. Your trainer reviews it; you can go on.' : 'Completed.';
+  if (reviewOnly) status = 'You completed this course. You are reviewing it.';
+  else if (isCompleted) status = submission?.status === REVIEW_STATUS.PENDING ? 'Handed in. Your trainer reviews it; you can go on.' : 'Completed.';
   else if (noAttemptsLeft) status = 'No attempts left. Ask your trainer for another attempt.';
   else if (quizResult) status = `You scored ${quizResult.score}%. You need ${activity.passPercent}% to pass.`;
 
@@ -431,7 +434,7 @@ export default function LearnPage() {
         <aside className="toon-panel h-fit p-4 lg:sticky lg:top-6" aria-label="Course contents">
           <p className="grove-eyebrow px-1 pt-1">Course contents</p>
           <p className="px-1 pt-1 pb-3 font-serif text-lg text-forest-900">{learning.course.title}</p>
-          <CourseOutlineList courseId={courseId} learning={learning} activeId={activityId} canOpen={!learning.progress.isCompleted} />
+          <CourseOutlineList courseId={courseId} learning={learning} activeId={activityId} />
         </aside>
       </div>
     </div>
