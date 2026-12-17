@@ -13,8 +13,8 @@ import { ROLES } from '@/constants/roles';
 // preprocess() runs before the check, so '' and undefined both arrive as null.
 const optionalId = z.preprocess((value) => (value === '' || value === undefined ? null : value), z.string().nullable());
 
-// The fields of the invite, without the cross-field rule below.
-const inviteFields = z.object({
+// The fields of the invite, without the cross-field rule below (adminSchemas reuses them for a direct account).
+export const inviteFields = z.object({
   // The full name the new account gets. The accept page greets the person with it.
   name: z.string().trim().min(2, 'Enter the full name.').max(80, 'Use 80 characters or fewer.'),
   // The work email: trimmed, lower case, valid format. pipe() checks the format only when not empty.

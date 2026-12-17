@@ -4,6 +4,7 @@
  *
  * Admin only:
  *   GET    /admin/users?search=&role=&departmentId=&status=   listUsers
+ *   POST   /admin/users                                      createAccount (no invite: the admin sets the password)
  *   PATCH  /admin/users/:id                                   updateUser
  *   POST   /admin/users/:id/status                            setUserStatus (deactivate / reactivate)
  *   DELETE /admin/users/:id                                   deleteUser (only without history)
@@ -11,7 +12,9 @@
  *   GET    /users?role=trainer   managers and admins           listTrainerOptions
  *   GET    /users?role=manager   admins                        listManagerOptions
  *
- * New people join only through an invite (invite.service.js). A person with any
+ * New people join through an invite (invite.service.js), or an admin makes the
+ * account directly with a password (createAccount), for example when email
+ * cannot reach the person. A person with any
  * history is never deleted: the admin deactivates the account instead (they
  * cannot log in, and the history stays).
  *
@@ -22,8 +25,10 @@
  */
 
 const mongoose = require('mongoose');
-const { User, Department, Course, Group, Invitation, TrainerAssignment, Session, PasswordReset, TraineeResource, Enrollment, LearningPath, Submission, AttemptGrant, Notification } = require('../models');
-const { ROLES, USER_STATUS } = require('../models/enums');
+const { User, Department, Course, Group, Invitation, TrainerAssignment, Session, PasswordReset, TraineeResource, Enrollment, LearningPath, Submission, AttemptGrant, Notification, Counter } = require('../models');
+const { ROLES, USER_STATUS, INVITE_STATUS } = require('../models/enums');
+const { hashPassword, weakPasswordProblem } = require('../utils/password');
+const { resolveValues, checkReferences } = require('./invite.service');
 const { ApiError } = require('../utils/ApiError');
 const { logger } = require('../utils/logger');
 const { sameId } = require('./access.service');
@@ -349,6 +354,67 @@ const activeOfRole = (role) =>
  * 200: { items: [{ id, name, jobTitle, department, traineeCount }], total }
  * traineeCount counts every trainee who points to the trainer (the mock counts every status).
  */
+// ---------- Create an account without an invite ----------
+
+/**
+ * POST /admin/users → 201 user (the admin table's shape). Admin only.
+ *
+ * The admin types the person's details and a password; the account is active at once and the
+ * person logs in with that email and password. The same role rules as an invite: a trainee needs
+ * an active manager; only a trainee has a trainer; the department must exist.
+ *
+ * ONE TRANSACTION: the user, the first trainer assignment, and the end of any pending invite for
+ * the same email (the account replaces it), or nothing at all. The password is hashed with bcrypt
+ * before the transaction and is never logged, saved in the audit log or sent by email.
+ */
+async function createAccount(viewer, { password, ...input }, { ctx }) {
+  const values = resolveValues(viewer, input);
+  await checkReferences(values);
+
+  // The account's own email must not be part of its password (the same rule as accept and reset).
+  const weak = weakPasswordProblem(password, { email: values.email });
+  if (weak) throw invalid('password', weak);
+  if (await User.exists({ email: values.email })) throw conflict('USER_EXISTS', 'A person with this email already has an account.', 'email');
+
+  const passwordHash = await hashPassword(password);
+  const now = new Date();
+  let user;
+  try {
+    await mongoose.connection.transaction(async () => {
+      user = await User.create({
+        name: values.name,
+        email: values.email,
+        passwordHash,
+        role: values.role,
+        departmentId: values.departmentId,
+        jobTitle: values.jobTitle,
+        employeeId: await Counter.nextEmployeeId(),
+        managerId: values.managerId,
+        trainerId: values.trainerId,
+      });
+      if (values.trainerId) {
+        await TrainerAssignment.create({ traineeId: user._id, trainerId: values.trainerId, assignedById: viewer._id, assignedAt: now });
+      }
+      // A pending invite for this email cannot be used any more: the person has an account now.
+      await Invitation.updateMany({ email: values.email, status: INVITE_STATUS.PENDING }, { $set: { status: INVITE_STATUS.REVOKED, revokedAt: now } });
+    });
+  } catch (error) {
+    // Two requests for the same email at the same moment: the unique index stops the second.
+    if (error.code === 11000 && error.keyPattern?.email) throw conflict('USER_EXISTS', 'A person with this email already has an account.', 'email');
+    throw error;
+  }
+
+  await recordAudit({ actor: viewer, action: 'user.create', target: { type: 'user', id: user._id }, changes: { email: user.email, role: user.role }, ctx });
+
+  // A short "your account is ready" email, after the commit. It never contains the password.
+  // A failure is logged; the account stays (the admin gives the person the login anyway).
+  sendEmail({ to: { email: user.email, name: user.name }, template: 'accountCreatedByAdmin', data: { name: user.name, email: user.email, adminName: viewer.name } }).catch((error) =>
+    logger.warn({ err: { message: error.message }, userId: String(user._id) }, 'Account created email failed'),
+  );
+
+  return presentOne(user._id);
+}
+
 async function listTrainerOptions() {
   const trainers = await activeOfRole(ROLES.TRAINER);
   const rows = await User.aggregate([
@@ -366,4 +432,4 @@ async function listManagerOptions() {
   return { items, total: items.length };
 }
 
-module.exports = { listUsers, updateUser, setUserStatus, deleteUser, listTrainerOptions, listManagerOptions, historyOf, escapeRegex };
+module.exports = { listUsers, createAccount, updateUser, setUserStatus, deleteUser, listTrainerOptions, listManagerOptions, historyOf, escapeRegex };

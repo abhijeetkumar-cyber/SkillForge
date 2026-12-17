@@ -4,7 +4,7 @@
  * for the backend (ADR-011 §5: never trust the browser).
  */
 
-const { z, objectId, optionalObjectId } = require('./common');
+const { z, email, newPassword, objectId, optionalObjectId } = require('./common');
 const { ROLES, USER_STATUS } = require('../models/enums');
 
 /** A query value that may be missing or empty (?role=): both mean "no filter". */
@@ -22,6 +22,22 @@ const updateUserBody = z
     trainerId: optionalObjectId('Choose an active trainer from the list.'),
   })
   .refine((values) => values.role !== ROLES.EMPLOYEE || Boolean(values.managerId), { error: 'Choose the trainee’s manager.', path: ['managerId'] });
+
+/**
+ * POST /admin/users (adminSchemas createAccountSchema): an account without an invite.
+ * The invite form's fields plus the password the admin gives the person. The service
+ * checks the role rules (a trainee needs a manager) and the people and department named.
+ */
+const createAccountBody = z.strictObject({
+  name: z.string({ error: 'Enter the full name.' }).trim().min(2, 'Enter the full name.').max(80, 'Use 80 characters or fewer.'),
+  email: email('Enter the email address.'),
+  role: z.enum(Object.values(ROLES), { error: 'Choose a role.' }),
+  departmentId: objectId('Choose a department.'),
+  jobTitle: z.string({ error: 'Enter the job title.' }).trim().min(2, 'Enter the job title.').max(80, 'Use 80 characters or fewer.'),
+  managerId: optionalObjectId('Choose a manager from the list.'),
+  trainerId: optionalObjectId('Choose a trainer from the list.'),
+  password: newPassword,
+});
 
 /** POST /admin/users/:id/status */
 const userStatusBody = z.strictObject({
@@ -47,4 +63,4 @@ const assignTrainerBody = z.strictObject({
   instruction: z.string({ error: 'Use 500 characters or fewer.' }).trim().max(500, 'Use 500 characters or fewer.').default(''),
 });
 
-module.exports = { optionalQuery, updateUserBody, userStatusBody, adminUserListQuery, userPickerQuery, assignTrainerBody };
+module.exports = { createAccountBody, optionalQuery, updateUserBody, userStatusBody, adminUserListQuery, userPickerQuery, assignTrainerBody };

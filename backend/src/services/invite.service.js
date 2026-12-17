@@ -391,4 +391,7 @@ module.exports = {
   revokeInvite,
   getPublicInvite,
   acceptInvite,
+  // The same role and reference rules for an account an admin makes directly (user.service.js createAccount).
+  resolveValues,
+  checkReferences,
 };

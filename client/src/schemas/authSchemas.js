@@ -18,8 +18,8 @@ const emailField = z
   .pipe(z.email('Enter a valid email address, like name@example.com.'));
 
 // 72 is the most that bcrypt (the usual password hash) reads.
-// The rules for a new password (used when a person accepts an invite).
-const newPasswordField = z
+// The rules for a new password (accepting an invite, a reset, and an account an admin makes).
+export const newPasswordField = z
   // The value must be a string.
   .string()
   // At least 8 characters long.

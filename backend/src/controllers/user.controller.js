@@ -15,6 +15,11 @@ const userController = {
     res.json(await userService.listUsers(req.validQuery));
   },
 
+  /** POST /api/admin/users → 201 user (an account without an invite; the admin sets the password) */
+  async create(req, res) {
+    res.status(201).json(await userService.createAccount(req.user, req.body, { ctx: requestContext(req) }));
+  },
+
   /** PATCH /api/admin/users/:id → 200 user */
   async update(req, res) {
     res.json(await userService.updateUser(req.user, req.params.id, req.body, { ctx: requestContext(req) }));

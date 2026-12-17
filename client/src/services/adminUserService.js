@@ -4,7 +4,8 @@ import { api } from '@/lib/apiClient';
 /**
  * The admin user API (Phase 9: the real API; backend Phase 3). Admins only: others get 403 FORBIDDEN.
  *
- * New people join through an invite (inviteService.createInvite). The server keeps the teams whole:
+ * New people join through an invite (inviteService.createInvite), or an admin makes the account
+ * directly with a password (createAccount). The server keeps the teams whole:
  * a manager with a team or a trainer with trainees cannot change role or be deactivated (409 HAS_TEAM,
  * HAS_TRAINEES), an admin cannot change their own role (409 OWN_ACCOUNT), and one active admin always stays
  * (409 LAST_ADMIN). Delete works only for an account with no history (409 HAS_HISTORY: deactivate instead).
@@ -19,6 +20,16 @@ import { api } from '@/lib/apiClient';
  */
 export async function listUsers(filters = {}) {
   return api.get('/admin/users', { query: filters });
+}
+
+/**
+ * POST /api/admin/users  Body: { name, email, role, departmentId, jobTitle, managerId, trainerId, password }
+ * An account without an invite: it is active at once, and the person logs in with this email and password.
+ * The server emails a short "your account is ready" note (never the password).
+ * 201: user   409: USER_EXISTS (field email)   422: VALIDATION_ERROR (field: password, managerId ...)
+ */
+export async function createAccount(input) {
+  return api.post('/admin/users', input);
 }
 
 /**

@@ -7,7 +7,7 @@ const { Router } = require('express');
 const { ROLES } = require('../models/enums');
 const { requireRole } = require('../middleware/requireRole');
 const { validate } = require('../middleware/validate');
-const { updateUserBody, userStatusBody, adminUserListQuery } = require('../validators/user.validators');
+const { createAccountBody, updateUserBody, userStatusBody, adminUserListQuery } = require('../validators/user.validators');
 const { departmentBody, auditLogQuery } = require('../validators/organisation.validators');
 const { userController } = require('../controllers/user.controller');
 const { organisationController: org } = require('../controllers/organisation.controller');
@@ -20,6 +20,7 @@ function createAdminRoutes({ auth }) {
   const organisation = admin('Only an admin can manage the organisation.');
 
   router.get('/users', ...users, validate({ query: adminUserListQuery }), userController.list);
+  router.post('/users', ...users, validate({ body: createAccountBody }), userController.create);
   router.patch('/users/:id', ...users, validate({ body: updateUserBody }), userController.update);
   router.post('/users/:id/status', ...users, validate({ body: userStatusBody }), userController.setStatus);
   router.delete('/users/:id', ...users, userController.remove);

@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 // useQuery loads the lists; useMutation changes a user; keepPreviousData keeps old rows while new filters load.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 // The icons.
-import { Pencil, Send, Trash2, UserCheck, UserX } from 'lucide-react';
+import { Pencil, Send, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react';
 // The plain kit.
 import {
   ConfirmDialog,
@@ -25,6 +25,8 @@ import {
 } from '@/components/staff';
 // The edit dialog of one user.
 import UserEditDialog from '@/components/workspace/UserEditDialog';
+// The "Add account" dialog: an account without an invite, with a password the admin sets.
+import CreateAccountDialog from '@/components/workspace/CreateAccountDialog';
 // The role values and their words.
 import { ROLE_LABELS, ROLES } from '@/constants/roles';
 // The workspace addresses.
@@ -58,6 +60,8 @@ export default function UsersPage() {
   const [filters, setFilter] = useUrlFilters({ search: '', role: '', departmentId: '', status: '' });
   // The person in the edit dialog, and the row of the status or delete question.
   const [editId, setEditId] = useState(null);
+  // true while the "Add account" dialog is open.
+  const [adding, setAdding] = useState(false);
   const [statusTarget, setStatusTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -104,12 +108,18 @@ export default function UsersPage() {
       <title>User management | SkillForge</title>
       <PageHeader
         title="User management"
-        description="Every account: role, department, manager and trainer. New people join through an invitation."
+        description="Every account: role, department, manager and trainer. New people join through an invitation, or you add the account with a password."
         actions={
-          <Link to={wsPath.invitations} className={staffButtonClasses()}>
-            <Send className="size-4" aria-hidden="true" />
-            Invite people
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {/* An account at once, with a password the admin sets (no email needed). */}
+            <StaffButton variant="secondary" leftIcon={UserPlus} onClick={() => setAdding(true)}>
+              Add account
+            </StaffButton>
+            <Link to={wsPath.invitations} className={staffButtonClasses()}>
+              <Send className="size-4" aria-hidden="true" />
+              Invite people
+            </Link>
+          </div>
         }
       />
       {counts && (
@@ -199,6 +209,7 @@ export default function UsersPage() {
       </Panel>
 
       <UserEditDialog userId={editId} onClose={() => setEditId(null)} />
+      <CreateAccountDialog open={adding} onClose={() => setAdding(false)} />
 
       <ConfirmDialog
         open={Boolean(statusTarget)}

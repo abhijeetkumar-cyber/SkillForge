@@ -54,6 +54,24 @@ function accountCreated({ appOrigin, name, email }) {
   };
 }
 
+/** Sent after an admin made the account directly (no invite). The password is never in the email. */
+function accountCreatedByAdmin({ appOrigin, name, email, adminName }) {
+  const link = `${appOrigin}/login`;
+  const subject = 'Your SkillForge account is ready';
+  return {
+    subject,
+    html: layout({
+      title: subject,
+      body: `
+        <p>Hello ${escapeHtml(name)},</p>
+        <p>${escapeHtml(adminName)} made a SkillForge account for you. Log in with <strong>${escapeHtml(email)}</strong> and the password your admin gave you.</p>
+        ${button(link, 'Log in')}
+        <p style="color:#5b6b63;font-size:13px">Change your password after you log in. If you did not expect this account, contact your HR or L&amp;D admin.</p>`,
+    }),
+    text: `Hello ${name},\n\n${adminName} made a SkillForge account for you. Log in with ${email} and the password your admin gave you:\n${link}\n\nChange your password after you log in. If you did not expect this account, contact your HR or L&D admin.\n`,
+  };
+}
+
 /** Sent by "Forgot password". The link works once, for `minutes` minutes. */
 function passwordReset({ appOrigin, name, token, minutes }) {
   const link = `${appOrigin}/reset-password/${token}`;
@@ -229,4 +247,4 @@ function overdue({ appOrigin, name, courseTitle, courseId, dueDate }) {
   };
 }
 
-module.exports = { invitation, accountCreated, passwordReset, accountReactivated, courseAssigned, trainerAssigned, traineeAssigned, submissionReviewed, dueSoon, overdue };
+module.exports = { invitation, accountCreated, accountCreatedByAdmin, passwordReset, accountReactivated, courseAssigned, trainerAssigned, traineeAssigned, submissionReviewed, dueSoon, overdue };
