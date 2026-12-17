@@ -94,3 +94,42 @@ describe('No CORS', () => {
     expect(res.headers['access-control-allow-credentials']).toBeUndefined();
   });
 });
+
+describe('originCheck with SERVE_CLIENT=true (one server for the website and the API)', () => {
+  const express = require('express');
+  const { originCheck } = require('../src/middleware/originCheck');
+  const { errorHandler } = require('../src/middleware/errorHandler');
+
+  function appWith(options) {
+    const app = express();
+    app.use(originCheck(options));
+    app.post('/api/thing', (req, res) => res.status(204).end());
+    app.use(errorHandler);
+    return app;
+  }
+  const HOST = 'skill-forge-oobq.onrender.com';
+
+  test('accepts a POST from the server\'s own https address even when APP_ORIGIN is another address', async () => {
+    const app = appWith({ appOrigin: 'https://old-address.onrender.com', serveClient: true, isProduction: true });
+    const res = await request(app).post('/api/thing').set('Host', HOST).set('Origin', `https://${HOST}`);
+    expect(res.status).toBe(204);
+  });
+
+  test('still refuses another website', async () => {
+    const app = appWith({ appOrigin: 'https://old-address.onrender.com', serveClient: true, isProduction: true });
+    const res = await request(app).post('/api/thing').set('Host', HOST).set('Origin', 'https://evil.example');
+    expect(res.status).toBe(403);
+  });
+
+  test('refuses plain http for the own address in production', async () => {
+    const app = appWith({ appOrigin: 'https://old-address.onrender.com', serveClient: true, isProduction: true });
+    const res = await request(app).post('/api/thing').set('Host', HOST).set('Origin', `http://${HOST}`);
+    expect(res.status).toBe(403);
+  });
+
+  test('without SERVE_CLIENT only APP_ORIGIN is accepted (the Pages proxy setup)', async () => {
+    const app = appWith({ appOrigin: 'https://old-address.onrender.com', serveClient: false, isProduction: true });
+    const res = await request(app).post('/api/thing').set('Host', HOST).set('Origin', `https://${HOST}`);
+    expect(res.status).toBe(403);
+  });
+});

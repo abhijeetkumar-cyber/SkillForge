@@ -91,7 +91,7 @@ function createApp({ config = env, logger = baseLogger, clientDist } = {}) {
   app.use(cookieParser());
 
   // 6. POST/PUT/PATCH/DELETE must come from the SkillForge app.
-  app.use(originCheck({ appOrigin: config.APP_ORIGIN }));
+  app.use(originCheck({ appOrigin: config.APP_ORIGIN, serveClient: config.serveClient, isProduction: config.isProduction }));
 
   // 7. All API routes live under /api. "no-store": the answers are personal, so no browser or proxy may keep
   //    a copy (after a logout on a shared computer, Back must not show the last person's data).

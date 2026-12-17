@@ -21,6 +21,13 @@
  *   cookies, so it is not a CSRF risk, and it is allowed. It still needs a
  *   valid login for any protected route.
  *
+ * With SERVE_CLIENT=true (ADR-013) this server sends the website too, so the
+ * page and the API share one address. Then an Origin equal to this server's
+ * own address (https:// + the Host header the browser sent) is also our app,
+ * even if APP_ORIGIN was set to another address by mistake. A page on another
+ * website still sends its own Origin, which never matches our Host, so the
+ * CSRF protection stays. Email links still use APP_ORIGIN: keep it right.
+ *
  * GET, HEAD and OPTIONS only read data, so they are not checked.
  */
 
@@ -29,7 +36,14 @@ const { ApiError } = require('../utils/ApiError');
 // Methods that never change data.
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-function originCheck({ appOrigin }) {
+/** The address of this server as the browser sees it: https://<Host> (http:// outside production). */
+function ownOrigin(req, isProduction) {
+  const host = req.get('host');
+  if (!host) return null;
+  return `${isProduction ? 'https' : req.protocol}://${host}`;
+}
+
+function originCheck({ appOrigin, serveClient = false, isProduction = false }) {
   // The same error for both checks.
   const forbidden = () =>
     new ApiError({ status: 403, code: 'ORIGIN_NOT_ALLOWED', message: 'This request must come from the SkillForge app.' });
@@ -42,7 +56,10 @@ function originCheck({ appOrigin }) {
 
     // A browser said where the request comes from: it must be our app.
     if (origin) {
-      return origin === appOrigin ? next() : next(forbidden());
+      if (origin === appOrigin) return next();
+      // One server for the website and the API: the page's own address is our app too.
+      if (serveClient && origin === ownOrigin(req, isProduction)) return next();
+      return next(forbidden());
     }
 
     // No Origin, but the browser says "another site": refuse.
