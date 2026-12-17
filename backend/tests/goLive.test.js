@@ -149,7 +149,12 @@ describe('one office, one IP address', () => {
 });
 
 describe('demo accounts never go live', () => {
-  test('a production server refuses a database with an active demo account', async () => {
+  test('a demo account with a random password (not in the code) may be live', async () => {
+    await makeUser({ role: 'admin', email: 'admin@skillforge.dev', password: 'xQ7m-Kp4r-Tz9w-Hb3n' });
+    await expect(refuseDemoAccounts({ isProduction: true })).resolves.toBeUndefined();
+  });
+
+  test('a production server refuses a database with an active demo account that uses the public password', async () => {
     await expect(refuseDemoAccounts({ isProduction: true })).resolves.toBeUndefined();
     const demo = await makeUser({ role: 'admin', email: 'admin@skillforge.dev' });
     await expect(refuseDemoAccounts({ isProduction: true })).rejects.toThrow('1 active demo account');
